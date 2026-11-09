@@ -59,8 +59,8 @@ version.
 Prerequisites:
 
 - nginx 1.18 or later and a TLS certificate for the host name.
-- netxmsd from a recent NetXMS `master` (7.0 development); against a stable release many views
-  fail.
+- netxmsd 7.0 or later. The latest NetXMS release covers most views; a few need netxmsd from
+  `master`.
 - The netxmsd WebAPI reachable from the nginx host. It listens on `127.0.0.1:8000` by default,
   so nginx on the netxmsd host needs no change.
 

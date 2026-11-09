@@ -9,7 +9,48 @@ alarms, data collection, dashboards, network maps, logs, and server configuratio
 **Status: early development.** Interfaces and layout still change frequently, and some views
 are stubs behind an "under construction" overlay.
 
-## Requirements
+## Quick start
+
+You need netxmsd 7.0 or later with the WebAPI enabled. The latest NetXMS release covers most
+views; a few need netxmsd from `master`. The WebAPI listens on `127.0.0.1:8000` by default. To reach it
+from a container or another host, set this in `netxmsd.conf`, restart netxmsd and firewall port
+8000 (the WebAPI has no TLS):
+
+```ini
+[WEBAPI]
+Address = 0.0.0.0
+Port = 8000
+```
+
+### Docker
+
+```sh
+docker run -d --name web-ui -p 8080:80 -e NETXMS_WEBAPI=10.0.0.5:8000 ghcr.io/netxms/web-ui:latest
+```
+
+Open `http://localhost:8080` and sign in with a NetXMS user. `NETXMS_WEBAPI` is the netxmsd
+WebAPI as `host:port`. The container serves plain HTTP; put TLS in front of it for anything beyond
+a test. Tags and the image's own build: [`docker/README.md`](docker/README.md).
+
+### Release package on nginx
+
+Download `web-ui-<version>.tar.gz` and its `.sha256` from
+[GitHub Releases](https://github.com/netxms/web-ui/releases), then, on the nginx host (nginx 1.18
+or later) and with `0.9.0` replaced by the downloaded version:
+
+```sh
+sha256sum -c web-ui-0.9.0.tar.gz.sha256
+tar -xzf web-ui-0.9.0.tar.gz
+sudo mkdir -p /var/www/web-ui
+sudo cp -r web-ui-0.9.0/. /var/www/web-ui/
+```
+
+The site config and snippets are in [`deploy/nginx/`](deploy/nginx/) of this repository: copy
+`snippets/*.conf` to `/etc/nginx/snippets/` and `web-ui.conf` to `/etc/nginx/conf.d/`, change it
+at every `EDIT` mark (host name, TLS certificate, WebAPI address, web root), and reload nginx. Details,
+updates and troubleshooting: [`deploy/README.md`](deploy/README.md).
+
+## Development requirements
 
 - Node.js `^22.22.2 || ^24.15.0 || >=26.0.0` (the `engines` range in `package.json`)
 - Yarn 4 via Corepack: `corepack enable`; on Node 25+ install Corepack first with
