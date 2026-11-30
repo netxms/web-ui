@@ -157,6 +157,17 @@ test.describe('on fixtures', () => {
       await expect(preview(page)).toContainText('srv-db-02')
     })
 
+    test('with several alarms selected, neither AI item is offered', async ({ page }) => {
+      const row = rows(page).filter({ hasText: FIXTURE_ALARM })
+      await row.getByRole('checkbox').click()
+      await rows(page).filter({ hasText: 'High CPU usage detected' }).getByRole('checkbox').click()
+
+      await row.click({ button: 'right' })
+      await expect(menuItem(page, 'Acknowledge (2)')).toBeVisible()
+      await expect(menuItem(page, 'Ask AI assistant...')).toHaveCount(0)
+      await expect(menuItem(page, 'Discuss in AI chat')).toHaveCount(0)
+    })
+
     test('a refusal names what is missing, in the dialog only', async ({ page }) => {
       await page.route(AI_COMMENT, (route) =>
         route.fulfill({ status: 403, json: { reason: 'Access denied' } }),

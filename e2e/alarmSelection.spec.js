@@ -1,5 +1,6 @@
 // Selecting alarms and acting on them, on real layout and real focus, with alarms and state
-// changes the test controls: nothing here reaches a server.
+// changes the test controls: nothing here reaches a server, and the account's saved columns stay
+// out of the layout.
 import { test, expect } from './fixtures.js'
 
 const LONG_MESSAGE = `Package linux-firmware updated ${'from one version to another '.repeat(12)}`
@@ -55,7 +56,8 @@ const checkbox = (page, index) => rows(page).nth(index).getByRole('checkbox')
 const selection = (page) => page.getByRole('group', { name: 'Selection' })
 const menuItem = (page, name) => page.getByRole('menuitem', { name, exact: true })
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page, server }) => {
+  server.freshAccount()
   await page.setViewportSize({ width: 1600, height: 900 })
 })
 

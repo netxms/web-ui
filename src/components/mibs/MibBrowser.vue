@@ -2,6 +2,7 @@
 import { ref, watch, nextTick, onBeforeUnmount } from 'vue'
 import Skeleton from 'primevue/skeleton'
 import MibTreeNode from './MibTreeNode.vue'
+import QueryErrorState from '@/components/common/QueryErrorState.vue'
 import { useMibChildren } from '@/queries/useMibQueries'
 
 const props = defineProps({
@@ -15,7 +16,14 @@ const expandedOids = ref(new Set(['1', '1.3', '1.3.6', '1.3.6.1']))
 const focusedOid = ref(null)
 
 // Empty string = synthetic root via GET /v1/snmp-mib
-const { data: rootChildren, isLoading: isRootLoading } = useMibChildren(ref(''))
+const {
+  data: rootChildren,
+  isLoading: isRootLoading,
+  isError: isRootError,
+  error: rootError,
+  isFetching: isRootFetching,
+  refetch: refetchRoot,
+} = useMibChildren(ref(''))
 
 const OID_PATTERN = /^\d[\d.]*$/
 
@@ -199,6 +207,9 @@ function onKeyDown(event) {
       <div v-if="isRootLoading" class="browser-loading" role="presentation">
         <Skeleton v-for="i in 5" :key="i" height="1.5rem" class="mb-1" />
       </div>
+      <div v-else-if="isRootError" class="browser-error">
+        <QueryErrorState :error="rootError" :retrying="isRootFetching" @retry="refetchRoot()" />
+      </div>
       <MibTreeNode
         v-for="node in rootChildren"
         v-else
@@ -233,7 +244,8 @@ function onKeyDown(event) {
   outline: none;
 }
 
-.browser-loading {
+.browser-loading,
+.browser-error {
   padding: 0.5rem;
 }
 </style>

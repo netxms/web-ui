@@ -182,6 +182,10 @@ export const test = base.extend({
         },
       })
 
+      // A fetch still in flight when the context closes would fail in its handler, and Playwright
+      // reports that against whichever test runs next in the worker.
+      await context.unrouteAll({ behavior: 'ignoreErrors' })
+
       // Only what this test created, newest first. Most is gone already; a failed test's isn't.
       const failures = []
       for (const path of [...guard.owned].reverse()) {

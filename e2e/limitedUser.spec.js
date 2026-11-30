@@ -94,5 +94,6 @@ test('a new account with default rights sees neither the sections nor an error',
   expect(homeRefusals, 'home').toEqual([])
   expect(userListRefusals(), 'perspectives').toEqual([])
   expect(problems.errors).toEqual([])
+  await context.unrouteAll({ behavior: 'ignoreErrors' })
   await context.close()
 })
