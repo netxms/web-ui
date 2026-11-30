@@ -92,6 +92,23 @@ export function setObjectManaged(id, managed) {
 }
 
 /**
+ * Unmanages the node now; the server deletes it at `expirationTime`. Without one the server
+ * applies Objects.Nodes.DefaultDecommissionExpirationTime. Repeating the call moves the date.
+ *
+ * @param {number} id
+ * @param {{ expirationTime?: string, clearIpAddresses?: boolean }} body
+ * @returns {Promise<{ expirationTime: string, clearIpAddresses: boolean }>}
+ */
+export function decommissionNode(id, body) {
+  return post(`/v1/objects/${id}/decommission`, body)
+}
+
+/** Cancels the pending deletion; the node stays unmanaged. 409 when not decommissioned. */
+export function recommissionNode(id) {
+  return post(`/v1/objects/${id}/recommission`)
+}
+
+/**
  * Delete an object and everything below it.
  *
  * Asynchronous server-side: 204 means the deletion was accepted, not that the object is

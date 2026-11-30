@@ -292,6 +292,12 @@ describe('getActiveProblemChips', () => {
     expect(getActiveProblemChips({ capabilities: {}, state: {} })).toEqual([])
     expect(getActiveProblemChips(null)).toEqual([])
   })
+
+  it('never reports the decommissioned lifecycle state as a problem', () => {
+    expect(getActiveProblemChips({ capabilities: {}, state: { decommissioned: true } })).toEqual(
+      [],
+    )
+  })
 })
 
 describe('getUptimeInfo', () => {

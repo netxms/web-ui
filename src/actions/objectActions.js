@@ -11,7 +11,7 @@
  *   Create >
  *   Poll > / Tools >           things you run against the object
  *   Manage | Expected State > (interfaces only) | Maintenance > | Organize >
- *   Rename | Delete
+ *   Rename | Delete | Decommission or Recommission (nodes only)
  *   Properties
  *
  * New items go inside an existing slot. Items that only edit a stored field belong in Properties.
@@ -29,7 +29,11 @@ import {
   pollTypesForClass,
 } from '@/utils/pollTypes'
 import { setObjectMaintenance, wakeUpObject } from '@/api/objectsApi'
-import { setInterfaceExpectedStateFor, setObjectManagedStateFor } from './objectStateCommands'
+import {
+  recommissionNodeFor,
+  setInterfaceExpectedStateFor,
+  setObjectManagedStateFor,
+} from './objectStateCommands'
 import { downloadAgentLog } from './agentLogCommands'
 import { EXPECTED_STATE, EXPECTED_STATE_OPTIONS } from '@/utils/interfaceDisplay'
 import { notify } from '@/utils/notify'
@@ -47,6 +51,7 @@ import { notifyNotImplemented } from '@/utils/notImplemented'
 import { getClassIcon, getClassLabel, TEMPLATE_APPLICABLE_CLASSES } from '@/utils/objectUtils'
 import { DEDICATED_CREATE_CLASSES } from '@/utils/createMenuItems'
 import { ASSET_LINK_TARGET_CLASSES } from '@/utils/assetLink'
+import { isDecommissioned } from '@/utils/nodeDecommission'
 
 // Server rejects set-managed for these classes (see H_ObjectSetManaged in objects.cpp)
 const UNMANAGEABLE_CLASSES = ['Template', 'TemplateGroup', 'TemplateRoot']
@@ -581,12 +586,13 @@ const objectActions = [
     // H_ObjectSetManaged
     requiredObjectRight: 'MODIFY',
     // Legacy `isManagedMenuAllowed` checks classes only and offers both Manage and
-    // Unmanage on a range, so a mixed-status selection must show both.
+    // Unmanage on a range, so a mixed-status selection must show both. The server refuses to
+    // manage a decommissioned node.
     isApplicable: (ctx) => {
       const objects = ctx.selection ?? [ctx.object]
       return (
         objects.every((object) => !UNMANAGEABLE_CLASSES.includes(object.class)) &&
-        objects.some((object) => object.status === 6)
+        objects.some((object) => object.status === 6 && !isDecommissioned(object))
       )
     },
     command: ({ actionContext }) =>
@@ -908,6 +914,33 @@ const objectActions = [
       }
       dispatchObjectEvent('object:delete', { object, selection: actionContext.selection })
     },
+  },
+  {
+    // Scheduled deletion, hence Delete's right (H_ObjectDecommission). On a node that is already
+    // decommissioned the server only moves the date; tree rows cannot tell, so they offer this.
+    id: 'object.decommission',
+    label: 'Decommission...',
+    icon: 'pi pi-calendar-times',
+    group: 'edit',
+    priority: 30,
+    danger: true,
+    objectClasses: ['Node'],
+    requiredObjectRight: 'DELETE',
+    isApplicable: (ctx) => !isDecommissioned(ctx.object),
+    command: ({ actionContext }) => {
+      dispatchObjectEvent('object:decommission', { object: actionContext.object })
+    },
+  },
+  {
+    id: 'object.recommission',
+    label: 'Recommission',
+    icon: 'pi pi-replay',
+    group: 'edit',
+    priority: 30,
+    objectClasses: ['Node'],
+    requiredObjectRight: 'DELETE',
+    isApplicable: (ctx) => isDecommissioned(ctx.object),
+    command: ({ actionContext }) => recommissionNodeFor(actionContext.object),
   },
 
   {

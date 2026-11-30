@@ -30,6 +30,8 @@ const SKELETON_ORDER = [
   'object.templates',
   'object.rename',
   'object.delete',
+  'object.decommission',
+  'object.recommission',
   'object.openDashboardProperties',
   'object.openNetworkMapProperties',
   'object.openNetworkMapContainerProperties',
@@ -521,6 +523,69 @@ describe('Maintenance submenu', () => {
 
   it('is hidden when maintenance does not apply to the object', () => {
     expect(topLevelIds(menuFor(NODE))).not.toContain('object.maintenance')
+  })
+})
+
+describe('Decommission slot', () => {
+  const DECOMMISSIONED = { ...NODE, status: 6, state: { decommissioned: true } }
+  const rights = (...keys) =>
+    Object.fromEntries(OBJECT_ACCESS_RIGHTS.map((r) => [r.api, keys.includes(r.key)]))
+
+  it('offers Decommission right after Delete on a node', () => {
+    const ids = topLevelIds(menuFor(NODE))
+    expect(ids.indexOf('object.decommission')).toBe(ids.indexOf('object.delete') + 1)
+    expect(ids).not.toContain('object.recommission')
+  })
+
+  it('swaps to Recommission on a decommissioned node and hides Manage', () => {
+    const ids = topLevelIds(menuFor(DECOMMISSIONED))
+    expect(ids).toContain('object.recommission')
+    expect(ids).not.toContain('object.decommission')
+    expect(ids).not.toContain('object.manage')
+  })
+
+  it('keeps Manage for a node that is only unmanaged', () => {
+    expect(topLevelIds(menuFor({ ...NODE, status: 6, state: {} }))).toContain('object.manage')
+  })
+
+  it('is offered on nodes only', () => {
+    for (const object of [CONTAINER, TEMPLATE, NETWORK_MAP, INTERFACE]) {
+      const ids = topLevelIds(menuFor(object))
+      expect(ids).not.toContain('object.decommission')
+      expect(ids).not.toContain('object.recommission')
+    }
+  })
+
+  it('needs the delete right, not modify', () => {
+    const ids = (object, ...keys) =>
+      topLevelIds(menuFor({ ...object, effectiveRights: rights('READ', ...keys) }))
+    expect(ids(NODE, 'MODIFY')).not.toContain('object.decommission')
+    expect(ids(NODE, 'DELETE')).toContain('object.decommission')
+    expect(ids(DECOMMISSIONED, 'MODIFY')).not.toContain('object.recommission')
+    expect(ids(DECOMMISSIONED, 'DELETE')).toContain('object.recommission')
+  })
+
+  it('is left out of a range selection', () => {
+    const other = { ...NODE, id: 11, name: 'server-02' }
+    const ids = topLevelIds(
+      resolveActions(objectActions, {
+        object: NODE,
+        viewContext: 'objectTree',
+        selection: [NODE, other],
+      }),
+    )
+    expect(ids).not.toContain('object.decommission')
+  })
+
+  it('opens the dialog through object:decommission', () => {
+    const listener = vi.fn()
+    document.addEventListener('object:decommission', listener)
+    menuFor(NODE)
+      .find((i) => i.id === 'object.decommission')
+      .command({})
+    document.removeEventListener('object:decommission', listener)
+    expect(listener).toHaveBeenCalledOnce()
+    expect(listener.mock.calls[0][0].detail).toEqual({ object: NODE })
   })
 })
 

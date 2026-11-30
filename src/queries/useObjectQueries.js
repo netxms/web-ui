@@ -21,6 +21,19 @@ import { alarmKeys } from './useAlarmQueries'
 import { dciValueKey } from '@/utils/dciValues'
 import { STATIC_TIER, MODERATE_TIER, VOLATILE_TIER } from './config'
 
+/**
+ * Route params give string ids, so one object can be cached under both `detail(15)` and
+ * `detail('15')`; this filter reaches either.
+ *
+ * @param {number|string} id
+ */
+export function objectDetailFilter(id) {
+  return {
+    predicate: ({ queryKey }) =>
+      queryKey[0] === 'objects' && queryKey[1] === 'detail' && String(queryKey[2]) === String(id),
+  }
+}
+
 export const objectKeys = {
   all: () => ['objects'],
   list: (params) => ['objects', 'list', params],
@@ -707,6 +720,18 @@ export function useSetObjectMaintenance() {
     onSuccess: (_, { id }) => {
       queryClient.invalidateQueries({ queryKey: objectKeys.detail(id) })
       queryClient.invalidateQueries({ queryKey: ['objects', 'subTree'] })
+    },
+  })
+}
+
+export function useDecommissionNode() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, body }) => objectsApi.decommissionNode(id, body),
+    onSuccess: (_, { id }) => {
+      queryClient.invalidateQueries(objectDetailFilter(id))
+      queryClient.invalidateQueries({ queryKey: ['objects', 'subTree'] })
+      queryClient.invalidateQueries({ queryKey: ['objects', 'children'] })
     },
   })
 }

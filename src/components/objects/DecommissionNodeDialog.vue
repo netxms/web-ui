@@ -1,0 +1,182 @@
+<script setup>
+import { ref, computed, watch } from 'vue'
+import Dialog from 'primevue/dialog'
+import Button from 'primevue/button'
+import Checkbox from 'primevue/checkbox'
+import DatePicker from 'primevue/datepicker'
+import SelectButton from 'primevue/selectbutton'
+import { useToast } from 'primevue/usetoast'
+import FormField from '@/components/common/FormField.vue'
+import { useDecommissionNode } from '@/queries/useObjectQueries'
+import { buildDecommissionRequest, isDecommissionFormValid } from '@/utils/nodeDecommission'
+import { formatDateTime } from '@/utils/timeFormat'
+
+/** Opened through the `object:decommission` document event. */
+const props = defineProps({
+  visible: { type: Boolean, required: true },
+  object: { type: Object, default: null },
+})
+
+const emit = defineEmits(['update:visible'])
+
+const MODE_OPTIONS = [
+  { label: 'Server default', value: 'default' },
+  { label: 'Specific date', value: 'date' },
+]
+
+const toast = useToast()
+const { mutateAsync: decommissionAsync, isPending } = useDecommissionNode()
+
+const mode = ref('default')
+const date = ref(null)
+const clearIpAddresses = ref(false)
+const minDate = ref(new Date())
+
+watch(
+  () => props.visible,
+  (open) => {
+    if (!open) return
+    mode.value = 'default'
+    date.value = null
+    clearIpAddresses.value = false
+    minDate.value = new Date()
+  },
+  { immediate: true },
+)
+
+const form = computed(() => ({
+  mode: mode.value,
+  date: date.value,
+  clearIpAddresses: clearIpAddresses.value,
+}))
+
+const canSubmit = computed(() => !!props.object && isDecommissionFormValid(form.value))
+
+async function onConfirm() {
+  if (!canSubmit.value) return
+  const node = props.object
+  try {
+    const result = await decommissionAsync({
+      id: node.id,
+      body: buildDecommissionRequest(form.value),
+    })
+    const deletedOn = formatDateTime(result?.expirationTime)
+    toast.add({
+      severity: 'success',
+      summary: `${node.name} decommissioned`,
+      detail: deletedOn ? `The server deletes it on ${deletedOn}.` : undefined,
+      life: 5000,
+    })
+    emit('update:visible', false)
+  } catch (error) {
+    // 403 is already toasted by api/client.js.
+    if (error?.status === 403) return
+    toast.add({
+      severity: 'error',
+      summary: 'Could not decommission node',
+      detail: error?.message ?? node.name,
+      life: 5000,
+    })
+  }
+}
+</script>
+
+<template>
+  <Dialog
+    :visible="visible"
+    header="Decommission Node"
+    modal
+    :style="{ width: '520px' }"
+    @update:visible="emit('update:visible', $event)"
+  >
+    <div class="decommission-body">
+      <p class="decommission-hint">
+        <strong>{{ object?.name }}</strong> becomes unmanaged now, and the server deletes it on the
+        date below. Recommission cancels the deletion until then.
+      </p>
+
+      <FormField label="Delete on" group>
+        <SelectButton
+          v-model="mode"
+          :options="MODE_OPTIONS"
+          option-label="label"
+          option-value="value"
+          :allow-empty="false"
+          size="small"
+          data-testid="decommission-mode"
+        />
+      </FormField>
+
+      <FormField v-if="mode === 'date'" label="Date" v-slot="{ id }">
+        <DatePicker
+          v-model="date"
+          :input-id="id"
+          :min-date="minDate"
+          show-time
+          hour-format="24"
+          show-icon
+          class="decommission-date"
+        />
+      </FormField>
+
+      <div class="checkbox-field">
+        <div class="checkbox-row">
+          <Checkbox v-model="clearIpAddresses" input-id="decommission-clear-ip" :binary="true" />
+          <label for="decommission-clear-ip">Clear IP addresses from node and interfaces</label>
+        </div>
+        <small class="field-hint">
+          Frees the addresses for other nodes. Not restored on recommission.
+        </small>
+      </div>
+    </div>
+
+    <template #footer>
+      <Button label="Cancel" text severity="secondary" @click="emit('update:visible', false)" />
+      <Button
+        label="Decommission"
+        icon="pi pi-calendar-times"
+        severity="danger"
+        :disabled="!canSubmit"
+        :loading="isPending"
+        @click="onConfirm"
+      />
+    </template>
+  </Dialog>
+</template>
+
+<style scoped>
+.decommission-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.decommission-hint {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--p-text-color);
+}
+
+.decommission-date {
+  width: 100%;
+}
+
+.checkbox-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.field-hint {
+  margin-left: 1.75rem;
+  font-size: 0.75rem;
+  color: var(--p-text-muted-color);
+}
+</style>

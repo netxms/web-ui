@@ -12,6 +12,7 @@ import {
 } from '@/utils/objectUtils'
 import { formatAgeCompact, formatDurationCompact, formatDateTime } from '@/utils/timeFormat'
 import { NO_STATUS_EXPLANATION_CLASSES } from '@/actions/objectActions'
+import { isDecommissioned } from '@/utils/nodeDecommission'
 import { objectTarget, perspectiveForClass } from '@/utils/routeTargets'
 import { useNavTarget } from '@/composables/useNavTarget'
 
@@ -41,6 +42,7 @@ onUnmounted(() => clearInterval(ticker))
 const objectId = computed(() => props.object?.id)
 const statusInfo = computed(() => getStatusInfo(props.object?.status))
 const isInMaintenance = computed(() => props.object?.isInMaintenanceMode ?? false)
+const decommissioned = computed(() => isDecommissioned(props.object))
 
 const canExplainStatus = computed(
   () => !NO_STATUS_EXPLANATION_CLASSES.includes(props.object?.class),
@@ -127,6 +129,14 @@ function explainStatus() {
 
     <div v-if="isInMaintenance" class="strip-segment">
       <Tag value="In Maintenance" severity="warn" icon="pi pi-wrench" />
+    </div>
+
+    <div
+      v-if="decommissioned"
+      v-tooltip.bottom="'Scheduled for deletion by the server'"
+      class="strip-segment"
+    >
+      <Tag value="Decommissioned" severity="secondary" icon="pi pi-calendar-times" />
     </div>
 
     <div v-if="uptime.mode" v-tooltip.bottom="uptimeTooltip" class="strip-segment">

@@ -11,6 +11,7 @@ import { deleteObject } from '@/api/objectsApi'
 import { dciChoiceFor } from '@/utils/objectDeletion'
 import { useTheme } from '@/composables/useTheme'
 import RenameObjectDialog from '@/components/objects/RenameObjectDialog.vue'
+import DecommissionNodeDialog from '@/components/objects/DecommissionNodeDialog.vue'
 import EffectiveRightsDialog from '@/components/objects/EffectiveRightsDialog.vue'
 import ScreenshotDialog from '@/components/objects/ScreenshotDialog.vue'
 import InterfaceActionDialogs from '@/components/objects/InterfaceActionDialogs.vue'
@@ -143,6 +144,14 @@ const renameVisible = ref(false)
 function onObjectRename({ detail }) {
   renameTarget.value = detail.object
   renameVisible.value = true
+}
+
+const decommissionTarget = ref(null)
+const decommissionVisible = ref(false)
+
+function onObjectDecommission({ detail }) {
+  decommissionTarget.value = detail.object
+  decommissionVisible.value = true
 }
 
 const effectiveRightsTarget = ref(null)
@@ -283,6 +292,7 @@ async function runDeletion(objects, { removeDCI }) {
 
 onMounted(() => {
   document.addEventListener('object:rename', onObjectRename)
+  document.addEventListener('object:decommission', onObjectDecommission)
   document.addEventListener('object:delete', onObjectDelete)
   document.addEventListener('object:effectiveRights', onObjectEffectiveRights)
   document.addEventListener('object:screenshot', onObjectScreenshot)
@@ -297,6 +307,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   document.removeEventListener('object:rename', onObjectRename)
+  document.removeEventListener('object:decommission', onObjectDecommission)
   document.removeEventListener('object:delete', onObjectDelete)
   document.removeEventListener('object:effectiveRights', onObjectEffectiveRights)
   document.removeEventListener('object:screenshot', onObjectScreenshot)
@@ -332,6 +343,12 @@ onUnmounted(() => {
     visible
     :object="renameTarget"
     @update:visible="renameVisible = $event"
+  />
+  <DecommissionNodeDialog
+    v-if="decommissionVisible"
+    visible
+    :object="decommissionTarget"
+    @update:visible="decommissionVisible = $event"
   />
   <EffectiveRightsDialog
     v-if="effectiveRightsVisible"

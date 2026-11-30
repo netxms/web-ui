@@ -5,6 +5,7 @@ import ActionContextMenu from '@/components/actions/ActionContextMenu.vue'
 import ObjectIcon from '@/components/objects/ObjectIcon.vue'
 import { anchorEventAt } from '@/utils/menuAnchor'
 import { getStatusInfo } from '@/utils/objectUtils'
+import { isDecommissioned } from '@/utils/nodeDecommission'
 
 const props = defineProps({
   object: {
@@ -36,6 +37,7 @@ const statusLabel = computed(() => {
 })
 
 const isInMaintenance = computed(() => props.object?.isInMaintenanceMode ?? false)
+const decommissioned = computed(() => isDecommissioned(props.object))
 
 // PrimeVue ContextMenu positions from pointer coordinates, so anchor it to the button.
 function showBelow(menuRef, event) {
@@ -82,6 +84,14 @@ function showActionsMenu(event) {
       >
         <i class="pi pi-wrench" />
         Maintenance
+      </span>
+      <span
+        v-if="decommissioned"
+        v-tooltip.bottom="'Scheduled for deletion by the server'"
+        class="object-header-decommissioned"
+      >
+        <i class="pi pi-calendar-times" />
+        Decommissioned
       </span>
     </div>
 
@@ -182,6 +192,19 @@ function showActionsMenu(event) {
   flex-shrink: 0;
   background: var(--p-orange-100);
   color: var(--p-orange-700);
+}
+
+.object-header-decommissioned {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.25rem;
+  flex-shrink: 0;
+  background: color-mix(in srgb, var(--p-text-muted-color) 16%, transparent);
+  color: var(--p-text-color);
 }
 
 .object-header-actions {

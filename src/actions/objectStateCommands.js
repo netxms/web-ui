@@ -1,7 +1,7 @@
 /** Object state mutations shared by the action sets. */
-import { setObjectManaged, updateObjectProperties } from '@/api/objectsApi'
+import { recommissionNode, setObjectManaged, updateObjectProperties } from '@/api/objectsApi'
 import { queryClient } from '@/queries/config'
-import { objectKeys } from '@/queries/useObjectQueries'
+import { objectDetailFilter } from '@/queries/useObjectQueries'
 import { notify } from '@/utils/notify'
 
 /**
@@ -10,7 +10,7 @@ import { notify } from '@/utils/notify'
  */
 function invalidateObjectState(objects) {
   for (const object of objects) {
-    queryClient.invalidateQueries({ queryKey: objectKeys.detail(object.id) })
+    queryClient.invalidateQueries(objectDetailFilter(object.id))
   }
   queryClient.invalidateQueries({ queryKey: ['objects', 'subTree'] })
   queryClient.invalidateQueries({ queryKey: ['objects', 'children'] })
@@ -51,6 +51,34 @@ export async function setObjectManagedStateFor(objects, managed) {
   for (const object of objects) {
     await setObjectManagedState(object, managed)
   }
+}
+
+/**
+ * The server leaves the node unmanaged, so the toast points at Manage.
+ *
+ * @param {{ id: number, name: string }} node
+ */
+export async function recommissionNodeFor(node) {
+  try {
+    await recommissionNode(node.id)
+  } catch (error) {
+    // 403 is already toasted by api/client.js.
+    if (error?.status !== 403) {
+      notify({
+        severity: 'error',
+        summary: 'Could not recommission node',
+        detail: error?.message ?? node.name,
+        life: 5000,
+      })
+    }
+    return
+  }
+  invalidateObjectState([node])
+  notify({
+    summary: `${node.name} recommissioned`,
+    detail: 'It stays unmanaged; use Manage to resume monitoring.',
+    life: 5000,
+  })
 }
 
 /**

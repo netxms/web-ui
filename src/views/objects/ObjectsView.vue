@@ -1179,14 +1179,15 @@ const treeContextMenuItems = computed(() => {
   return injectToolsIntoMenu(items, toolsContent)
 })
 
-// Tree entries are summaries without `capabilities` and `platformName`; the open object's document
-// supplies them, so Tools items gated on them (screenshot, agent log, MIB Explorer) can show.
+// Tree entries are summaries without `capabilities`, `platformName` and `state`; the open object's
+// document supplies them, so Tools items gated on them (screenshot, agent log, MIB Explorer) can
+// show, and a decommissioned node offers Recommission.
 const headerActionContext = computed(() => {
   const ctx = selectionStore.primaryContext
   const details = resolvedObjectDetails.value
   if (!ctx?.object || !details || String(details.id) !== String(ctx.object.id)) return ctx
-  const { capabilities, platformName } = details
-  return { ...ctx, object: { ...ctx.object, capabilities, platformName } }
+  const { capabilities, platformName, state } = details
+  return { ...ctx, object: { ...ctx.object, capabilities, platformName, state } }
 })
 
 const { menuItems: staticMenuItems } = useActions(headerActionContext, { domains: ['object'] })
@@ -1770,7 +1771,7 @@ watch(
 
   <div ref="perspectiveRootRef" class="objects-view">
     <ObjectHeader
-      :object="selectionStore.primaryObject"
+      :object="headerActionContext?.object ?? null"
       :actions="primaryActions"
       :tools-menu-items="toolsMenuItems"
     />

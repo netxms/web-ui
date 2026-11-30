@@ -347,7 +347,7 @@
             "alias": "db-replica",
             "category": 0,
             "timestamp": "2026-02-26T10:00:00Z",
-            "status": 0,
+            "status": 6,
             "isInMaintenanceMode": false,
             "isMaintenanceApplicable": true,
             "children": [
