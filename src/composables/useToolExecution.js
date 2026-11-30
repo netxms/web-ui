@@ -6,6 +6,7 @@ import { executeObjectTool } from '@/api/objectToolsApi'
 import { openOutputStream } from '@/api/outputStream'
 import { expandText } from '@/api/objectsApi'
 import { isSafeExternalUrl, REMOTE_ACCESS_SCHEMES } from '@/utils/sanitize'
+import { needsDesktopClient } from '@/utils/objectToolUtils'
 
 // The server answers these with 202 + a WebSocket URL
 const STREAMABLE_TYPES = new Set(['action', 'server-command', 'server-script', 'ssh-command'])
@@ -35,6 +36,21 @@ export function useToolExecution() {
    * @returns {Promise<string|null>} execution ID, or null if cancelled or external
    */
   async function executeTool(object, tool, inputValues = {}, { alarmId } = {}) {
+    if (needsDesktopClient(tool)) {
+      toast.add({
+        severity: 'warn',
+        summary: 'Desktop client needed',
+        detail: `"${(tool.name ?? '').replace(/&/g, '')}" opens a TCP tunnel, which only the desktop client can set up.`,
+        life: 6000,
+      })
+      return null
+    }
+
+    if (tool.flags?.askConfirmation) {
+      const confirmed = await showConfirmation(object, tool, inputValues, alarmId)
+      if (!confirmed) return null
+    }
+
     if (tool.type === 'url') {
       await handleUrlTool(object, tool, alarmId)
       return null
@@ -45,13 +61,8 @@ export function useToolExecution() {
       return null
     }
 
-    if (tool.askConfirmation) {
-      const confirmed = await showConfirmation(object, tool, inputValues, alarmId)
-      if (!confirmed) return null
-    }
-
     // Other tools run first and open a tab only if the response has something to show.
-    const navigateFirst = tool.generatesOutput
+    const navigateFirst = tool.flags?.generatesOutput
 
     const executionId = executionStore.createExecution({
       toolId: tool.id,
@@ -78,7 +89,7 @@ export function useToolExecution() {
         }
       } else if (result?.type === 'none' || !result) {
         const toolName = tool.commandShortName || tool.name
-        if (!tool.suppressSuccessMessage) {
+        if (!tool.flags?.suppressSuccessMessage) {
           toast.add({
             severity: 'success',
             summary: 'Tool executed',

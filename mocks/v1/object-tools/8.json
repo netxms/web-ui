@@ -2,20 +2,29 @@
   "id": 8,
   "name": "Download Agent Log",
   "type": "file-download",
-  "commandName": "/var/log/nxagentd.log",
-  "commandShortName": "Agent Log",
-  "disabled": false,
+  "data": "/var/log/nxagentd\u007f1048576\u007ftrue",
+  "flags": {
+    "askConfirmation": false,
+    "generatesOutput": false,
+    "disabled": false,
+    "showInCommands": true,
+    "snmpIndexedByValue": false,
+    "runInContainerContext": false,
+    "suppressSuccessMessage": false,
+    "setupTcpTunnel": false,
+    "tcpTunnelToRemoteHost": false
+  },
   "description": "Download the NetXMS agent log file from the target node.",
-  "askConfirmation": false,
+  "filter": "<objectMenuFilter><flags>2</flags></objectMenuFilter>",
   "confirmationMessage": "",
-  "generatesOutput": false,
-  "showInCommands": true,
-  "runInContainerContext": false,
-  "suppressSuccessMessage": false,
-  "setupTcpTunnel": false,
+  "commandName": "Download agent log",
+  "commandShortName": "Agent Log",
+  "icon": null,
   "remotePort": 0,
-  "snmpIndexedByValue": false,
-  "filter": "",
-  "data": "/var/log/nxagentd.log",
-  "inputFields": []
+  "remoteHost": "",
+  "applicableClasses": 1,
+  "inputFields": [],
+  "acl": [
+    1073741824
+  ]
 }

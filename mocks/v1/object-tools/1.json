@@ -1,21 +1,30 @@
 {
   "id": 1,
   "name": "Ping",
-  "type": "internal",
+  "type": "server-command",
+  "data": "ping -c 4 %a",
+  "flags": {
+    "askConfirmation": false,
+    "generatesOutput": true,
+    "disabled": false,
+    "showInCommands": true,
+    "snmpIndexedByValue": false,
+    "runInContainerContext": false,
+    "suppressSuccessMessage": false,
+    "setupTcpTunnel": false,
+    "tcpTunnelToRemoteHost": false
+  },
+  "description": "Send ICMP echo requests to the target node from the server.",
+  "filter": "",
+  "confirmationMessage": "",
   "commandName": "Ping (ICMP)",
   "commandShortName": "Ping",
-  "disabled": false,
-  "description": "Send ICMP echo request to the target node.",
-  "askConfirmation": false,
-  "confirmationMessage": "",
-  "generatesOutput": true,
-  "showInCommands": true,
-  "runInContainerContext": false,
-  "suppressSuccessMessage": false,
-  "setupTcpTunnel": false,
+  "icon": null,
   "remotePort": 0,
-  "snmpIndexedByValue": false,
-  "filter": "",
-  "data": "",
-  "inputFields": []
+  "remoteHost": "",
+  "applicableClasses": 1,
+  "inputFields": [],
+  "acl": [
+    1073741824
+  ]
 }

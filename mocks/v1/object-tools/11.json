@@ -1,0 +1,30 @@
+{
+  "id": 11,
+  "name": "Web UI via jump host",
+  "type": "url",
+  "data": "http://${local-address}:${local-port}/",
+  "flags": {
+    "askConfirmation": false,
+    "generatesOutput": false,
+    "disabled": false,
+    "showInCommands": false,
+    "snmpIndexedByValue": false,
+    "runInContainerContext": false,
+    "suppressSuccessMessage": false,
+    "setupTcpTunnel": true,
+    "tcpTunnelToRemoteHost": true
+  },
+  "description": "Open the web UI of a host behind the node, through a TCP tunnel.",
+  "filter": "",
+  "confirmationMessage": "",
+  "commandName": "",
+  "commandShortName": "",
+  "icon": null,
+  "remotePort": 8443,
+  "remoteHost": "10.20.0.15",
+  "applicableClasses": 1,
+  "inputFields": [],
+  "acl": [
+    1073741824
+  ]
+}

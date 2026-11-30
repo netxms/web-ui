@@ -72,7 +72,7 @@ describe('useToolExecution - alarm context', () => {
       id: 3,
       name: 'Restart',
       type: 'action',
-      askConfirmation: true,
+      flags: { askConfirmation: true },
       confirmationMessage: 'Restart for %A?',
     }
 
@@ -109,7 +109,7 @@ describe('useToolExecution - alarm context', () => {
     const api = mountHost()
     const executionId = await api.executeTool(
       NODE,
-      { id: 3, name: 'Ping', type: 'snmp-table', generatesOutput: true },
+      { id: 3, name: 'Ping', type: 'snmp-table', flags: { generatesOutput: true } },
       {},
       ALARM,
     )
@@ -176,7 +176,7 @@ describe('useToolExecution - confirmation', () => {
     id: 9,
     name: 'Restart agent',
     type: 'action',
-    askConfirmation: true,
+    flags: { askConfirmation: true },
     confirmationMessage: 'Restart the agent on %n?',
   }
 
@@ -211,5 +211,62 @@ describe('useToolExecution - confirmation', () => {
 
     expect(result).toBeNull()
     expect(executeObjectTool).not.toHaveBeenCalled()
+  })
+
+  it('asks before a URL tool too, as legacy does', async () => {
+    expandText.mockResolvedValue('Open?')
+    confirmRequire.mockImplementation(({ reject }) => reject())
+
+    await mountHost().executeTool(NODE, { ...tool, type: 'url' })
+
+    expect(confirmRequire).toHaveBeenCalled()
+    expect(executeObjectTool).not.toHaveBeenCalled()
+    expect(window.open).not.toHaveBeenCalled()
+  })
+
+  it('does not ask when the flag is off', async () => {
+    executeObjectTool.mockResolvedValue({ type: 'none' })
+
+    await mountHost().executeTool(NODE, { ...tool, flags: { askConfirmation: false } })
+
+    expect(confirmRequire).not.toHaveBeenCalled()
+    expect(executeObjectTool).toHaveBeenCalled()
+  })
+})
+
+describe('useToolExecution - flags', () => {
+  it('leaves out the success message when the tool suppresses it', async () => {
+    executeObjectTool.mockResolvedValue({ type: 'none' })
+    const tool = { id: 4, name: 'Wake up', type: 'action' }
+
+    await mountHost().executeTool(NODE, { ...tool, flags: { suppressSuccessMessage: true } })
+    expect(toastAdd).not.toHaveBeenCalled()
+
+    await mountHost().executeTool(NODE, tool)
+    expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ summary: 'Tool executed' }))
+  })
+
+  it.each(['url', 'command'])('refuses a %s tool with a TCP tunnel', async (type) => {
+    const tool = {
+      id: 11,
+      name: '&Connect->&Web UI',
+      type,
+      data: 'http://${local-address}:${local-port}/',
+      flags: { setupTcpTunnel: true, askConfirmation: true },
+    }
+
+    const result = await mountHost().executeTool(NODE, tool)
+
+    expect(result).toBeNull()
+    expect(toastAdd).toHaveBeenCalledWith(
+      expect.objectContaining({
+        summary: 'Desktop client needed',
+        detail: expect.stringContaining('"Connect->Web UI"'),
+      }),
+    )
+    expect(confirmRequire).not.toHaveBeenCalled()
+    expect(expandText).not.toHaveBeenCalled()
+    expect(executeObjectTool).not.toHaveBeenCalled()
+    expect(window.open).not.toHaveBeenCalled()
   })
 })

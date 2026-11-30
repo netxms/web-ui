@@ -92,6 +92,7 @@ function onTypeChange(newType) {
   form.value.dataFields = parseToolData(newType, '')
   form.value.flags.snmpIndexedByValue = false
   form.value.flags.setupTcpTunnel = false
+  form.value.flags.tcpTunnelToRemoteHost = false
   form.value.flags.generatesOutput = false
   form.value.flags.runInContainerContext = false
   form.value.flags.suppressSuccessMessage = false
@@ -308,8 +309,6 @@ function discard() {
 
 const dataFieldLabel = computed(() => {
   switch (toolType.value) {
-    case 'internal':
-      return 'Operation'
     case 'action':
       return "Agent's command"
     case 'snmp-table':
@@ -579,6 +578,10 @@ const dataFieldLabel = computed(() => {
                     <span>Setup TCP tunnel to remote port</span>
                   </label>
                   <template v-if="form.flags.setupTcpTunnel">
+                    <p class="card-hint">
+                      Only the desktop client can open the tunnel. The web console does not run
+                      this tool.
+                    </p>
                     <div class="form-field">
                       <label for="t-remoteport">Remote port</label>
                       <InputNumber
@@ -589,7 +592,11 @@ const dataFieldLabel = computed(() => {
                         class="form-input"
                       />
                     </div>
-                    <div class="form-field">
+                    <label class="option-row">
+                      <ToggleSwitch v-model="form.flags.tcpTunnelToRemoteHost" />
+                      <span>Connect to remote host</span>
+                    </label>
+                    <div v-if="form.flags.tcpTunnelToRemoteHost" class="form-field">
                       <label for="t-remotehost">Remote host</label>
                       <InputText id="t-remotehost" v-model="form.remoteHost" class="form-input" />
                     </div>
@@ -1077,6 +1084,12 @@ const dataFieldLabel = computed(() => {
 
 .option-group-label {
   margin: 0 0 0.25rem;
+  font-size: 0.8125rem;
+  color: var(--p-text-muted-color);
+}
+
+.card-hint {
+  margin: 0;
   font-size: 0.8125rem;
   color: var(--p-text-muted-color);
 }

@@ -2,20 +2,29 @@
   "id": 10,
   "name": "Legacy Port Scanner",
   "type": "command",
-  "commandName": "nmap -sV {node.ipAddr}",
-  "commandShortName": "Port Scan",
-  "disabled": true,
+  "data": "nmap -sV %a",
+  "flags": {
+    "askConfirmation": true,
+    "generatesOutput": false,
+    "disabled": true,
+    "showInCommands": false,
+    "snmpIndexedByValue": false,
+    "runInContainerContext": false,
+    "suppressSuccessMessage": false,
+    "setupTcpTunnel": false,
+    "tcpTunnelToRemoteHost": false
+  },
   "description": "Deprecated: use the built-in discovery scanner instead.",
-  "askConfirmation": true,
-  "confirmationMessage": "This tool is deprecated. Continue anyway?",
-  "generatesOutput": true,
-  "showInCommands": false,
-  "runInContainerContext": false,
-  "suppressSuccessMessage": false,
-  "setupTcpTunnel": false,
-  "remotePort": 0,
-  "snmpIndexedByValue": false,
   "filter": "",
-  "data": "nmap -sV {node.ipAddr}",
-  "inputFields": []
+  "confirmationMessage": "This tool is deprecated. Continue anyway?",
+  "commandName": "",
+  "commandShortName": "",
+  "icon": null,
+  "remotePort": 0,
+  "remoteHost": "",
+  "applicableClasses": 1,
+  "inputFields": [],
+  "acl": [
+    1073741824
+  ]
 }

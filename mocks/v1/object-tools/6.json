@@ -1,21 +1,30 @@
 {
   "id": 6,
-  "name": "Restart Agent Service",
-  "type": "server-command",
-  "commandName": "nxagentd -R",
+  "name": "Restart Agent",
+  "type": "action",
+  "data": "Agent.Restart",
+  "flags": {
+    "askConfirmation": true,
+    "generatesOutput": false,
+    "disabled": false,
+    "showInCommands": true,
+    "snmpIndexedByValue": false,
+    "runInContainerContext": false,
+    "suppressSuccessMessage": false,
+    "setupTcpTunnel": false,
+    "tcpTunnelToRemoteHost": false
+  },
+  "description": "Restart the NetXMS agent on the target node.",
+  "filter": "<objectMenuFilter><flags>2</flags></objectMenuFilter>",
+  "confirmationMessage": "Restart the agent on %n (%a)?",
+  "commandName": "Restart agent",
   "commandShortName": "Restart Agent",
-  "disabled": false,
-  "description": "Restart the NetXMS agent service on the target node.",
-  "askConfirmation": true,
-  "confirmationMessage": "Are you sure you want to restart the NetXMS agent on {node.name}?",
-  "generatesOutput": false,
-  "showInCommands": true,
-  "runInContainerContext": false,
-  "suppressSuccessMessage": false,
-  "setupTcpTunnel": false,
+  "icon": null,
   "remotePort": 0,
-  "snmpIndexedByValue": false,
-  "filter": "",
-  "data": "nxagentd -R",
-  "inputFields": []
+  "remoteHost": "",
+  "applicableClasses": 1,
+  "inputFields": [],
+  "acl": [
+    1073741824
+  ]
 }

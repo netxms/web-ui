@@ -167,28 +167,44 @@ function escapeXml(str) {
     .replace(/"/g, '&quot;')
 }
 
+const TOOL_FLAG_KEYS = [
+  'askConfirmation',
+  'generatesOutput',
+  'disabled',
+  'showInCommands',
+  'snmpIndexedByValue',
+  'runInContainerContext',
+  'suppressSuccessMessage',
+  'setupTcpTunnel',
+  'tcpTunnelToRemoteHost',
+]
+
+// The server stores 0 for a tool that never had a tunnel; legacy's port spinner starts at 1.
+const remotePortValue = (port) => Math.max(port ?? 0, 1)
+
+/** Only the desktop client opens the local port that `${local-address}`/`${local-port}` name. */
+export function needsDesktopClient(tool) {
+  return TCP_TUNNEL_TYPES.has(tool?.type) && !!tool?.flags?.setupTcpTunnel
+}
+
 /** `tool` is null for a new one. */
 export function buildToolForm(tool) {
-  const type = tool?.type ?? 'internal'
+  const type = tool?.type ?? 'action'
   return {
     name: tool?.name ?? '',
     description: tool?.description ?? '',
     type,
     dataFields: parseToolData(type, tool?.data ?? ''),
+    // On update the server rebuilds the bitmask from `flags` and clears every key left out, so
+    // keys this form has no control for go back as they came.
     flags: {
-      askConfirmation: tool?.flags?.askConfirmation ?? false,
-      generatesOutput: tool?.flags?.generatesOutput ?? false,
-      disabled: tool?.flags?.disabled ?? false,
-      showInCommands: tool?.flags?.showInCommands ?? false,
-      snmpIndexedByValue: tool?.flags?.snmpIndexedByValue ?? false,
-      runInContainerContext: tool?.flags?.runInContainerContext ?? false,
-      suppressSuccessMessage: tool?.flags?.suppressSuccessMessage ?? false,
-      setupTcpTunnel: tool?.flags?.setupTcpTunnel ?? false,
+      ...tool?.flags,
+      ...Object.fromEntries(TOOL_FLAG_KEYS.map((key) => [key, tool?.flags?.[key] ?? false])),
     },
     confirmationMessage: tool?.confirmationMessage ?? '',
     commandName: tool?.commandName ?? '',
     commandShortName: tool?.commandShortName ?? '',
-    remotePort: tool?.remotePort ?? 0,
+    remotePort: remotePortValue(tool?.remotePort),
     remoteHost: tool?.remoteHost ?? '',
     icon: tool?.icon ?? null,
     applicableClasses: tool?.applicableClasses ?? APPLICABLE_NODE,
@@ -209,7 +225,7 @@ export function buildToolPayload(form) {
     confirmationMessage: form.confirmationMessage,
     commandName: form.commandName,
     commandShortName: form.commandShortName,
-    remotePort: form.remotePort,
+    remotePort: remotePortValue(form.remotePort),
     remoteHost: form.remoteHost,
     icon: form.icon,
     applicableClasses: form.applicableClasses,
@@ -220,8 +236,8 @@ export function buildToolPayload(form) {
   }
 }
 
+// No "internal": the server dropped it (an old type-0 tool reads as "unknown") and refuses it.
 export const TOOL_TYPE_LABELS = {
-  internal: 'Internal',
   action: 'Agent command',
   'snmp-table': 'SNMP Table',
   'agent-list': 'Agent List',

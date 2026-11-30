@@ -16,6 +16,12 @@ describe('buildToolMenuTree', () => {
     expect(menu[1].items[0].items[0].label).toBe('Loaded subagents')
   })
 
+  it('leaves out a disabled tool', () => {
+    const disabled = { id: 4, name: 'Old', type: 'action', flags: { disabled: true } }
+    const menu = buildToolMenuTree([...tools, disabled], vi.fn())
+    expect(menu.map((item) => item.label)).toEqual(['Connect', 'Info'])
+  })
+
   it('gives each tool its library icon next to the type icon, which stays the fallback', () => {
     const icons = new Map([[2, 'web-icon-guid']])
     const menu = buildToolMenuTree(tools, vi.fn(), {

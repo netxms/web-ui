@@ -1,21 +1,56 @@
 {
   "id": 3,
-  "name": "SNMP Walk",
+  "name": "Interface Table (SNMP)",
   "type": "snmp-table",
-  "commandName": "SNMP MIB Walk",
-  "commandShortName": "SNMP Walk",
-  "disabled": false,
-  "description": "Walk the SNMP MIB tree of the target device.",
-  "askConfirmation": false,
+  "data": "Interfaces",
+  "flags": {
+    "askConfirmation": false,
+    "generatesOutput": false,
+    "disabled": false,
+    "showInCommands": false,
+    "snmpIndexedByValue": false,
+    "runInContainerContext": false,
+    "suppressSuccessMessage": false,
+    "setupTcpTunnel": false,
+    "tcpTunnelToRemoteHost": false
+  },
+  "description": "Read the interface table of the target device over SNMP.",
+  "filter": "<objectMenuFilter><flags>1</flags></objectMenuFilter>",
   "confirmationMessage": "",
-  "generatesOutput": true,
-  "showInCommands": true,
-  "runInContainerContext": false,
-  "suppressSuccessMessage": false,
-  "setupTcpTunnel": false,
+  "commandName": "",
+  "commandShortName": "",
+  "icon": null,
   "remotePort": 0,
-  "snmpIndexedByValue": true,
-  "filter": "^(node\\.snmpAgentType == 1)",
-  "data": ".1.3.6.1.2.1",
-  "inputFields": []
+  "remoteHost": "",
+  "applicableClasses": 1,
+  "inputFields": [],
+  "acl": [
+    1073741824
+  ],
+  "columns": [
+    {
+      "name": "Index",
+      "oid": ".1.3.6.1.2.1.2.2.1.1",
+      "format": 5,
+      "captureGroup": 1
+    },
+    {
+      "name": "Description",
+      "oid": ".1.3.6.1.2.1.2.2.1.2",
+      "format": 0,
+      "captureGroup": 1
+    },
+    {
+      "name": "Speed",
+      "oid": ".1.3.6.1.2.1.2.2.1.5",
+      "format": 1,
+      "captureGroup": 1
+    },
+    {
+      "name": "MAC address",
+      "oid": ".1.3.6.1.2.1.2.2.1.6",
+      "format": 4,
+      "captureGroup": 1
+    }
+  ]
 }

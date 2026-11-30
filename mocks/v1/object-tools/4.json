@@ -2,20 +2,37 @@
   "id": 4,
   "name": "Interface List",
   "type": "agent-list",
-  "commandName": "Net.InterfaceList",
-  "commandShortName": "Interfaces",
-  "disabled": false,
+  "data": "Network interfaces\u007fNet.InterfaceList\u007f^(.*)",
+  "flags": {
+    "askConfirmation": false,
+    "generatesOutput": false,
+    "disabled": false,
+    "showInCommands": true,
+    "snmpIndexedByValue": false,
+    "runInContainerContext": false,
+    "suppressSuccessMessage": false,
+    "setupTcpTunnel": false,
+    "tcpTunnelToRemoteHost": false
+  },
   "description": "Retrieve the list of network interfaces from the NetXMS agent.",
-  "askConfirmation": false,
+  "filter": "<objectMenuFilter><flags>2</flags></objectMenuFilter>",
   "confirmationMessage": "",
-  "generatesOutput": true,
-  "showInCommands": true,
-  "runInContainerContext": false,
-  "suppressSuccessMessage": false,
-  "setupTcpTunnel": false,
+  "commandName": "Network interfaces",
+  "commandShortName": "Interfaces",
+  "icon": null,
   "remotePort": 0,
-  "snmpIndexedByValue": false,
-  "filter": "",
-  "data": "Net.InterfaceList",
-  "inputFields": []
+  "remoteHost": "",
+  "applicableClasses": 1,
+  "inputFields": [],
+  "acl": [
+    1073741824
+  ],
+  "columns": [
+    {
+      "name": "Interface",
+      "oid": "",
+      "format": 0,
+      "captureGroup": 1
+    }
+  ]
 }

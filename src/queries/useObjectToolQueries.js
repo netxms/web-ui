@@ -67,7 +67,7 @@ export function useObjectToolIcons(tools) {
         ? []
         : list.value
             // Menus never show these, so their icons are not needed.
-            .filter((tool) => tool.name && !tool.disabled && tool.type !== 'command')
+            .filter((tool) => tool.name && !tool.flags?.disabled && tool.type !== 'command')
             .map((tool) => ({
               queryKey: objectToolKeys.detail(tool.id),
               queryFn: () => objectToolsApi.getObjectTool(tool.id),

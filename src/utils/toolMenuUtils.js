@@ -16,7 +16,7 @@ export function buildToolMenuTree(tools, onExecute, { iconFor } = {}) {
 
   for (const tool of tools) {
     // The command type cannot be launched from a web browser.
-    if (!tool.name || tool.disabled || tool.type === 'command') continue
+    if (!tool.name || tool.flags?.disabled || tool.type === 'command') continue
 
     const segments = tool.name.split('->').map((s) => s.replace(/&/g, '').trim())
     let node = root

@@ -2,20 +2,49 @@
   "id": 9,
   "name": "ARP Table (SNMP)",
   "type": "snmp-table",
-  "commandName": "ARP Cache Table",
-  "commandShortName": "ARP",
-  "disabled": false,
-  "description": "Retrieve ARP cache table via SNMP.",
-  "askConfirmation": false,
+  "data": "ARP cache",
+  "flags": {
+    "askConfirmation": false,
+    "generatesOutput": false,
+    "disabled": false,
+    "showInCommands": true,
+    "snmpIndexedByValue": false,
+    "runInContainerContext": false,
+    "suppressSuccessMessage": false,
+    "setupTcpTunnel": false,
+    "tcpTunnelToRemoteHost": false
+  },
+  "description": "Retrieve the ARP cache table via SNMP.",
+  "filter": "<objectMenuFilter><flags>1</flags></objectMenuFilter>",
   "confirmationMessage": "",
-  "generatesOutput": true,
-  "showInCommands": true,
-  "runInContainerContext": false,
-  "suppressSuccessMessage": false,
-  "setupTcpTunnel": false,
+  "commandName": "ARP cache table",
+  "commandShortName": "ARP",
+  "icon": null,
   "remotePort": 0,
-  "snmpIndexedByValue": false,
-  "filter": "^(node\\.snmpAgentType == 1)",
-  "data": ".1.3.6.1.2.1.4.22",
-  "inputFields": []
+  "remoteHost": "",
+  "applicableClasses": 1,
+  "inputFields": [],
+  "acl": [
+    1073741824
+  ],
+  "columns": [
+    {
+      "name": "Interface",
+      "oid": ".1.3.6.1.2.1.4.22.1.1",
+      "format": 5,
+      "captureGroup": 1
+    },
+    {
+      "name": "MAC address",
+      "oid": ".1.3.6.1.2.1.4.22.1.2",
+      "format": 4,
+      "captureGroup": 1
+    },
+    {
+      "name": "IP address",
+      "oid": ".1.3.6.1.2.1.4.22.1.3",
+      "format": 3,
+      "captureGroup": 1
+    }
+  ]
 }

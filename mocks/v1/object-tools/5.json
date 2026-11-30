@@ -2,20 +2,29 @@
   "id": 5,
   "name": "Open Web Console",
   "type": "url",
-  "commandName": "https://{node.ipAddr}/admin",
-  "commandShortName": "Web Console",
-  "disabled": false,
+  "data": "https://%u/admin",
+  "flags": {
+    "askConfirmation": false,
+    "generatesOutput": false,
+    "disabled": false,
+    "showInCommands": true,
+    "snmpIndexedByValue": false,
+    "runInContainerContext": false,
+    "suppressSuccessMessage": false,
+    "setupTcpTunnel": false,
+    "tcpTunnelToRemoteHost": false
+  },
   "description": "Open the device web management console.",
-  "askConfirmation": false,
-  "confirmationMessage": "",
-  "generatesOutput": false,
-  "showInCommands": true,
-  "runInContainerContext": false,
-  "suppressSuccessMessage": true,
-  "setupTcpTunnel": false,
-  "remotePort": 0,
-  "snmpIndexedByValue": false,
   "filter": "",
-  "data": "https://{node.ipAddr}/admin",
-  "inputFields": []
+  "confirmationMessage": "",
+  "commandName": "Open web console",
+  "commandShortName": "Web Console",
+  "icon": null,
+  "remotePort": 0,
+  "remoteHost": "",
+  "applicableClasses": 1,
+  "inputFields": [],
+  "acl": [
+    1073741824
+  ]
 }

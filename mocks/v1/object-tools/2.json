@@ -1,21 +1,30 @@
 {
   "id": 2,
   "name": "Traceroute",
-  "type": "internal",
+  "type": "server-command",
+  "data": "traceroute %a",
+  "flags": {
+    "askConfirmation": false,
+    "generatesOutput": true,
+    "disabled": false,
+    "showInCommands": true,
+    "snmpIndexedByValue": false,
+    "runInContainerContext": false,
+    "suppressSuccessMessage": false,
+    "setupTcpTunnel": false,
+    "tcpTunnelToRemoteHost": false
+  },
+  "description": "Trace the network path from the server to the target node.",
+  "filter": "",
+  "confirmationMessage": "",
   "commandName": "Traceroute",
   "commandShortName": "Trace",
-  "disabled": false,
-  "description": "Trace the network path to the target node.",
-  "askConfirmation": false,
-  "confirmationMessage": "",
-  "generatesOutput": true,
-  "showInCommands": true,
-  "runInContainerContext": false,
-  "suppressSuccessMessage": false,
-  "setupTcpTunnel": false,
+  "icon": null,
   "remotePort": 0,
-  "snmpIndexedByValue": false,
-  "filter": "",
-  "data": "",
-  "inputFields": []
+  "remoteHost": "",
+  "applicableClasses": 1,
+  "inputFields": [],
+  "acl": [
+    1073741824
+  ]
 }
