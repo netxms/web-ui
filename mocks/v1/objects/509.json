@@ -74,7 +74,7 @@
     { "name": "db.engine", "value": "PostgreSQL 16.2", "flags": 0, "sourceObject": 0 },
     { "name": "db.data_dir", "value": "/var/lib/pgsql/16/data", "flags": 0, "sourceObject": 0 }
   ],
-  "ipAddress": "10.10.1.21",
+  "ipAddress": { "family": 2, "address": "10.10.1.21", "prefixLength": 24 },
   "primaryName": "db-primary.dc-alpha.example.com",
   "capabilityFlags": 5,
   "stateFlags": 0,

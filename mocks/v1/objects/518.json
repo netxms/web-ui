@@ -73,7 +73,7 @@
     { "name": "hw.cpu_cores", "value": "8", "flags": 0, "sourceObject": 0 },
     { "name": "hw.ram_gb", "value": "64", "flags": 0, "sourceObject": 0 }
   ],
-  "ipAddress": "10.10.1.32",
+  "ipAddress": { "family": 2, "address": "10.10.1.32", "prefixLength": 24 },
   "primaryName": "blade-02.dc-alpha.example.com",
   "capabilityFlags": 7,
   "stateFlags": 2,

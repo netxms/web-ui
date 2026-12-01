@@ -33,7 +33,7 @@
   "categoryId": 0,
   "aiHint": "",
   "customAttributes": [],
-  "ipAddress": "10.10.1.0/24",
+  "ipAddress": { "family": 2, "address": "10.10.1.0", "prefixLength": 24 },
   "zoneUIN": 0,
   "children": [],
   "parents": [500],

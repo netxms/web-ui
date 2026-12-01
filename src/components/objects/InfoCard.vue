@@ -70,12 +70,10 @@ const panelPt = { header: { onClick: onHeaderClick } }
   >
     <template #header>
       <div class="info-card-header">
+        <i v-if="icon" :class="icon" class="info-card-icon" aria-hidden="true" />
         <span class="p-panel-title">{{ title }}</span>
         <span v-if="summary" class="info-card-summary">{{ summary }}</span>
       </div>
-    </template>
-    <template v-if="icon" #icons>
-      <i :class="icon" />
     </template>
     <slot />
   </Panel>
@@ -87,14 +85,37 @@ const panelPt = { header: { onClick: onHeaderClick } }
   --p-panel-content-padding: 0.75rem 1rem;
   --p-panel-header-border-color: var(--p-surface-border);
   --p-panel-header-border-width: 0 0 1px 0;
+  /* A faint band, so the header reads apart from the rows below it. */
+  --p-panel-header-background: color-mix(
+    in srgb,
+    var(--p-surface-100) 55%,
+    var(--p-panel-background)
+  );
+  --p-panel-header-border-radius: calc(var(--p-panel-border-radius) - 1px)
+    calc(var(--p-panel-border-radius) - 1px) 0 0;
   /* Otherwise one unbreakable string (a GUID, an OID) pushes the card past its track. */
   min-width: 0;
+}
+
+html.app-dark .info-card {
+  --p-panel-header-background: color-mix(
+    in srgb,
+    var(--p-surface-800) 55%,
+    var(--p-panel-background)
+  );
 }
 
 /* align-self: not stretched to the height of its expanded neighbours. */
 .info-card-collapsed {
   --p-panel-header-border-width: 0;
+  --p-panel-header-border-radius: calc(var(--p-panel-border-radius) - 1px);
   align-self: start;
+}
+
+.info-card-icon {
+  align-self: center;
+  font-size: 0.875rem;
+  color: var(--p-primary-color);
 }
 
 .info-card-header {

@@ -45,7 +45,7 @@
     { "name": "ap.channel_24ghz", "value": "6", "flags": 0, "sourceObject": 0 },
     { "name": "ap.channel_5ghz", "value": "36", "flags": 0, "sourceObject": 0 }
   ],
-  "ipAddress": "10.10.1.50",
+  "ipAddress": { "family": 2, "address": "10.10.1.50", "prefixLength": 24 },
   "primaryName": "AP-DC-Floor1-01",
   "zoneUIN": 0,
   "agentPort": 4700,

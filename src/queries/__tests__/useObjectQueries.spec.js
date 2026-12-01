@@ -8,6 +8,7 @@ vi.mock('@/api/objectsApi', () => ({
   getObject: vi.fn(),
   getDciHistory: vi.fn(),
   getDciValues: vi.fn(),
+  queryMetric: vi.fn(),
   updateObjectProperties: vi.fn(),
 }))
 
@@ -19,6 +20,7 @@ const {
   usePrefetchDciHistory,
   useDciValues,
   useUpdateObjectProperties,
+  useIcmpStatistics,
   objectKeys,
 } = await import('../useObjectQueries')
 const { alarmKeys } = await import('../useAlarmQueries')
@@ -301,5 +303,49 @@ describe('useDciHistory window', () => {
 
     expect(objectsApi.getDciHistory).toHaveBeenCalledTimes(1)
     expect(api.data.value.values[0].value).toBe('5')
+  })
+})
+
+describe('useIcmpStatistics', () => {
+  const node = (extra = {}) => ({
+    id: 5,
+    class: 'Node',
+    ipAddress: { address: '10.0.0.5' },
+    icmp: { statCollectionMode: 'default' },
+    icmpStatistics: null,
+    ...extra,
+  })
+
+  it('reads average and loss as internal metrics', async () => {
+    objectsApi.queryMetric.mockImplementation((id, origin, name) =>
+      Promise.resolve({ value: name === 'ICMP.PacketLoss' ? '4' : '12' }),
+    )
+    const { api } = withComposable(() => useIcmpStatistics(node()))
+    await settle()
+
+    expect(objectsApi.queryMetric.mock.calls.map((c) => c.slice(0, 3))).toEqual([
+      [5, 'internal', 'ICMP.ResponseTime.Average'],
+      [5, 'internal', 'ICMP.PacketLoss'],
+    ])
+    expect(api.statistics.value).toEqual({ average: 12, packetLoss: 4 })
+  })
+
+  it('is null when the server does not collect them', async () => {
+    objectsApi.queryMetric.mockRejectedValue(Object.assign(new Error('nope'), { status: 404 }))
+    const { api } = withComposable(() => useIcmpStatistics(node()))
+    await settle()
+    expect(api.statistics.value).toBeNull()
+  })
+
+  it('asks nothing when the document carries them, or they cannot exist', async () => {
+    const stats = { last: 1, min: 1, max: 3, average: 2, packetLoss: 0 }
+    const { api } = withComposable(() => useIcmpStatistics(node({ icmpStatistics: stats })))
+    withComposable(() => useIcmpStatistics(node({ icmp: { statCollectionMode: 'off' } })))
+    withComposable(() => useIcmpStatistics(node({ ipAddress: { address: '0.0.0.0' } })))
+    withComposable(() => useIcmpStatistics({ id: 6, class: 'Interface' }))
+    await settle()
+
+    expect(objectsApi.queryMetric).not.toHaveBeenCalled()
+    expect(api.statistics.value).toBe(stats)
   })
 })

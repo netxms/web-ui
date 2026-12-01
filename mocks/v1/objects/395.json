@@ -100,7 +100,7 @@
       "sourceObject": 0
     }
   ],
-  "ipAddress": "10.20.0.5",
+  "ipAddress": { "family": 2, "address": "10.20.0.5", "prefixLength": 24 },
   "primaryName": "dhcp-01.office.example.com",
   "capabilityFlags": 1099511627776,
   "stateFlags": 0,

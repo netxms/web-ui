@@ -25,11 +25,16 @@ export function useUsers() {
   })
 }
 
-/** Users and groups, id/name/fullName/isDisabled only, for any session. */
-export function useUserDirectory() {
+/**
+ * Users and groups, id/name/fullName/isDisabled only, for any session.
+ *
+ * @param {{ enabled?: import('vue').MaybeRefOrGetter<boolean> }} [options]
+ */
+export function useUserDirectory({ enabled = true } = {}) {
   const query = useQuery({
     queryKey: userKeys.directory(),
     queryFn: () => usersApi.getUserDirectory(),
+    enabled: computed(() => toValue(enabled)),
     ...MODERATE_TIER,
   })
   const users = computed(() => (query.data.value ?? []).filter((entry) => !entry.isGroup))

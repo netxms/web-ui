@@ -50,6 +50,9 @@ export function adaptBaseObject(raw) {
     alias: raw.alias ?? '',
     status: raw.status ?? 0,
     category: raw.category ?? raw.categoryId ?? 0,
+    // `timeZoneSource` is the object it is inherited from, 0 when the object sets its own.
+    timeZone: raw.timeZone || null,
+    timeZoneSource: raw.timeZoneSource ?? 0,
     timestamp: raw.timestamp ?? null,
     creationTime: raw.creationTime ?? null,
     children: (raw.children ?? []).map(adaptBaseObject),
@@ -104,6 +107,7 @@ export function adaptBaseObject(raw) {
     maintenanceEventId: raw.maintenanceEventId ?? 0,
     maintenanceInitiator: raw.maintenanceInitiator ?? 0,
     isInMaintenanceMode: raw.isInMaintenanceMode ?? false,
+    isMaintenanceScheduled: raw.isMaintenanceScheduled ?? false,
     isMaintenanceApplicable: raw.isMaintenanceApplicable ?? false,
     flags: raw.flags ?? 0,
     calcAlg: raw.statusCalcAlg ?? 0,
@@ -293,6 +297,10 @@ function adaptNode(base, raw) {
     mqttProxy: raw.mqttProxy ?? 0,
     syslogCodepage: raw.syslogCodepage ?? '',
     externalGateway: raw.externalGateway === true,
+    // Servers before netxms 1a2fcb6d44 send none.
+    firmware: Array.isArray(raw.firmware) ? raw.firmware : [],
+    // Asked for as OBJ-24; until a server sends it the Overview reads internal metrics.
+    icmpStatistics: raw.icmpStatistics ?? null,
   }
 }
 

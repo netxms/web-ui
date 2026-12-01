@@ -1,8 +1,11 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, useId, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Tag from 'primevue/tag'
 import { useAlarms } from '@/queries/useAlarmQueries'
+import { useUserDirectory } from '@/queries/useUserQueries'
+import { useViewStore } from '@/stores/viewStore'
+import { stateRows } from '@/utils/objectOverview'
 import {
   getStatusInfo,
   getReachabilityChips,
@@ -102,6 +105,26 @@ function goToAlarms() {
   router.push(alarmsTarget.value)
 }
 
+const viewStore = useViewStore()
+const detailsId = useId()
+// Stored with the cards' collapsed state; closed by default, as the Polls card was.
+const detailsOpen = ref(!viewStore.isCardCollapsed('status.details', true))
+watch(detailsOpen, (open) => viewStore.setCardCollapsed('status.details', !open))
+
+const { users } = useUserDirectory({ enabled: isInMaintenance })
+const userName = (id) => users.value.find((u) => u.id === id)?.name ?? null
+const detailStateRows = computed(() => stateRows(props.object, userName))
+
+const pollRows = computed(() =>
+  (pollSummary.value?.all ?? []).map((poll) => ({
+    ...poll,
+    age: poll.lastCompleted ? formatAgeCompact(poll.lastCompleted, now.value) : 'never',
+    timestamp: formatDateTime(poll.lastCompleted) ?? 'Never completed since server start',
+  })),
+)
+
+const hasDetails = computed(() => detailStateRows.value.length > 0 || pollRows.value.length > 0)
+
 function explainStatus() {
   if (!canExplainStatus.value) return
   document.dispatchEvent(
@@ -188,6 +211,45 @@ function explainStatus() {
       </span>
       <i class="pi pi-angle-right strip-hint" />
     </button>
+
+    <button
+      v-if="hasDetails"
+      type="button"
+      class="strip-segment strip-segment--interactive strip-details-toggle"
+      :aria-expanded="detailsOpen"
+      :aria-controls="detailsId"
+      @click="detailsOpen = !detailsOpen"
+    >
+      <span class="strip-label">Details</span>
+      <i :class="detailsOpen ? 'pi pi-chevron-up' : 'pi pi-chevron-down'" class="strip-hint" />
+    </button>
+
+    <!-- State is a narrow column beside the polls; under each other when the pane is narrow. -->
+    <div v-if="hasDetails && detailsOpen" :id="detailsId" class="strip-details">
+      <div class="strip-details-layout">
+        <section v-if="detailStateRows.length" class="strip-state">
+          <h3 class="strip-details-heading">State</h3>
+          <dl class="strip-state-list">
+            <div v-for="row in detailStateRows" :key="row.key" class="strip-state-row">
+              <dt>{{ row.label }}</dt>
+              <dd>{{ row.value }}</dd>
+            </div>
+          </dl>
+        </section>
+        <section v-if="pollRows.length" class="strip-polls">
+          <h3 class="strip-details-heading">Polls</h3>
+          <dl class="strip-poll-grid">
+            <div v-for="poll in pollRows" :key="poll.key" class="strip-poll">
+              <dt>{{ poll.label }}</dt>
+              <dd v-tooltip.top="poll.timestamp">
+                {{ poll.age }}
+                <Tag v-if="poll.pending" value="running" severity="info" />
+              </dd>
+            </div>
+          </dl>
+        </section>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -318,6 +380,116 @@ html.app-dark .chip--down {
 .alarm-dots {
   display: inline-flex;
   gap: 0.1875rem;
+}
+
+/* Last in the strip: pushed to the right end of whichever line it wraps onto. */
+.strip-details-toggle {
+  margin-left: auto;
+}
+
+.strip-details {
+  flex-basis: 100%;
+  container-type: inline-size;
+  margin-top: 0.25rem;
+  padding: 0.75rem 0.5rem 0.25rem;
+  border-top: 1px solid var(--p-surface-border);
+}
+
+.strip-details-layout {
+  display: flex;
+  gap: 1.5rem;
+}
+
+.strip-details-heading {
+  margin: 0 0 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--p-text-muted-color);
+}
+
+.strip-state {
+  flex: 0 0 20rem;
+  padding-right: 1.5rem;
+  border-right: 1px solid var(--p-surface-border);
+}
+
+.strip-state-list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+/* Label over value: the column is narrow and a date runs long. */
+.strip-state-row dt {
+  font-size: 0.6875rem;
+  color: var(--p-text-muted-color);
+}
+
+.strip-state-row dd {
+  margin: 0.125rem 0 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  word-break: break-word;
+}
+
+.strip-polls {
+  flex: 1;
+  min-width: 0;
+}
+
+.strip-poll-grid {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(27rem, 1fr));
+  gap: 0.375rem 1.5rem;
+}
+
+.strip-poll {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  background: var(--p-surface-50);
+}
+
+html.app-dark .strip-poll {
+  background: var(--p-surface-800);
+}
+
+.strip-poll dt {
+  font-size: 0.75rem;
+  color: var(--p-text-muted-color);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.strip-poll dd {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@container (max-width: 36rem) {
+  .strip-details-layout {
+    flex-direction: column;
+  }
+
+  .strip-state {
+    flex-basis: auto;
+    padding: 0 0 0.75rem;
+    border-right: none;
+    border-bottom: 1px solid var(--p-surface-border);
+  }
 }
 </style>
 

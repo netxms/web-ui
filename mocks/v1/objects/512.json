@@ -88,7 +88,7 @@
     { "name": "hw.ram_gb", "value": "128", "flags": 0, "sourceObject": 0 },
     { "name": "db.engine", "value": "PostgreSQL 16.2", "flags": 0, "sourceObject": 0 }
   ],
-  "ipAddress": "10.10.1.22",
+  "ipAddress": { "family": 2, "address": "10.10.1.22", "prefixLength": 24 },
   "primaryName": "db-replica.dc-alpha.example.com",
   "capabilityFlags": 5,
   "stateFlags": 0,

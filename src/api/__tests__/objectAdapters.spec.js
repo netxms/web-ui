@@ -120,6 +120,12 @@ describe('adaptObject', () => {
     expect(node.webServiceProxy).toBe(12)
   })
 
+  it('keeps the firmware list, empty when the server sends none', () => {
+    const firmware = [{ role: 'main', componentIndex: -1, name: 'Junos OS', version: '21.4R3' }]
+    expect(adaptObject({ id: 1, class: 'Node', name: 'n', firmware }).firmware).toEqual(firmware)
+    expect(adaptObject({ id: 1, class: 'Node', name: 'n' }).firmware).toEqual([])
+  })
+
   it('falls back to the flat SSH login and port that older servers send', () => {
     const node = adaptObject({ id: 1, class: 'Node', name: 'n', sshLogin: 'admin', sshPort: 22 })
     expect(node.ssh.login).toBe('admin')

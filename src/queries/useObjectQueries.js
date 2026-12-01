@@ -62,6 +62,7 @@ export const objectKeys = {
     contextObjectId,
   ],
   statusExplanation: (id) => ['objects', 'statusExplanation', id],
+  icmpStatistics: (id) => ['objects', 'icmpStatistics', id],
   ancestors: (id) => ['objects', 'ancestors', id],
   rackLayout: (id) => ['objects', 'rackLayout', id],
   // unitSystem is a cache discriminator, not a request parameter: the layout is cached in the
@@ -127,6 +128,59 @@ export function useObjectStatusExplanation(objectId) {
     enabled: computed(() => !!toValue(objectId)),
     ...VOLATILE_TIER,
   })
+}
+
+function readMetricNumber(objectId, name) {
+  return objectsApi.queryMetric(objectId, 'internal', name).then((result) => {
+    const value = Number.parseFloat(result?.value)
+    return Number.isFinite(value) ? value : null
+  })
+}
+
+/** Null when the server does not collect them for this node (it answers 404). */
+async function readIcmpStatistics(objectId) {
+  const [average, packetLoss] = await Promise.allSettled([
+    readMetricNumber(objectId, 'ICMP.ResponseTime.Average'),
+    readMetricNumber(objectId, 'ICMP.PacketLoss'),
+  ])
+  if (average.status !== 'fulfilled' && packetLoss.status !== 'fulfilled') return null
+  return {
+    average: average.status === 'fulfilled' ? average.value : null,
+    packetLoss: packetLoss.status === 'fulfilled' ? packetLoss.value : null,
+  }
+}
+
+/**
+ * ICMP response statistics of a node's primary address: the document's `icmpStatistics` when
+ * the server sends it (OBJ-24), otherwise two internal metric reads.
+ *
+ * @param {import('vue').MaybeRefOrGetter<object|null>} object - adapted object document
+ */
+export function useIcmpStatistics(object) {
+  const fromDocument = computed(() => toValue(object)?.icmpStatistics ?? null)
+  const enabled = computed(() => {
+    const node = toValue(object)
+    return (
+      node?.class === 'Node' &&
+      !fromDocument.value &&
+      !!node.ipAddress?.address &&
+      node.ipAddress.address !== '0.0.0.0' &&
+      node.icmp?.statCollectionMode !== 'off'
+    )
+  })
+  const query = useQuery({
+    queryKey: computed(() => objectKeys.icmpStatistics(toValue(object)?.id)),
+    queryFn: () => readIcmpStatistics(toValue(object).id),
+    enabled,
+    ...MODERATE_TIER,
+    retry: false,
+  })
+  return {
+    statistics: computed(
+      () => fromDocument.value ?? (enabled.value ? (query.data.value ?? null) : null),
+    ),
+    isLoading: computed(() => enabled.value && query.isLoading.value),
+  }
 }
 
 /**

@@ -326,6 +326,7 @@ const TABLE_GROUPS = [
     tables: [
       ['Hardware.Components', 'Hardware components', ['CATEGORY', 'INDEX']],
       ['Network.Interfaces', 'Network interfaces', ['ID']],
+      ['System.Firmware', 'Firmware', ['COMPONENT_INDEX', 'ROLE', 'NAME']],
       ['Topology.OSPF.Areas', 'OSPF areas', ['ID']],
       ['Topology.OSPF.Neighbors', 'OSPF neighbors', ['ROUTER_ID', 'IP_ADDRESS']],
       ['Topology.RoutingTable', 'Routing table', ['ID']],

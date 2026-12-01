@@ -81,4 +81,11 @@ describe('internalTablesFor', () => {
     const table = internalTablesFor(null).find((t) => t.name === 'Topology.OSPF.Neighbors')
     expect(table.instanceColumns).toEqual(['ROUTER_ID', 'IP_ADDRESS'])
   })
+
+  it('lists System.Firmware on a node with its instance columns', () => {
+    const table = internalTablesFor({ class: 'Node', capabilities: {} }).find(
+      (t) => t.name === 'System.Firmware',
+    )
+    expect(table.instanceColumns).toEqual(['COMPONENT_INDEX', 'ROLE', 'NAME'])
+  })
 })
