@@ -7,11 +7,19 @@ import DatePicker from 'primevue/datepicker'
 import SelectButton from 'primevue/selectbutton'
 import { useToast } from 'primevue/usetoast'
 import FormField from '@/components/common/FormField.vue'
-import { useDecommissionNode } from '@/queries/useObjectQueries'
-import { buildDecommissionRequest, isDecommissionFormValid } from '@/utils/nodeDecommission'
+import { useDecommissionNode, useObject, useRecommissionNode } from '@/queries/useObjectQueries'
+import {
+  buildDecommissionRequest,
+  isDecommissioned,
+  isDecommissionFormValid,
+} from '@/utils/nodeDecommission'
 import { formatDateTime } from '@/utils/timeFormat'
 
-/** Opened through the `object:decommission` document event. */
+/**
+ * Opened through the `object:decommission` document event. Reads the node document, since a tree
+ * row does not say whether the node is already decommissioned; if it is, the dialog moves the
+ * date or recommissions.
+ */
 const props = defineProps({
   visible: { type: Boolean, required: true },
   object: { type: Object, default: null },
@@ -25,7 +33,14 @@ const MODE_OPTIONS = [
 ]
 
 const toast = useToast()
-const { mutateAsync: decommissionAsync, isPending } = useDecommissionNode()
+// Route params are strings, so the open object's document is cached under the string id.
+const { data: nodeDocument, isLoading: nodeLoading } = useObject(() =>
+  props.object ? String(props.object.id) : null,
+)
+const decommissioned = computed(() => isDecommissioned(nodeDocument.value))
+const { mutateAsync: decommissionAsync, isPending: decommissionPending } = useDecommissionNode()
+const { mutateAsync: recommissionAsync, isPending: recommissionPending } = useRecommissionNode()
+const busy = computed(() => decommissionPending.value || recommissionPending.value)
 
 const mode = ref('default')
 const date = ref(null)
@@ -50,11 +65,14 @@ const form = computed(() => ({
   clearIpAddresses: clearIpAddresses.value,
 }))
 
-const canSubmit = computed(() => !!props.object && isDecommissionFormValid(form.value))
+const canSubmit = computed(
+  () => !!props.object && !nodeLoading.value && !busy.value && isDecommissionFormValid(form.value),
+)
 
 async function onConfirm() {
   if (!canSubmit.value) return
   const node = props.object
+  const moved = decommissioned.value
   try {
     const result = await decommissionAsync({
       id: node.id,
@@ -63,7 +81,7 @@ async function onConfirm() {
     const deletedOn = formatDateTime(result?.expirationTime)
     toast.add({
       severity: 'success',
-      summary: `${node.name} decommissioned`,
+      summary: moved ? `${node.name}: deletion date changed` : `${node.name} decommissioned`,
       detail: deletedOn ? `The server deletes it on ${deletedOn}.` : undefined,
       life: 5000,
     })
@@ -73,11 +91,34 @@ async function onConfirm() {
     if (error?.status === 403) return
     toast.add({
       severity: 'error',
-      summary: 'Could not decommission node',
+      summary: moved ? 'Could not change the deletion date' : 'Could not decommission node',
       detail: error?.message ?? node.name,
       life: 5000,
     })
   }
+}
+
+async function onRecommission() {
+  const node = props.object
+  try {
+    await recommissionAsync(node.id)
+  } catch (error) {
+    if (error?.status === 403) return
+    toast.add({
+      severity: 'error',
+      summary: 'Could not recommission node',
+      detail: error?.message ?? node.name,
+      life: 5000,
+    })
+    return
+  }
+  toast.add({
+    severity: 'success',
+    summary: `${node.name} recommissioned`,
+    detail: 'It stays unmanaged; use Manage to resume monitoring.',
+    life: 5000,
+  })
+  emit('update:visible', false)
 }
 </script>
 
@@ -90,9 +131,16 @@ async function onConfirm() {
     @update:visible="emit('update:visible', $event)"
   >
     <div class="decommission-body">
-      <p class="decommission-hint">
+      <p v-if="nodeLoading" class="decommission-hint decommission-hint--muted">
+        Reading {{ object?.name }}...
+      </p>
+      <p v-else-if="decommissioned" class="decommission-hint" data-testid="decommission-scheduled">
+        <strong>{{ object?.name }}</strong> is already decommissioned and scheduled for deletion.
+        Set a new date below, or recommission it to cancel the deletion; it then stays unmanaged.
+      </p>
+      <p v-else class="decommission-hint">
         <strong>{{ object?.name }}</strong> becomes unmanaged now, and the server deletes it on the
-        date below. Recommission cancels the deletion until then.
+        date below. Until then, Decommission... changes the date or cancels the deletion.
       </p>
 
       <FormField label="Delete on" group>
@@ -131,13 +179,33 @@ async function onConfirm() {
     </div>
 
     <template #footer>
+      <Button
+        v-if="decommissioned"
+        label="Recommission"
+        icon="pi pi-replay"
+        severity="secondary"
+        outlined
+        class="recommission-button"
+        :disabled="busy"
+        :loading="recommissionPending"
+        @click="onRecommission"
+      />
       <Button label="Cancel" text severity="secondary" @click="emit('update:visible', false)" />
       <Button
+        v-if="decommissioned"
+        label="Change date"
+        icon="pi pi-calendar"
+        :disabled="!canSubmit"
+        :loading="decommissionPending"
+        @click="onConfirm"
+      />
+      <Button
+        v-else
         label="Decommission"
         icon="pi pi-calendar-times"
         severity="danger"
         :disabled="!canSubmit"
-        :loading="isPending"
+        :loading="decommissionPending"
         @click="onConfirm"
       />
     </template>
@@ -155,6 +223,14 @@ async function onConfirm() {
   margin: 0;
   font-size: 0.875rem;
   color: var(--p-text-color);
+}
+
+.decommission-hint--muted {
+  color: var(--p-text-muted-color);
+}
+
+.recommission-button {
+  margin-right: auto;
 }
 
 .decommission-date {

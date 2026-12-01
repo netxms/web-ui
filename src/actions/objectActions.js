@@ -11,7 +11,7 @@
  *   Create >
  *   Poll > / Tools >           things you run against the object
  *   Manage | Expected State > (interfaces only) | Maintenance > | Organize >
- *   Rename | Delete | Decommission or Recommission (nodes only)
+ *   Rename | Delete | Decommission (nodes only)
  *   Properties
  *
  * New items go inside an existing slot. Items that only edit a stored field belong in Properties.
@@ -29,11 +29,7 @@ import {
   pollTypesForClass,
 } from '@/utils/pollTypes'
 import { setObjectMaintenance, wakeUpObject } from '@/api/objectsApi'
-import {
-  recommissionNodeFor,
-  setInterfaceExpectedStateFor,
-  setObjectManagedStateFor,
-} from './objectStateCommands'
+import { setInterfaceExpectedStateFor, setObjectManagedStateFor } from './objectStateCommands'
 import { downloadAgentLog } from './agentLogCommands'
 import { EXPECTED_STATE, EXPECTED_STATE_OPTIONS } from '@/utils/interfaceDisplay'
 import { notify } from '@/utils/notify'
@@ -916,8 +912,9 @@ const objectActions = [
     },
   },
   {
-    // Scheduled deletion, hence Delete's right (H_ObjectDecommission). On a node that is already
-    // decommissioned the server only moves the date; tree rows cannot tell, so they offer this.
+    // Scheduled deletion, hence Delete's right (H_ObjectDecommission). Offered whatever the node's
+    // state: tree rows cannot tell, and on a decommissioned node the dialog moves the date or
+    // recommissions.
     id: 'object.decommission',
     label: 'Decommission...',
     icon: 'pi pi-calendar-times',
@@ -926,21 +923,9 @@ const objectActions = [
     danger: true,
     objectClasses: ['Node'],
     requiredObjectRight: 'DELETE',
-    isApplicable: (ctx) => !isDecommissioned(ctx.object),
     command: ({ actionContext }) => {
       dispatchObjectEvent('object:decommission', { object: actionContext.object })
     },
-  },
-  {
-    id: 'object.recommission',
-    label: 'Recommission',
-    icon: 'pi pi-replay',
-    group: 'edit',
-    priority: 30,
-    objectClasses: ['Node'],
-    requiredObjectRight: 'DELETE',
-    isApplicable: (ctx) => isDecommissioned(ctx.object),
-    command: ({ actionContext }) => recommissionNodeFor(actionContext.object),
   },
 
   {

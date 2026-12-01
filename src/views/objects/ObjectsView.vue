@@ -1130,12 +1130,22 @@ function handleTreeContextMenu(event, node, { selection, path, paths } = {}) {
   // A right click outside a multi-selection has already collapsed the range, so the tree
   // reports no selection.
   treeContextMenu.contextRef.value = {
-    object: node,
+    object: withOpenObjectState(node),
     viewContext: 'objectTree',
-    selection,
+    selection: selection?.map(withOpenObjectState),
     treeParents,
   }
   treeMenuRef.value?.show(event)
+}
+
+/**
+ * Tree rows are summaries without `state`; the open object's row borrows it from the loaded
+ * document, so a decommissioned node's row hides Manage as the header does.
+ */
+function withOpenObjectState(object) {
+  const details = resolvedObjectDetails.value
+  if (!object || !details || String(details.id) !== String(object.id)) return object
+  return { ...object, state: details.state }
 }
 
 const contextMenuTargetObject = ref(null)

@@ -724,15 +724,25 @@ export function useSetObjectMaintenance() {
   })
 }
 
+function invalidateNodeLifecycle(queryClient, id) {
+  queryClient.invalidateQueries(objectDetailFilter(id))
+  queryClient.invalidateQueries({ queryKey: ['objects', 'subTree'] })
+  queryClient.invalidateQueries({ queryKey: ['objects', 'children'] })
+}
+
 export function useDecommissionNode() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, body }) => objectsApi.decommissionNode(id, body),
-    onSuccess: (_, { id }) => {
-      queryClient.invalidateQueries(objectDetailFilter(id))
-      queryClient.invalidateQueries({ queryKey: ['objects', 'subTree'] })
-      queryClient.invalidateQueries({ queryKey: ['objects', 'children'] })
-    },
+    onSuccess: (_, { id }) => invalidateNodeLifecycle(queryClient, id),
+  })
+}
+
+export function useRecommissionNode() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id) => objectsApi.recommissionNode(id),
+    onSuccess: (_, id) => invalidateNodeLifecycle(queryClient, id),
   })
 }
 

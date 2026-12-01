@@ -1,5 +1,6 @@
-// Decommission and recommission of a node. On the fixtures 512 (db-replica) is decommissioned and
-// 505 (web-02) is not; the route mocks answer like the server without changing either fixture.
+// Decommission, date change and recommission of a node. On the fixtures 512 (db-replica) is
+// decommissioned and 505 (web-02) is not; the route mocks answer like the server without changing
+// either fixture.
 import { test, expect } from './fixtures.js'
 import { useMocks } from './support.js'
 
@@ -33,10 +34,10 @@ test.describe('on the fixtures', () => {
     const bodies = postsTo(page, 'decommission')
     await page.goto(`/infrastructure/${ACTIVE_NODE}/overview`)
     await openHeaderMenu(page)
-    await expect(menuItem(page, 'Recommission')).toHaveCount(0)
     await menuItem(page, 'Decommission...').click()
 
-    await expect(dialog(page)).toContainText('web-02.dc-alpha.example.com')
+    await expect(dialog(page)).toContainText('web-02.dc-alpha.example.com becomes unmanaged now')
+    await expect(dialog(page).getByRole('button', { name: 'Recommission' })).toHaveCount(0)
     await dialog(page).getByRole('button', { name: 'Decommission', exact: true }).click()
 
     await expect(page.getByText('web-02.dc-alpha.example.com decommissioned')).toBeVisible()
@@ -65,19 +66,47 @@ test.describe('on the fixtures', () => {
     expect(bodies).toEqual([{ clearIpAddresses: true }])
   })
 
-  test('a decommissioned node says so and offers Recommission instead', async ({ page }) => {
+  test('a decommissioned node says so, and its dialog recommissions', async ({ page }) => {
     const bodies = postsTo(page, 'recommission')
     await page.goto(`/infrastructure/${DECOMMISSIONED_NODE}/overview`)
     await expect(header(page).getByText('Decommissioned')).toBeVisible()
     await expect(page.locator('.health-strip').getByText('Decommissioned')).toBeVisible()
 
     await openHeaderMenu(page)
-    await expect(menuItem(page, 'Decommission...')).toHaveCount(0)
     await expect(menuItem(page, 'Manage')).toHaveCount(0)
-    await menuItem(page, 'Recommission').click()
+    await menuItem(page, 'Decommission...').click()
+
+    await expect(dialog(page)).toContainText('already decommissioned')
+    await expect(
+      dialog(page).getByRole('button', { name: 'Decommission', exact: true }),
+    ).toHaveCount(0)
+    await dialog(page).getByRole('button', { name: 'Recommission' }).click()
 
     await expect(page.getByText('db-replica.dc-alpha.example.com recommissioned')).toBeVisible()
+    await expect(dialog(page)).toBeHidden()
     expect(bodies).toHaveLength(1)
+  })
+
+  test('Change date on a decommissioned node decommissions it again', async ({ page }) => {
+    const bodies = postsTo(page, 'decommission')
+    await page.goto(`/infrastructure/${DECOMMISSIONED_NODE}/overview`)
+    await openHeaderMenu(page)
+    await menuItem(page, 'Decommission...').click()
+    await dialog(page).getByRole('button', { name: 'Change date' }).click()
+
+    await expect(
+      page.getByText('db-replica.dc-alpha.example.com: deletion date changed'),
+    ).toBeVisible()
+    expect(bodies).toEqual([{ clearIpAddresses: false }])
+  })
+
+  test("the open decommissioned node's tree row hides Manage", async ({ page }) => {
+    await page.goto(`/infrastructure/${DECOMMISSIONED_NODE}/overview`)
+    await expect(header(page).getByText('Decommissioned')).toBeVisible()
+
+    await page.locator('.tree-node-row.selected').click({ button: 'right' })
+    await expect(menuItem(page, 'Decommission...')).toBeVisible()
+    await expect(menuItem(page, 'Manage')).toHaveCount(0)
   })
 })
 
@@ -98,7 +127,8 @@ test.describe('on a server', () => {
 
     await openHeaderMenu(page)
     await expect(menuItem(page, 'Manage')).toHaveCount(0)
-    await menuItem(page, 'Recommission').click()
+    await menuItem(page, 'Decommission...').click()
+    await dialog(page).getByRole('button', { name: 'Recommission' }).click()
     await expect(page.getByText(`${name} recommissioned`)).toBeVisible()
     await expect(header(page).getByText('Decommissioned')).toBeHidden()
 

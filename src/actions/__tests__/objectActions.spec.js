@@ -31,7 +31,6 @@ const SKELETON_ORDER = [
   'object.rename',
   'object.delete',
   'object.decommission',
-  'object.recommission',
   'object.openDashboardProperties',
   'object.openNetworkMapProperties',
   'object.openNetworkMapContainerProperties',
@@ -534,13 +533,11 @@ describe('Decommission slot', () => {
   it('offers Decommission right after Delete on a node', () => {
     const ids = topLevelIds(menuFor(NODE))
     expect(ids.indexOf('object.decommission')).toBe(ids.indexOf('object.delete') + 1)
-    expect(ids).not.toContain('object.recommission')
   })
 
-  it('swaps to Recommission on a decommissioned node and hides Manage', () => {
+  it('keeps Decommission on a decommissioned node, where it moves the date', () => {
     const ids = topLevelIds(menuFor(DECOMMISSIONED))
-    expect(ids).toContain('object.recommission')
-    expect(ids).not.toContain('object.decommission')
+    expect(ids).toContain('object.decommission')
     expect(ids).not.toContain('object.manage')
   })
 
@@ -550,9 +547,7 @@ describe('Decommission slot', () => {
 
   it('is offered on nodes only', () => {
     for (const object of [CONTAINER, TEMPLATE, NETWORK_MAP, INTERFACE]) {
-      const ids = topLevelIds(menuFor(object))
-      expect(ids).not.toContain('object.decommission')
-      expect(ids).not.toContain('object.recommission')
+      expect(topLevelIds(menuFor(object))).not.toContain('object.decommission')
     }
   })
 
@@ -561,8 +556,6 @@ describe('Decommission slot', () => {
       topLevelIds(menuFor({ ...object, effectiveRights: rights('READ', ...keys) }))
     expect(ids(NODE, 'MODIFY')).not.toContain('object.decommission')
     expect(ids(NODE, 'DELETE')).toContain('object.decommission')
-    expect(ids(DECOMMISSIONED, 'MODIFY')).not.toContain('object.recommission')
-    expect(ids(DECOMMISSIONED, 'DELETE')).toContain('object.recommission')
   })
 
   it('is left out of a range selection', () => {
