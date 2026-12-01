@@ -337,9 +337,13 @@ export function useZones(options = {}) {
   return computed(() => [...objectsById.value.values()])
 }
 
-/** Map<zoneUIN, zoneName> */
-export function useZoneNames() {
-  const zones = useZones()
+/**
+ * Map<zoneUIN, zoneName>
+ *
+ * @param {{ enabled?: import('vue').MaybeRefOrGetter<boolean> }} [options]
+ */
+export function useZoneNames(options = {}) {
+  const zones = useZones(options)
   return computed(() => new Map(zones.value.map((zone) => [zone.uin, zone.name])))
 }
 

@@ -101,3 +101,28 @@ describe('business service prototype sections', () => {
     expect(ids('BusinessServiceProto')).not.toContain('business-service-polling')
   })
 })
+
+describe('wireless domain zone section', () => {
+  const zoneIds = (context) =>
+    getSectionsForClass('WirelessDomain', context)
+      .filter((s) => s.id === 'wireless-domain-zone')
+      .map((s) => s.group)
+
+  it('is offered with zoning on when the domain carries a zone, in the Network group', () => {
+    expect(zoneIds({ object: { zoneUIN: -1 }, zoningEnabled: true })).toEqual(['Network'])
+  })
+
+  it('is left out with zoning off, on an older server, or without a context', () => {
+    expect(zoneIds({ object: { zoneUIN: -1 }, zoningEnabled: false })).toEqual([])
+    expect(zoneIds({ object: { zoneUIN: null }, zoningEnabled: true })).toEqual([])
+    expect(zoneIds()).toEqual([])
+  })
+
+  it('resolves the real section component', () => {
+    const section = getSectionsForClass('WirelessDomain', {
+      object: { zoneUIN: 0 },
+      zoningEnabled: true,
+    }).find((s) => s.id === 'wireless-domain-zone')
+    expect(String(section.component)).toContain('WirelessDomainZoneSection')
+  })
+})

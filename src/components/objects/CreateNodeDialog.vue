@@ -244,7 +244,9 @@ const { isPending, onClose, submitCreate } = useCreateObjectDialog({
       toast.add({
         severity: 'error',
         summary: 'IP address conflict',
-        detail: err.message || 'This IP address is already in use by another node',
+        detail:
+          err.message ||
+          'This IP address is already in use by another node, subnet or access point',
         life: 5000,
       })
     } else {

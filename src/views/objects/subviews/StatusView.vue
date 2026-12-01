@@ -9,7 +9,8 @@ import ObjectHealthStrip from '@/components/objects/ObjectHealthStrip.vue'
 import RefetchIndicator from '@/components/common/RefetchIndicator.vue'
 import QueryErrorState from '@/components/common/QueryErrorState.vue'
 import AppLink from '@/components/common/AppLink.vue'
-import { useIcmpStatistics, useObject } from '@/queries/useObjectQueries'
+import { useIcmpStatistics, useObject, useZoneNames } from '@/queries/useObjectQueries'
+import { useZoningEnabled } from '@/queries/useServerQueries'
 import { useObjectCategories } from '@/queries/useObjectCategoryQueries'
 import {
   isNodeLike,
@@ -26,6 +27,7 @@ import {
   timeZoneText,
 } from '@/utils/objectOverview'
 import { objectTarget } from '@/utils/routeTargets'
+import { objectZoneText } from '@/utils/zoneDisplay'
 
 const props = defineProps({
   object: {
@@ -81,8 +83,18 @@ const portEntries = computed(() =>
   ].filter((p) => p.port),
 )
 
-// Zone 0 is the default zone.
-const zoneUin = computed(() => (details.value?.zoneUIN ? details.value.zoneUIN : null))
+// As legacy: only with zoning on, zone 0 included. Node-like objects show it in Communications,
+// a subnet or wireless domain in Identity.
+const zoningEnabled = useZoningEnabled()
+const zoneNames = useZoneNames({ enabled: zoningEnabled })
+const zoneText = computed(() =>
+  zoningEnabled.value ? objectZoneText(details.value, zoneNames.value) : null,
+)
+const identityZone = computed(() => (isNode.value ? null : zoneText.value))
+const communicationsZone = computed(() => (isNode.value ? zoneText.value : null))
+const ownZoneUin = computed(() =>
+  details.value?.class === 'Zone' ? (details.value.uin ?? null) : null,
+)
 
 const { statistics: icmpStatistics, isLoading: icmpLoading } = useIcmpStatistics(details)
 const pingChips = computed(() => icmpChips(icmpStatistics.value))
@@ -93,7 +105,7 @@ const hasCommunications = computed(
     (details.value?.primaryName ||
       ip.value ||
       portEntries.value.length ||
-      zoneUin.value ||
+      communicationsZone.value ||
       pingChips.value.length),
 )
 
@@ -200,6 +212,14 @@ function copyGuid() {
               <dt>Time Zone</dt>
               <dd>{{ timeZone }}</dd>
             </div>
+            <div v-if="identityZone" class="info-row">
+              <dt>Zone</dt>
+              <dd>{{ identityZone }}</dd>
+            </div>
+            <div v-if="ownZoneUin != null" class="info-row">
+              <dt>Zone UIN</dt>
+              <dd>{{ ownZoneUin }}</dd>
+            </div>
           </dl>
           <!-- Location rides in Identity: both are short, and alone they left empty cards. -->
           <section v-if="locationRows.length" class="identity-location">
@@ -255,9 +275,9 @@ function copyGuid() {
               <dt>IP Address</dt>
               <dd class="monospace">{{ ip }}</dd>
             </div>
-            <div v-if="zoneUin" class="info-row">
+            <div v-if="communicationsZone" class="info-row">
               <dt>Zone</dt>
-              <dd>{{ zoneUin }}</dd>
+              <dd>{{ communicationsZone }}</dd>
             </div>
             <div v-if="portEntries.length" class="info-row">
               <dt>Ports</dt>

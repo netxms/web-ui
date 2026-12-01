@@ -36,7 +36,7 @@
     { "name": "zone.uin", "value": "100", "flags": 0, "sourceObject": 0 },
     { "name": "zone.purpose", "value": "DMZ", "flags": 0, "sourceObject": 0 }
   ],
-  "zoneUIN": 100,
+  "uin": 100,
   "children": [521, 522],
   "parents": [500],
   "responsibleUsers": []

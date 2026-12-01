@@ -23,6 +23,22 @@ describe('adaptObject', () => {
     expect(zone.uin).toBe(0)
   })
 
+  it("keeps a wireless domain's zone, -1 included, and null from an older server", () => {
+    expect(adaptObject({ id: 7, class: 'WirelessDomain', zoneUIN: -1 }).zoneUIN).toBe(-1)
+    expect(adaptObject({ id: 7, class: 'WirelessDomain', zoneUIN: 0 }).zoneUIN).toBe(0)
+    expect(adaptObject({ id: 7, class: 'WirelessDomain' }).zoneUIN).toBeNull()
+  })
+
+  it("keeps a subnet's zone", () => {
+    expect(adaptObject({ id: 8, class: 'Subnet', zoneUIN: 100 }).zoneUIN).toBe(100)
+  })
+
+  it('leaves the zone of a node-like class unset when the document has none', () => {
+    expect(adaptObject({ id: 9, class: 'Node', zoneUIN: 0 }).zoneUIN).toBe(0)
+    expect(adaptObject({ id: 10, class: 'MobileDevice' }).zoneUIN).toBeNull()
+    expect(adaptObject({ id: 11, class: 'Sensor' }).zoneUIN).toBeNull()
+  })
+
   it('adapts a business service prototype under the class name the server sends', () => {
     const prototype = adaptObject({
       id: 902,

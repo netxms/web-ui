@@ -52,6 +52,7 @@ vi.mock('@/queries/useDashboardQueries', () => ({
   useSaveDashboard: () => ({ mutateAsync: vi.fn() }),
 }))
 vi.mock('@/api/demoDashboardStorage', () => ({ isDemoDashboardId: () => false }))
+vi.mock('@/queries/useServerQueries', () => ({ useZoningEnabled: () => ref(true) }))
 vi.mock('@/config/propertySections', () => ({
   getSectionsForClass: () => [
     { id: 'general', label: 'General', component: () => Promise.resolve(SectionStub) },
@@ -196,6 +197,30 @@ describe('PropertiesView data center groups', () => {
     expect(payload.depth).toBe(1070)
     expect(payload).not.toHaveProperty('width')
     expect(updateGroup).not.toHaveBeenCalled()
+  })
+})
+
+describe('PropertiesView wireless domain zone', () => {
+  beforeEach(() => {
+    current = { id: 532, name: 'Campus WLAN', class: 'WirelessDomain', zoneUIN: -1 }
+  })
+
+  it('puts a changed zone on the object PATCH', async () => {
+    const wrapper = await mountView()
+    await edit(wrapper, { zoneUIN: 100 })
+
+    await button(wrapper, 'Save').trigger('click')
+    await flushPromises()
+    expect(updateProperties.mock.calls[0][0].payload.zoneUIN).toBe(100)
+  })
+
+  it('leaves an unchanged zone out', async () => {
+    const wrapper = await mountView()
+    await edit(wrapper, { alias: 'wlan' })
+
+    await button(wrapper, 'Save').trigger('click')
+    await flushPromises()
+    expect(updateProperties.mock.calls[0][0].payload).not.toHaveProperty('zoneUIN')
   })
 })
 

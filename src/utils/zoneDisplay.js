@@ -1,0 +1,63 @@
+/** A wireless domain's `zoneUIN` when it takes the zone of its controller. */
+export const ZONE_INHERITED = -1
+
+const INHERIT_LABEL = 'Inherit from wireless controller'
+
+/**
+ * "DMZ (100)", or the bare UIN for a zone missing from the list (deleted, or not readable).
+ *
+ * @param {number} uin
+ * @param {Map<number, string>} zoneNames - from `useZoneNames()`
+ * @returns {string}
+ */
+export function zoneLabel(uin, zoneNames) {
+  const name = zoneNames?.get(uin)
+  return name ? `${name} (${uin})` : String(uin)
+}
+
+/**
+ * Overview text of an object's zone; null when the document carries none (a class without a
+ * zone, or a server too old to send it).
+ *
+ * @param {object} object - adapted object
+ * @param {Map<number, string>} zoneNames
+ * @returns {string|null}
+ */
+export function objectZoneText(object, zoneNames) {
+  const uin = object?.zoneUIN
+  if (uin == null) return null
+  if (object.class === 'WirelessDomain' && uin === ZONE_INHERITED) {
+    return 'Inherited from wireless controller'
+  }
+  return zoneLabel(uin, zoneNames)
+}
+
+/**
+ * Choices of a wireless domain's zone: inherit first, then the zones by UIN. A stored UIN that
+ * the list lacks is kept as a choice, so the selector still shows it.
+ *
+ * @param {number|null} current - the domain's stored `zoneUIN`
+ * @param {Map<number, string>} zoneNames
+ * @returns {Array<{ value: number, label: string }>}
+ */
+export function wirelessDomainZoneOptions(current, zoneNames) {
+  const uins = [...(zoneNames?.keys() ?? [])].filter((uin) => Number.isFinite(uin))
+  if (Number.isFinite(current) && current !== ZONE_INHERITED && !uins.includes(current)) {
+    uins.push(current)
+  }
+  uins.sort((a, b) => a - b)
+  return [
+    { value: ZONE_INHERITED, label: INHERIT_LABEL },
+    ...uins.map((uin) => ({ value: uin, label: zoneLabel(uin, zoneNames) })),
+  ]
+}
+
+/**
+ * The wireless domain's zone for the object PATCH, only when it changed.
+ *
+ * @returns {object} `{ zoneUIN }` or empty
+ */
+export function wirelessDomainZonePatch(draft, orig) {
+  if (draft.class !== 'WirelessDomain' || draft.zoneUIN == null) return {}
+  return draft.zoneUIN !== orig?.zoneUIN ? { zoneUIN: draft.zoneUIN } : {}
+}

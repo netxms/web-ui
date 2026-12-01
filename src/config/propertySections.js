@@ -33,6 +33,8 @@ const sectionComponents = {
   elements: () => import('@/components/properties/sections/DashboardElementsSection.vue'),
   'object-context': () =>
     import('@/components/properties/sections/DashboardObjectContextSection.vue'),
+  'wireless-domain-zone': () =>
+    import('@/components/properties/sections/WirelessDomainZoneSection.vue'),
 }
 
 const COMMON_SECTIONS = [
@@ -398,6 +400,16 @@ const DATA_CENTER_EXTRA_SECTIONS = {
   Rack: [dataCenterSection('rack', 'Rack', 'pi pi-server'), COMMUNICATION_SECTION],
 }
 
+// Legacy shows it only with zoning on. A server older than zones on wireless domains sends no
+// `zoneUIN` and ignores the key on PATCH.
+const WIRELESS_DOMAIN_ZONE_SECTION = {
+  id: 'wireless-domain-zone',
+  label: 'Zone',
+  icon: 'pi pi-map-marker',
+  group: 'Network',
+  isVisible: ({ object, zoningEnabled }) => zoningEnabled && object?.zoneUIN != null,
+}
+
 const CLASS_EXTRA_SECTIONS = {
   Node: [...NODE_SECTIONS, PLACEMENT_SECTION],
   Chassis: [COMMUNICATION_SECTION, PLACEMENT_SECTION],
@@ -410,6 +422,7 @@ const CLASS_EXTRA_SECTIONS = {
   NetworkMap: [AUTO_BIND_SECTION],
   Collector: [COMMUNICATION_SECTION, AUTO_BIND_SECTION],
   Circuit: [COMMUNICATION_SECTION, AUTO_BIND_SECTION],
+  WirelessDomain: [WIRELESS_DOMAIN_ZONE_SECTION],
   ...DATA_CENTER_EXTRA_SECTIONS,
 }
 
@@ -443,12 +456,17 @@ const CLASS_SECTIONS_OVERRIDE = {
 export const GROUP_ORDER = ['Basic', 'Data Center', 'Network', 'Display', 'Advanced']
 
 /**
+ * A section with `isVisible` is left out unless `context` is given and the check passes.
+ *
  * @param {string} objectClass
+ * @param {{ object: object, zoningEnabled: boolean }} [context]
  */
-export function getSectionsForClass(objectClass) {
+export function getSectionsForClass(objectClass, context = null) {
   const override = CLASS_SECTIONS_OVERRIDE[objectClass]
   const extra = CLASS_EXTRA_SECTIONS[objectClass] ?? []
-  const allSections = override ? [...override] : [...COMMON_SECTIONS, ...extra]
+  const allSections = (override ? [...override] : [...COMMON_SECTIONS, ...extra]).filter(
+    (s) => !s.isVisible || (context != null && s.isVisible(context)),
+  )
 
   const groupIndex = (s) => {
     const idx = GROUP_ORDER.indexOf(s.group)

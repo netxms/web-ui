@@ -15,6 +15,12 @@ export function useServerInfo() {
   })
 }
 
+/** Legacy `NXCSession.isZoningEnabled()`. False until server-info answers. */
+export function useZoningEnabled() {
+  const { data } = useServerInfo()
+  return computed(() => data.value?.options?.zoningEnabled === true)
+}
+
 /**
  * `Client.*` server configuration variables with the prefix stripped, overlaid with the user's
  * own `Client.*` attributes (Java `NXCSession.getClientConfigurationHint`). They make

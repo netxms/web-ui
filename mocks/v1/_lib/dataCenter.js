@@ -377,7 +377,7 @@ const DATA_CENTER_CLASSES = new Set(['Facility', 'PowerDomain', 'CoolingZone', '
 
 // Objects whose PATCHes read back. Others keep their fixture: the demo image serves these mocks
 // to every visitor.
-const ROUND_TRIP_CLASSES = new Set([...DATA_CENTER_CLASSES, 'Rack'])
+const ROUND_TRIP_CLASSES = new Set([...DATA_CENTER_CLASSES, 'Rack', 'WirelessDomain'])
 
 /** GET /v1/objects/{id}. */
 export function objectHandler(req, res) {

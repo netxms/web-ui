@@ -41,7 +41,9 @@ import {
 import { interfacePropertiesPatch, isValidMacAddress } from '@/utils/interfaceDisplay'
 import { communicationPatch, isValidHostName } from '@/utils/nodeCommunication'
 import { propertyGroupPatch, rackCabinetPatch } from '@/utils/dataCenterProperties'
+import { wirelessDomainZonePatch } from '@/utils/zoneDisplay'
 import { useUpdateDataCenterGroup } from '@/queries/useDataCenterQueries'
+import { useZoningEnabled } from '@/queries/useServerQueries'
 
 const props = defineProps({
   object: { type: Object, required: true },
@@ -169,7 +171,14 @@ const details = computed(() => {
 const refreshSignal = inject('viewRefreshSignal', null)
 if (refreshSignal) watch(refreshSignal, () => refetch())
 
-const sections = computed(() => getSectionsForClass(details.value?.class ?? 'Node'))
+const zoningEnabled = useZoningEnabled()
+
+const sections = computed(() =>
+  getSectionsForClass(details.value?.class ?? 'Node', {
+    object: details.value,
+    zoningEnabled: zoningEnabled.value,
+  }),
+)
 
 // From the query param, with fallback
 const activeSection = computed(() => {
@@ -313,6 +322,7 @@ const { draft, isDirty, isSaving, saveError, save, cancel } = usePropertyEditor(
       throw new Error('The primary host name is not a valid host name or IP address.')
     }
     Object.assign(payload, rackCabinetPatch(data, details.value))
+    Object.assign(payload, wirelessDomainZonePatch(data, details.value))
     Object.assign(payload, communicationPatch(data, details.value))
     await updateProperties({ id: data.id, payload })
     // After the patch that carries `externalGateway`: the server checks the new name for an

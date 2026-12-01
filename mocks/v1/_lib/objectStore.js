@@ -43,3 +43,15 @@ export function patchObject(id, patch) {
 export function getOverriddenIds() {
   return [...overrides.keys()]
 }
+
+/** Fixtures and created objects of the given classes, PATCH overrides applied. */
+export function objectsOfClass(classes) {
+  const wanted = new Set(classes)
+  const fixtureIds = fs
+    .readdirSync(path.resolve('mocks/v1/objects'))
+    .filter((name) => /^\d+\.json$/.test(name))
+    .map((name) => Number(name.slice(0, -'.json'.length)))
+  return [...fixtureIds, ...added.keys()]
+    .map((id) => getObject(id))
+    .filter((object) => object && wanted.has(object.class))
+}

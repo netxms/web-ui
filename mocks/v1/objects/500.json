@@ -57,7 +57,7 @@
     { "name": "org.owner", "value": "Infrastructure Team", "flags": 1, "sourceObject": 2 }
   ],
   "flags": 0,
-  "children": [501, 508, 514, 520, 526, 527, 529, 530, 531, 700, 701, 800, 801],
+  "children": [501, 508, 514, 520, 526, 527, 529, 530, 531, 532, 700, 701, 800, 801],
   "parents": [2],
   "responsibleUsers": [
     { "userId": 1, "tag": "primary" }

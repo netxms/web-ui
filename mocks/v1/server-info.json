@@ -11,7 +11,7 @@
     "AI-ASSISTANT"
   ],
   "options": {
-    "zoningEnabled": false,
+    "zoningEnabled": true,
     "strictAlarmStatusFlow": false,
     "timedAlarmAckEnabled": true,
     "helpdeskLinkActive": false,

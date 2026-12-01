@@ -121,6 +121,20 @@ export function adaptBaseObject(raw) {
 }
 
 /**
+ * Subnet, WirelessDomain. A wireless domain's `zoneUIN` is -1 when it inherits the controller's
+ * zone, and absent from servers older than zones on wireless domains.
+ * @param {object} base - result of adaptBaseObject
+ * @param {object} raw
+ * @returns {object}
+ */
+function adaptZoneMember(base, raw) {
+  return {
+    ...base,
+    zoneUIN: raw.zoneUIN ?? null,
+  }
+}
+
+/**
  * Asset. `linkedObjectId` is 0 when the asset is not linked and null on a summary, which does
  * not say; `componentSerial` is empty for a link to the object itself.
  * @param {object} base - result of adaptBaseObject
@@ -186,7 +200,8 @@ function adaptNodeLike(base, raw) {
     primaryName: raw.primaryName ?? '',
     type: raw.type ?? '',
     subType: raw.subType ?? '',
-    zoneUIN: raw.zoneUIN ?? 0,
+    // Only Node and Cluster documents carry it; the other classes get no zone row.
+    zoneUIN: raw.zoneUIN ?? null,
     // Agent — the API nests these under `agent`; the flat fallbacks cover older responses.
     agentPort: raw.agent?.port ?? raw.agentPort ?? 0,
     agentVersion: raw.agentVersion ?? '',
@@ -542,6 +557,9 @@ function adaptByClass(base, raw) {
       return adaptInterface(base, raw)
     case 'Zone':
       return adaptZone(base, raw)
+    case 'Subnet':
+    case 'WirelessDomain':
+      return adaptZoneMember(base, raw)
     case 'Asset':
       return adaptAsset(base, raw)
     case 'Facility':
