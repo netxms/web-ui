@@ -10,6 +10,7 @@ import { createDataExportForm } from '@/utils/dataExport'
  * @property {number} taskId
  * @property {number} startedAt - ms, names the downloaded files
  * @property {boolean} keepMapping - a mapping file was asked for
+ * @property {boolean} includeEvents - events were asked for
  * @property {boolean} autoSave - save the archive on completion; leaving the tool mid-export
  *   turns it off, so a completion elsewhere waits for a click
  */
@@ -42,10 +43,10 @@ export const useDataExportStore = defineStore('dataExport', () => {
 
   /**
    * @param {number} taskId
-   * @param {boolean} keepMapping
+   * @param {{ keepMapping?: boolean, includeEvents?: boolean }} [request] - as sent
    */
-  function startJob(taskId, keepMapping) {
-    job.value = { taskId, startedAt: Date.now(), keepMapping, autoSave: true }
+  function startJob(taskId, { keepMapping = false, includeEvents = false } = {}) {
+    job.value = { taskId, startedAt: Date.now(), keepMapping, includeEvents, autoSave: true }
     files.value = { archive: null, mapping: null }
   }
 

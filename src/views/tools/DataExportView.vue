@@ -29,6 +29,8 @@ import { useDataExportStore } from '@/stores/dataExportStore'
 import {
   DATA_EXPORT_TIERS,
   buildExportRequest,
+  exportSelectionProblem,
+  isEventsOnly,
   isExportFinished,
   metricKey,
   nextExcluded,
@@ -185,7 +187,8 @@ const startExport = useStartDataExport()
 const startError = ref(null)
 
 const exportProblem = computed(() => {
-  if (problem.value) return problem.value
+  const selection = exportSelectionProblem(form.value)
+  if (selection) return selection
   if (jobRunning.value) return 'An export is already running'
   if (previewSelection.value && previewFetching.value) return 'Wait for the preview to finish'
   if (previewSelection.value && preview.value && includedRows.value.length === 0) {
@@ -206,7 +209,7 @@ async function doExport() {
   const request = buildExportRequest(form.value, exportDciList())
   try {
     const taskId = await startExport.mutateAsync(request)
-    store.startJob(taskId, request.keepMapping)
+    store.startJob(taskId, request)
   } catch (err) {
     startError.value = err?.message ?? 'The server did not start the export.'
   }
@@ -232,8 +235,17 @@ function runExport() {
   doExport()
 }
 
-const emptyState = computed(() =>
-  problem.value
+const emptyState = computed(() => {
+  if (isEventsOnly(form.value)) {
+    return {
+      icon: 'pi pi-history',
+      title: 'Events only',
+      message:
+        'With no tag group or pattern, the export holds the events of the root object and the ' +
+        'objects below it, and no metrics. Choose tag groups to add their metrics.',
+    }
+  }
+  return problem.value
     ? {
         icon: 'pi pi-file-export',
         title: 'Choose what to export',
@@ -247,8 +259,8 @@ const emptyState = computed(() =>
         message:
           'Press Preview to list the metrics the export would contain and uncheck the ones to ' +
           'leave out. Without a preview, the export takes every metric the tag patterns match.',
-      },
-)
+      }
+})
 </script>
 
 <template>

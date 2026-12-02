@@ -15,15 +15,12 @@ import { useDataExportStore } from '@/stores/dataExportStore'
 import {
   DATA_EXPORT_RETENTION_MINUTES,
   exportFileName,
-  formatExportSize,
+  exportSummary,
   isExportFinished,
 } from '@/utils/dataExport'
 import { downloadBlob } from '@/utils/fileDownload'
 
 const store = useDataExportStore()
-
-const plural = (count, word) =>
-  `${Number(count).toLocaleString()} ${word}${Number(count) === 1 ? '' : 's'}`
 
 const taskId = computed(() => store.job?.taskId ?? null)
 const { data: state, error, dataUpdatedAt } = useDataExportState(taskId)
@@ -46,16 +43,7 @@ const phase = computed(() => {
 
 const progress = computed(() => Number(state.value?.progress) || 0)
 
-const summary = computed(() => {
-  const s = state.value ?? {}
-  const parts = [
-    plural(s.metricCount ?? 0, 'metric'),
-    plural(s.sampleCount ?? 0, 'sample'),
-    formatExportSize(s.archiveSize),
-  ]
-  if (s.skippedCount) parts.push(`${s.skippedCount} skipped as non-numeric or inaccessible`)
-  return parts.join(', ')
-})
+const summary = computed(() => exportSummary(state.value, store.job ?? {}))
 
 const lostText = computed(() =>
   error.value?.status === 403

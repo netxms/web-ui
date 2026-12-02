@@ -37,8 +37,9 @@ export async function startDataExport(request) {
 
 /**
  * State of an export task: `{ taskId, state, progress, failureReason, metricCount,
- * skippedCount, sampleCount, archiveSize, mappingAvailable }`, the counts only once
- * `state` is `completed`. 404 once the task or its files are gone.
+ * skippedCount, sampleCount, eventCount, archiveSize, mappingAvailable }`, the counts only once
+ * `state` is `completed` (`eventCount` 0 unless events were asked for). 404 once the task or its
+ * files are gone.
  *
  * @param {number} taskId
  * @param {object} [options] - `signal`, passed to the client

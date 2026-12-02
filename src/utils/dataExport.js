@@ -11,6 +11,8 @@
  * @property {'raw'|'hourly'|'daily'} tier
  * @property {boolean} anonymize
  * @property {boolean} keepMapping - only meaningful with `anonymize`
+ * @property {boolean} includeEvents - events of the root object and every object below it, as
+ *   `events.csv` in the archive; needs the View event log right
  *
  * @typedef {object} DataExportMetric - one row of `POST /v1/data-export/metrics`
  * @property {number} ownerId
@@ -58,6 +60,7 @@ export function createDataExportForm(rootId = 0) {
     tier: 'raw',
     anonymize: false,
     keepMapping: false,
+    includeEvents: false,
   }
 }
 
@@ -81,6 +84,8 @@ export function collectTagPatterns(form) {
 }
 
 /**
+ * What stops a preview: it lists metrics, so it needs a tag pattern.
+ *
  * @param {DataExportForm} form
  * @returns {string|null}
  */
@@ -88,6 +93,25 @@ export function selectionProblem(form) {
   if (!form.rootId) return 'Choose a root object first'
   if (collectTagPatterns(form).length === 0) return 'Choose at least one tag group or pattern'
   return null
+}
+
+/**
+ * Events with no tag pattern: the server exports the events alone.
+ *
+ * @param {DataExportForm} form
+ */
+export function isEventsOnly(form) {
+  return !!form.includeEvents && !!form.rootId && collectTagPatterns(form).length === 0
+}
+
+/**
+ * What stops an export: as for a preview, except that events alone need no tag pattern.
+ *
+ * @param {DataExportForm} form
+ * @returns {string|null}
+ */
+export function exportSelectionProblem(form) {
+  return isEventsOnly(form) ? null : selectionProblem(form)
 }
 
 /**
@@ -185,6 +209,7 @@ export function buildExportRequest(form, dciList, now) {
     format: 'csv',
     anonymize: !!form.anonymize,
     keepMapping: !!form.anonymize && !!form.keepMapping,
+    includeEvents: !!form.includeEvents,
   }
 }
 
@@ -224,6 +249,24 @@ export function exportFileName(startedAt, type) {
     `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}` +
     `-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`
   return type === 'mapping' ? `data-export-${stamp}-mapping.csv` : `data-export-${stamp}.zip`
+}
+
+const plural = (count, word) =>
+  `${Number(count).toLocaleString()} ${word}${Number(count) === 1 ? '' : 's'}`
+
+/**
+ * A finished export in words, the event count only when events were asked for (as legacy).
+ *
+ * @param {object} state - task state (`getDataExportState`)
+ * @param {{ includeEvents?: boolean }} [job]
+ */
+export function exportSummary(state, { includeEvents = false } = {}) {
+  const s = state ?? {}
+  const parts = [plural(s.metricCount ?? 0, 'metric'), plural(s.sampleCount ?? 0, 'sample')]
+  if (includeEvents) parts.push(plural(s.eventCount ?? 0, 'event'))
+  parts.push(formatExportSize(s.archiveSize))
+  if (s.skippedCount) parts.push(`${s.skippedCount} skipped as non-numeric or inaccessible`)
+  return parts.join(', ')
 }
 
 /** @param {number} bytes */

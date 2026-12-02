@@ -24,7 +24,7 @@ describe('dataExportStore', () => {
 
   it('starts a job armed for auto-save, with no files', () => {
     const store = useDataExportStore()
-    store.startJob(12, true)
+    store.startJob(12, { keepMapping: true })
 
     expect(store.job).toMatchObject({ taskId: 12, keepMapping: true, autoSave: true })
     expect(store.files).toEqual({ archive: null, mapping: null })
@@ -33,14 +33,24 @@ describe('dataExportStore', () => {
     expect(store.job.autoSave).toBe(false)
   })
 
+  it('remembers what the request asked for, so the summary can name the events', () => {
+    const store = useDataExportStore()
+
+    store.startJob(12, { keepMapping: false, includeEvents: true, format: 'csv' })
+    expect(store.job).toMatchObject({ keepMapping: false, includeEvents: true })
+
+    store.startJob(13)
+    expect(store.job).toMatchObject({ keepMapping: false, includeEvents: false })
+  })
+
   it('keeps downloaded files until the job is dismissed or replaced', () => {
     const store = useDataExportStore()
     const blob = new Blob(['zip'])
-    store.startJob(12, false)
+    store.startJob(12)
     store.keepFile('archive', blob)
     expect(store.files.archive).toBe(blob)
 
-    store.startJob(13, false)
+    store.startJob(13)
     expect(store.files.archive).toBeNull()
 
     store.keepFile('archive', blob)
@@ -64,7 +74,7 @@ describe('dataExportStore', () => {
     const store = useDataExportStore()
     store.form.rootId = 42
     store.previewSelection = { rootId: 42, tagPatterns: ['eed.*'], tier: 'raw', time: {} }
-    store.startJob(12, false)
+    store.startJob(12)
 
     sessionGuid.value = null
     sessionGuid.value = 'session-b'

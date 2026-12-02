@@ -4,10 +4,13 @@ import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
 import TimeRangeButton from '@/components/common/TimeRangeButton.vue'
 import ObjectPickerField from '@/components/objects/ObjectPickerField.vue'
+import { usePermissions } from '@/composables/usePermissions'
 import { DCI_SYSTEM_TAG_GROUPS } from '@/utils/dciSystemTags'
 import { DATA_EXPORT_TIERS, DATA_EXPORT_TIME_PRESETS } from '@/utils/dataExport'
 
 const model = defineModel({ type: Object, required: true })
+
+const { can } = usePermissions()
 
 defineEmits(['submit'])
 </script>
@@ -88,6 +91,24 @@ defineEmits(['submit'])
 
     <fieldset class="form-group">
       <legend class="group-legend">Options</legend>
+      <template v-if="can.viewEventLog">
+        <div class="check-option">
+          <Checkbox
+            v-model="model.includeEvents"
+            input-id="export-include-events"
+            binary
+            size="small"
+            :pt="{ input: { 'aria-describedby': 'export-include-events-hint' } }"
+          />
+          <label for="export-include-events"
+            >Include events of the root object and the objects below it</label
+          >
+        </div>
+        <p id="export-include-events-hint" class="group-note">
+          Saved as events.csv. With no tag group or pattern, the export holds the events alone; an
+          anonymized one leaves out their message text and parameters.
+        </p>
+      </template>
       <div class="check-option">
         <Checkbox v-model="model.anonymize" input-id="export-anonymize" binary size="small" />
         <label for="export-anonymize">Anonymize (replace names with pseudonyms)</label>

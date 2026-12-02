@@ -8,7 +8,10 @@ import {
   createDataExportForm,
   exportFileName,
   exportPollInterval,
+  exportSelectionProblem,
+  exportSummary,
   formatExportSize,
+  isEventsOnly,
   isExportFinished,
   metricKey,
   nextExcluded,
@@ -78,6 +81,58 @@ describe('selectionProblem', () => {
   it('is satisfied by extra patterns alone', () => {
     const form = { ...createDataExportForm(5), groups: [], extraPatterns: 'custom.*' }
     expect(selectionProblem(form)).toBeNull()
+  })
+})
+
+// netxms 84119affaa: tag patterns may be empty with includeEvents.
+describe('events', () => {
+  const noPatterns = { ...createDataExportForm(5), groups: [], includeEvents: true }
+
+  it('starts without events', () => {
+    expect(createDataExportForm().includeEvents).toBe(false)
+  })
+
+  it('exports events alone without a tag pattern, but still wants a root', () => {
+    expect(isEventsOnly(noPatterns)).toBe(true)
+    expect(exportSelectionProblem(noPatterns)).toBeNull()
+    expect(exportSelectionProblem({ ...noPatterns, rootId: 0 })).toMatch(/root object/)
+  })
+
+  it('has nothing to preview with events alone', () => {
+    expect(selectionProblem(noPatterns)).toMatch(/tag group or pattern/)
+  })
+
+  it('wants a pattern again once events are off', () => {
+    const form = { ...noPatterns, includeEvents: false }
+    expect(isEventsOnly(form)).toBe(false)
+    expect(exportSelectionProblem(form)).toMatch(/tag group or pattern/)
+  })
+
+  it('is not events only while a pattern is chosen', () => {
+    expect(isEventsOnly({ ...noPatterns, groups: ['eed'] })).toBe(false)
+  })
+
+  it('asks for events in the export request only', () => {
+    const request = buildExportRequest(noPatterns, null, NOW)
+    expect(request).toMatchObject({ includeEvents: true, tagPatterns: [], rootObjectId: 5 })
+    expect(buildSelectionRequest(selectionOf(noPatterns), NOW)).not.toHaveProperty('includeEvents')
+  })
+})
+
+describe('exportSummary', () => {
+  const done = { metricCount: 12, sampleCount: 340, eventCount: 1, archiveSize: 2048 }
+
+  it('names the events only when they were asked for, as legacy', () => {
+    expect(exportSummary(done)).toBe('12 metrics, 340 samples, 2.0 KB')
+    expect(exportSummary(done, { includeEvents: true })).toBe(
+      '12 metrics, 340 samples, 1 event, 2.0 KB',
+    )
+  })
+
+  it('counts skipped metrics last', () => {
+    expect(exportSummary({ ...done, skippedCount: 2 })).toMatch(
+      /2\.0 KB, 2 skipped as non-numeric or inaccessible$/,
+    )
   })
 })
 
