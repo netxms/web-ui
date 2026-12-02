@@ -1,4 +1,5 @@
 import { computed, inject, provide, toValue } from 'vue'
+import { isDemoDashboardId } from '@/api/demoDashboardStorage'
 import { resolveContextObjectId } from '@/utils/dashboardContext'
 
 const DASHBOARD_CONTEXT_KEY = Symbol('dashboard-context')
@@ -15,6 +16,17 @@ const NO_CONTEXT = Object.freeze({
  */
 export function useDashboardContext() {
   return inject(DASHBOARD_CONTEXT_KEY, NO_CONTEXT)
+}
+
+/**
+ * The dashboard a widget reads objects and values through (delegated read), as the legacy client
+ * does; 0 outside a dashboard and on a demo dashboard, which the server does not have.
+ *
+ * @returns {import('vue').ComputedRef<number>}
+ */
+export function useDashboardDelegate() {
+  const { dashboardId } = useDashboardContext()
+  return computed(() => (isDemoDashboardId(dashboardId.value) ? 0 : (dashboardId.value ?? 0)))
 }
 
 /**

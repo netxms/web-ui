@@ -1,8 +1,16 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { mount } from '@vue/test-utils'
 import { CONTEXT_OBJECT_ID } from '@/utils/dashboardContext'
-import { provideDashboardContext, useEffectiveObjectId } from '../useDashboardContext'
+import {
+  provideDashboardContext,
+  useDashboardDelegate,
+  useEffectiveObjectId,
+} from '../useDashboardContext'
+
+const DEMO_DASHBOARD = 700
+
+vi.mock('@/api/demoDashboardStorage', () => ({ isDemoDashboardId: (id) => id === 700 }))
 
 function probe(objectId) {
   const seen = {}
@@ -45,5 +53,34 @@ describe('useEffectiveObjectId', () => {
     const { Child, read } = probe(42)
     mount(withContext(7, Child))
     expect(read()).toBe(42)
+  })
+})
+
+describe('useDashboardDelegate', () => {
+  function delegateIn(dashboardId) {
+    let delegate
+    const Child = defineComponent({
+      setup() {
+        delegate = useDashboardDelegate()
+        return () => h('span')
+      },
+    })
+    const Parent = defineComponent({
+      setup() {
+        provideDashboardContext({ dashboardId, contextObjectId: null })
+        return () => h(Child)
+      },
+    })
+    mount(dashboardId === undefined ? Child : Parent)
+    return delegate.value
+  }
+
+  it('reads through the dashboard the widget is on', () => {
+    expect(delegateIn(1234)).toBe(1234)
+  })
+
+  it('reads directly outside a dashboard and on a demo one, which the server does not have', () => {
+    expect(delegateIn(undefined)).toBe(0)
+    expect(delegateIn(DEMO_DASHBOARD)).toBe(0)
   })
 })

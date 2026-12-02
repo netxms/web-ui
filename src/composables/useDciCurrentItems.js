@@ -1,8 +1,7 @@
 import { computed } from 'vue'
-import { isDemoDashboardId } from '@/api/demoDashboardStorage'
 import { useDciValues } from '@/queries/useObjectQueries'
 import { useDciValueMapping } from '@/queries/useMappingTableQueries'
-import { useDashboardContext } from '@/composables/useDashboardContext'
+import { useDashboardDelegate } from '@/composables/useDashboardContext'
 import { useWidgetActive } from '@/composables/useWidgetActive'
 import { useRuntimeDciList } from '@/composables/useRuntimeDciList'
 import { formatDciValue } from '@/utils/dciFormat'
@@ -17,14 +16,12 @@ import { dciValueItem } from '@/utils/dciValues'
  */
 export function useDciCurrentItems(cfg, theme) {
   const { dciList, isResolving, resolveError } = useRuntimeDciList(cfg)
-  const { dashboardId } = useDashboardContext()
   // Always true outside a dashboard.
   const active = useWidgetActive()
 
   const items = computed(() => dciList.value.map(dciValueItem))
   const values = useDciValues(items, {
-    // A demo dashboard is not on the server.
-    delegate: computed(() => (isDemoDashboardId(dashboardId.value) ? 0 : dashboardId.value)),
+    delegate: useDashboardDelegate(),
     enabled: active,
     refetchInterval: computed(() => (cfg.value.refreshRate ?? 30) * 1000),
     priority: 'background',

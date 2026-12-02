@@ -1,0 +1,34 @@
+[
+  {
+    "id": 1,
+    "guid": "6f0c1a52-3d4e-4b8f-9a21-0c7d5e8b1f01",
+    "name": "Weather API",
+    "description": "Outdoor temperature and humidity for the data center site",
+    "url": "https://weather.example.com/v1/current?site=%{site}",
+    "httpRequestMethod": 0,
+    "requestData": "",
+    "flags": 3,
+    "authType": 0,
+    "login": "",
+    "password": "",
+    "cacheRetentionTime": 300,
+    "requestTimeout": 0,
+    "headers": [{ "name": "Accept", "value": "application/json" }]
+  },
+  {
+    "id": 2,
+    "guid": "6f0c1a52-3d4e-4b8f-9a21-0c7d5e8b1f02",
+    "name": "Ticketing health",
+    "description": "Saved in the legacy client with the timeout typed as milliseconds",
+    "url": "https://tickets.example.com/api/health",
+    "httpRequestMethod": 0,
+    "requestData": "",
+    "flags": 3,
+    "authType": 1,
+    "login": "monitor",
+    "password": "",
+    "cacheRetentionTime": 0,
+    "requestTimeout": 30000,
+    "headers": []
+  }
+]

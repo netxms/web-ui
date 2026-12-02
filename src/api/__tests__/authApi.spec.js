@@ -85,6 +85,20 @@ describe('login failures', () => {
     expect(err.message).toMatch(/code was not accepted.*sign in again/i)
   })
 
+  // The grace login is spent when the login completes, which is after the code was checked.
+  it('says no grace logins are left when that refuses an accepted code', async () => {
+    globalThis.fetch.mockResolvedValue(respond(403, { errorCode: 61 }))
+
+    const err = await loginFailure({
+      method: 'TOTP',
+      requestId: 'r-1',
+      challenge: 'c',
+      response: '123456',
+    })
+
+    expect(err.message).toMatch(/no grace logins/i)
+  })
+
   // deploy/nginx rate-limits /api/v1/login with limit_req_status 429.
   it('explains a rate-limited attempt', async () => {
     globalThis.fetch.mockResolvedValue(respond(429, {}))

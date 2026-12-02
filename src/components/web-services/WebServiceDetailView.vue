@@ -71,7 +71,7 @@ function buildForm(def) {
     login: def?.login ?? '',
     password: def?.password ?? '',
     cacheRetentionTime: def?.cacheRetentionTime ?? 0,
-    requestTimeout: def?.requestTimeout ?? 30000,
+    requestTimeout: def?.requestTimeout ?? 0,
     flags: def?.flags ?? 3,
     headers: (def?.headers ?? []).map(makeHeader),
   }
@@ -96,6 +96,16 @@ function formSnapshot(f) {
 
 const form = ref(buildForm(props.definition))
 const activeTab = ref('general')
+
+// Both times are seconds; the agent gives the timeout to curl, and 0 to curl as 10 s.
+const MAX_SECONDS = 86400
+
+// The legacy client labels the timeout in milliseconds, so its values can be 1000 times too long.
+const timeoutHint = computed(() =>
+  (form.value.requestTimeout ?? 0) >= 1000
+    ? 'Over 16 minutes. Earlier versions of this form and the legacy client asked for milliseconds here.'
+    : '0 uses the agent default of 10 seconds.',
+)
 
 watch(
   () => props.definition,
@@ -378,30 +388,34 @@ function discard() {
 
             <DetailCard title="Options" :wide="true">
               <div class="options-grid">
-                <div class="detail-field">
+                <div class="detail-field detail-field--hinted">
                   <label for="ws-timeout">Request timeout</label>
-                  <div class="input-with-unit">
-                    <InputNumber
-                      id="ws-timeout"
-                      v-model="form.requestTimeout"
-                      :min="0"
-                      :max="300000"
-                      :step="1000"
-                      class="field-input"
-                    />
-                    <span class="unit-label">ms</span>
+                  <div class="field-stack">
+                    <div class="input-with-unit">
+                      <InputNumber
+                        v-model="form.requestTimeout"
+                        input-id="ws-timeout"
+                        :min="0"
+                        :max="MAX_SECONDS"
+                        :pt="{ pcInputText: { root: { 'aria-describedby': 'ws-timeout-hint' } } }"
+                        class="field-input"
+                      />
+                      <span class="unit-label">seconds</span>
+                    </div>
+                    <small id="ws-timeout-hint" class="hint-text">{{ timeoutHint }}</small>
                   </div>
                 </div>
                 <div class="detail-field">
                   <label for="ws-cache">Cache retention</label>
                   <div class="input-with-unit">
                     <InputNumber
-                      id="ws-cache"
                       v-model="form.cacheRetentionTime"
+                      input-id="ws-cache"
                       :min="0"
+                      :max="MAX_SECONDS"
                       class="field-input"
                     />
-                    <span class="unit-label">ms</span>
+                    <span class="unit-label">seconds</span>
                   </div>
                 </div>
                 <div class="options-checkboxes">
@@ -599,6 +613,23 @@ function discard() {
 
 .input-with-unit .field-input {
   flex: 1;
+}
+
+/* The label lines up with the input, not with the input and its hint together. */
+.detail-field--hinted {
+  align-items: baseline;
+}
+
+.field-stack {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.hint-text {
+  font-size: 0.75rem;
+  color: var(--p-text-muted-color);
 }
 
 .unit-label {

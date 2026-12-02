@@ -28,7 +28,7 @@ const useDciValues = vi.fn(() => ({
 }))
 vi.mock('@/queries/useObjectQueries', () => ({ useDciValues }))
 vi.mock('@/composables/useDashboardContext', () => ({
-  useDashboardContext: () => ({ dashboardId: computed(() => 42) }),
+  useDashboardDelegate: () => computed(() => 42),
 }))
 vi.mock('@/queries/useMappingTableQueries', () => ({
   useDciValueMapping: () => ({

@@ -5,7 +5,7 @@ import { useObjectsByIds } from '@/queries/useObjectQueries'
 import { getStatusInfo } from '@/utils/objectUtils'
 import { objectTarget } from '@/utils/routeTargets'
 import { useNavTarget } from '@/composables/useNavTarget'
-import { useDashboardContext } from '@/composables/useDashboardContext'
+import { useDashboardContext, useDashboardDelegate } from '@/composables/useDashboardContext'
 import { resolveContextObjectId } from '@/utils/dashboardContext'
 
 // Legacy single-object configs are normalized into a one-element list by the registry's fromApi.
@@ -27,7 +27,8 @@ const elements = computed(() =>
 )
 
 const objectIds = computed(() => elements.value.map((e) => e.objectId))
-const { objectsById } = useObjectsByIds(objectIds)
+// Users who may open the dashboard but not read an object get its summary through the dashboard.
+const { objectsById } = useObjectsByIds(objectIds, { delegate: useDashboardDelegate() })
 
 // Legacy shapes: 0 circle, 1 rectangle, 2 rounded rectangle
 const shapeClass = computed(

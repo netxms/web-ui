@@ -33,13 +33,15 @@ function loginFailureMessage(err, twoFactor) {
   // The nginx config in deploy/ rate-limits this route with limit_req_status 429.
   if (err.status === 429) return 'Too many sign-in attempts. Wait a minute, then try again.'
   if (err.status === 403) {
+    // After an accepted code the login can still be refused (no grace login left); a rejected
+    // code answers 403 without an errorCode.
+    const refusal = LOGIN_REFUSALS[err.data?.errorCode]
+    if (refusal) return refusal
     // Process2FAResponse drops the pending request whatever the outcome, so the same request
     // id can never be answered again.
     if (twoFactor?.response) {
       return 'The verification code was not accepted. Sign in again to get a new one.'
     }
-    const refusal = LOGIN_REFUSALS[err.data?.errorCode]
-    if (refusal) return refusal
   }
   return err.message
 }
