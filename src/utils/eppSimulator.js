@@ -13,7 +13,7 @@ import {
   RF_SEVERITY_FLAGS,
 } from '@/utils/eppRules'
 import { isFilterEmpty, ruleSteps, stopsProcessing } from '@/utils/eppRuleSummary'
-import { decodeTimeFrame, frameLabel, hasBit } from '@/utils/eppTimeFrames'
+import { decodeTimeFrame, frameLabel, hasBit, weekdayBit } from '@/utils/eppTimeFrames'
 import { getStatusInfo } from '@/utils/objectUtils'
 
 /**
@@ -33,7 +33,6 @@ import { getStatusInfo } from '@/utils/objectUtils'
  * @property {string} [reason] why a skipped rule was skipped, a `SKIP_REASONS` entry
  * @property {object} [detail] what the failing check saw
  * @property {string[]} [assumed] checks decided by an assumption rather than by the rule
- * @property {object[]} [notes] facts worth knowing about a check that passed
  * @property {object[]} [steps] `ruleSteps(rule)` of a matched rule
  * @property {Array<{ chainId: number, result: 'entered'|'loop'|'unavailable'|'not-reached',
  *   entry?: number }>} [calls] chain calls of a matched rule, in order
@@ -89,31 +88,9 @@ export function timeFrameMatches(frame, now) {
     start <= current &&
     current <= end &&
     (hasBit(date, now.getDate()) || (hasBit(date, 0) && isLastDayOfMonth(now))) &&
-    hasBit(date, now.getDay() + 31) &&
+    hasBit(date, weekdayBit(now.getDay())) &&
     hasBit(date, now.getMonth() + 39)
   )
-}
-
-const DAYS_1_TO_30 = Array.from({ length: 30 }, (_, i) => i + 1)
-const MONDAY_TO_SATURDAY = [32, 33, 34, 35, 36, 37]
-
-/**
- * Bit 31 is both day 31 and Sunday on the server. Names the meaning a matching frame most likely
- * did not intend: 'sunday' for a weekday-restricted frame over every day of the month,
- * 'day-31' for a day-restricted frame that also lists Sunday.
- *
- * @returns {'sunday'|'day-31'|null}
- */
-export function bit31Clash(date, now) {
-  const everyDay = DAYS_1_TO_30.every((day) => hasBit(date, day))
-  if (now.getDay() === 0 && now.getDate() !== 31) {
-    const everyOtherWeekday = MONDAY_TO_SATURDAY.every((b) => hasBit(date, b))
-    return everyDay && !everyOtherWeekday ? 'sunday' : null
-  }
-  if (now.getDate() === 31 && now.getDay() !== 0) {
-    return !everyDay && !hasBit(date, 0) ? 'day-31' : null
-  }
-  return null
 }
 
 function skip(reason, detail = {}, assumed = []) {
@@ -150,16 +127,13 @@ function checkSource(rule, flags, event, ancestorsOf) {
 function checkTime(rule, flags, now) {
   const frames = rule.timeFrames ?? []
   const negated = !!(flags & RF_NEGATED_TIME_FRAMES)
-  if (!frames.length) return negated ? { fail: { negated, empty: true } } : {}
+  if (!frames.length) return negated ? { negated, empty: true } : null
 
   const index = frames.findIndex((frame) => timeFrameMatches(frame, now))
   const match = index !== -1
-  const clash = match ? bit31Clash(frames[index].date ?? 0, now) : null
+  if (negated ? !match : match) return null
   const labels = frames.map((frame) => frameLabel(decodeTimeFrame(frame)))
-  if (negated ? !match : match) {
-    return clash ? { note: { type: 'time-clash', clash, frame: labels[index] } } : {}
-  }
-  return { fail: { negated, frames: labels, frame: match ? labels[index] : null, clash } }
+  return { negated, frames: labels, frame: match ? labels[index] : null }
 }
 
 /**
@@ -168,7 +142,7 @@ function checkTime(rule, flags, now) {
  * A filter script that does not compile is dropped by the server: the rule passes the script
  * check, and counts as filterless when nothing else is set.
  *
- * @returns {{ matched: true, assumed: string[], notes: object[] } |
+ * @returns {{ matched: true, assumed: string[] } |
  *   { matched: false, reason: string, detail: object, assumed: string[] }}
  */
 export function checkRule(rule, { event, now, ancestorsOf, scriptOutcome }) {
@@ -188,10 +162,8 @@ export function checkRule(rule, { event, now, ancestorsOf, scriptOutcome }) {
   const sourceFail = checkSource(rule, flags, event, ancestorsOf)
   if (sourceFail) return skip('source', sourceFail)
 
-  const notes = []
-  const time = checkTime(rule, flags, now)
-  if (time.fail) return skip('time', time.fail)
-  if (time.note) notes.push(time.note)
+  const timeFail = checkTime(rule, flags, now)
+  if (timeFail) return skip('time', timeFail)
 
   // Whitespace compiles to nothing, which the server treats as a match.
   const assumed = []
@@ -200,7 +172,7 @@ export function checkRule(rule, { event, now, ancestorsOf, scriptOutcome }) {
     assumed.push('script')
   }
 
-  return { matched: true, assumed, notes }
+  return { matched: true, assumed }
 }
 
 /**
@@ -273,7 +245,7 @@ export function simulateEvent({
       const result = checkRule(rule, context)
       if (!result.matched) {
         const { reason, detail, assumed } = result
-        trace.visits.push({ ...base, outcome: 'skipped', reason, detail, assumed, notes: [] })
+        trace.visits.push({ ...base, outcome: 'skipped', reason, detail, assumed })
         continue
       }
 
@@ -281,7 +253,6 @@ export function simulateEvent({
         ...base,
         outcome: 'matched',
         assumed: result.assumed,
-        notes: result.notes,
         steps: ruleSteps(rule),
         calls: [],
         stops: false,
@@ -433,16 +404,6 @@ export function skipReasonText(visit, { sourceId = null, objectName = (id) => `#
     default:
       return 'skipped'
   }
-}
-
-/** A note on a check that passed, in words. */
-export function noteText(note) {
-  if (note.type === 'time-clash') {
-    return note.clash === 'sunday'
-      ? `${note.frame} matched on a Sunday: the server stores Sunday and day 31 in one bit`
-      : `${note.frame} matched on the 31st: the server stores Sunday and day 31 in one bit`
-  }
-  return ''
 }
 
 /** Server effect type (`processingMetadata`) → the `STEP_KINDS` key drawn for it. */

@@ -1,7 +1,7 @@
 // Time frames of an event processing rule. The server sends `{ time, date }` integers:
 // time: (startHH * 100 + startMM) * 10000 + (endHH * 100 + endMM)
-// date: bits 1-31 = day of month, bit 0 = last day, bits 31-37 = DOW (Sun=31),
-//       bits 39-50 = months (Jan=39)
+// date: bit 0 = last day, bits 1-31 = day of month, bits 32-38 = DOW (Mon=32, Sun=38),
+//       bits 39-50 = months (Jan=39); the legacy client's layout (TimeFrame.java)
 // Decoded, startTime/endTime are minutes from midnight; "any time" is 0-1439. A 0 dayOfWeek or
 // month means "no restriction" and is encoded as all bits set.
 
@@ -48,6 +48,15 @@ const MONTH_NAMES_FULL = [
 
 // Sun, Mon, Tue, Wed, Thu, Fri, Sat
 const DOW_BITS = [1, 2, 4, 8, 16, 32, 64]
+
+/**
+ * Bit of the date mask for a weekday.
+ *
+ * @param {number} day as `Date.getDay()`: 0 is Sunday
+ */
+export function weekdayBit(day) {
+  return 32 + ((day + 6) % 7)
+}
 
 export function isAnyTime(frame) {
   return frame.startTime === 0 && frame.endTime === 1439
@@ -109,10 +118,9 @@ export function encodeTimeFrame({ startTime, endTime, dayOfWeek, dayOfMonth, mon
     for (const d of days) date = setBit(date, d === 'L' ? 0 : d)
   }
 
-  // The server keeps day 31 and Sunday both in bit 31.
   const effectiveDow = dayOfWeek === 0 ? 127 : dayOfWeek
   for (let i = 0; i < 7; i++) {
-    if (effectiveDow & DOW_BITS[i]) date = setBit(date, 31 + i)
+    if (effectiveDow & DOW_BITS[i]) date = setBit(date, weekdayBit(i))
   }
 
   const effectiveMonth = month === 0 ? 4095 : month
@@ -147,7 +155,7 @@ export function decodeTimeFrame({ time, date }) {
 
   let dayOfWeek = 0
   for (let i = 0; i < 7; i++) {
-    if (hasBit(date, 31 + i)) dayOfWeek |= DOW_BITS[i]
+    if (hasBit(date, weekdayBit(i))) dayOfWeek |= DOW_BITS[i]
   }
 
   let month = 0

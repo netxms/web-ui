@@ -1,8 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  bit31Clash,
   checkRule,
-  noteText,
   simulateEvent,
   skipReasonText,
   timeFrameMatches,
@@ -93,7 +91,7 @@ const outcomes = (trace) => trace.visits.map((v) => [v.chainId, v.ruleNumber, v.
 
 describe('checkRule: skip reasons in server order', () => {
   it('matches a rule whose every check passes', () => {
-    expect(check(rule())).toEqual({ matched: true, assumed: [], notes: [] })
+    expect(check(rule())).toEqual({ matched: true, assumed: [] })
   })
 
   it('skips a disabled rule before looking at anything else', () => {
@@ -116,14 +114,13 @@ describe('checkRule: skip reasons in server order', () => {
     expect(check(rule({ events: [], filterScript: '  \n' }))).toEqual({
       matched: true,
       assumed: [],
-      notes: [],
     })
   })
 
   it('treats a script that does not compile as absent, as the server drops it', () => {
     const broken = { filterScript: 'return (', errors: { filterScriptCompilationError: true } }
     expect(check(rule({ events: [], ...broken }))).toMatchObject({ reason: 'empty-filter' })
-    expect(check(rule(broken))).toEqual({ matched: true, assumed: [], notes: [] })
+    expect(check(rule(broken))).toEqual({ matched: true, assumed: [] })
   })
 
   it("skips when the event's severity is not selected", () => {
@@ -245,7 +242,7 @@ describe('time frames', () => {
     const evening = { now: new Date(2026, 10, 20, 17, 1) }
     expect(check(rule({ timeFrames: [officeHours] }), evening)).toMatchObject({
       reason: 'time',
-      detail: { negated: false, frames: ['08:00–17:00, Mon, Tue, Wed, Thu, Fri, Sun only'] },
+      detail: { negated: false, frames: ['08:00–17:00, weekdays only'] },
     })
   })
 
@@ -264,7 +261,7 @@ describe('time frames', () => {
     const negated = { flags: RF_ALL_SEVERITIES | RF_NEGATED_TIME_FRAMES }
     expect(check(rule({ ...negated, timeFrames: [officeHours] }))).toMatchObject({
       reason: 'time',
-      detail: { negated: true, frame: '08:00–17:00, Mon, Tue, Wed, Thu, Fri, Sun only' },
+      detail: { negated: true, frame: '08:00–17:00, weekdays only' },
     })
     expect(
       check(rule({ ...negated, timeFrames: [officeHours] }), { now: new Date(2026, 10, 21, 10, 0) })
@@ -292,30 +289,20 @@ describe('time frames', () => {
     expect(timeFrameMatches(december, THURSDAY_31ST)).toBe(true)
   })
 
-  // Day 31 and Sunday share bit 31 on the server.
-  it('lets a weekday-only frame over every day of the month match on Sunday, and says why', () => {
-    const r = rule({ timeFrames: [frame({ dayOfWeek: 62 })] })
-    const result = check(r, { now: SUNDAY_10AM })
-    expect(result.matched).toBe(true)
-    expect(result.notes).toEqual([
-      { type: 'time-clash', clash: 'sunday', frame: expect.any(String) },
-    ])
-    expect(noteText(result.notes[0])).toMatch(/matched on a Sunday/)
+  it('matches Sunday on its own bit, apart from day 31', () => {
+    const weekdays = frame({ dayOfWeek: 62 })
+    expect(timeFrameMatches(weekdays, SUNDAY_10AM)).toBe(false)
+    expect(timeFrameMatches(frame({ dayOfWeek: 1 }), SUNDAY_10AM)).toBe(true)
+    expect(timeFrameMatches(frame({}), SUNDAY_10AM)).toBe(true)
+    expect(timeFrameMatches(weekdays, THURSDAY_31ST)).toBe(true)
+    const sundayEarlyInMonth = frame({ dayOfMonth: '1-5', dayOfWeek: 1 })
+    expect(timeFrameMatches(sundayEarlyInMonth, THURSDAY_31ST)).toBe(false)
   })
 
-  it('lets a day-restricted frame that lists Sunday match on the 31st', () => {
-    const firstWeekendDays = frame({ dayOfMonth: '1-5', dayOfWeek: 65 })
-    expect(timeFrameMatches(firstWeekendDays, THURSDAY_31ST)).toBe(false)
-    const withSunday = frame({ dayOfMonth: '1-5', dayOfWeek: 127 })
-    expect(timeFrameMatches(withSunday, THURSDAY_31ST)).toBe(true)
-    expect(bit31Clash(withSunday.date, THURSDAY_31ST)).toBe('day-31')
-  })
-
-  it('reports no clash where bit 31 means what it says', () => {
-    const everyDay = frame({})
-    expect(bit31Clash(everyDay.date, SUNDAY_10AM)).toBeNull()
-    expect(bit31Clash(everyDay.date, THURSDAY_31ST)).toBeNull()
-    expect(bit31Clash(frame({ dayOfMonth: '1-5, L' }).date, THURSDAY_31ST)).toBeNull()
+  it('skips a weekday-only frame on Sunday, naming the frame', () => {
+    const result = check(rule({ timeFrames: [frame({ dayOfWeek: 62 })] }), { now: SUNDAY_10AM })
+    expect(result).toMatchObject({ matched: false, reason: 'time', detail: { negated: false } })
+    expect(result.detail.frames).toEqual(['Weekdays'])
   })
 })
 
@@ -323,7 +310,7 @@ describe('checkRule: filter script', () => {
   const scripted = rule({ filterScript: 'return $event.parameters[0] > 90;' })
 
   it('takes the assumed result and says it was assumed', () => {
-    expect(check(scripted)).toEqual({ matched: true, assumed: ['script'], notes: [] })
+    expect(check(scripted)).toEqual({ matched: true, assumed: ['script'] })
     expect(check(scripted, { scriptOutcome: () => 'no-match' })).toMatchObject({
       matched: false,
       reason: 'script',

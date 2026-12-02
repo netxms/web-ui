@@ -1,6 +1,13 @@
 import { describe, it, expect } from 'vitest'
 import { decodeTimeFrame, encodeTimeFrame, frameLabel } from '@/utils/eppTimeFrames'
 
+const ANY_TIME = { startTime: 0, endTime: 1439 }
+
+const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i)
+
+/** The date mask with these bits set; it runs past 2^32, so no bitwise operators. */
+const bits = (...lists) => lists.flat().reduce((sum, bit) => sum + Math.pow(2, bit), 0)
+
 describe('time frame codec', () => {
   it('round-trips a restricted frame', () => {
     const frame = {
@@ -13,9 +20,7 @@ describe('time frame codec', () => {
     expect(decodeTimeFrame(encodeTimeFrame(frame))).toEqual(frame)
   })
 
-  // Day 31 and Sunday share bit 31; counting it twice once carried into bit 32 and wiped every
-  // weekday, so the server never matched "any day" frames.
-  it('sets the bit day 31 and Sunday share only once', () => {
+  it('sets every bit of the mask for a frame that restricts nothing', () => {
     const { time, date } = encodeTimeFrame({
       startTime: 480,
       endTime: 1020,
@@ -24,20 +29,28 @@ describe('time frame codec', () => {
       month: 0,
     })
     expect(time).toBe(8001700)
-    // Bits 0-37 (last day, days 1-31, Sun-Sat) and 39-50 (Jan-Dec); bit 38 is unused.
-    expect(date).toBe(Math.pow(2, 51) - 1 - Math.pow(2, 38))
+    expect(date).toBe(bits(range(0, 50)))
     expect(decodeTimeFrame({ time, date })).toMatchObject({ dayOfWeek: 127, month: 4095 })
   })
 
-  it('reads the shared bit back as Sunday too, which is how the server matches it', () => {
-    const encoded = encodeTimeFrame({
-      startTime: 0,
-      endTime: 1439,
-      dayOfWeek: 62,
-      dayOfMonth: '31',
-      month: 0,
-    })
-    expect(decodeTimeFrame(encoded).dayOfWeek).toBe(63)
+  it('writes weekdays as the legacy client does, Monday at bit 32 and Sunday at 38', () => {
+    const sunday = encodeTimeFrame({ ...ANY_TIME, dayOfWeek: 1, dayOfMonth: '1', month: 1 })
+    expect(sunday.date).toBe(bits([1, 38, 39]))
+    const weekdays = encodeTimeFrame({ ...ANY_TIME, dayOfWeek: 62, dayOfMonth: '1', month: 1 })
+    expect(weekdays.date).toBe(bits([1], range(32, 36), [39]))
+  })
+
+  // TimeFrame.java with its default "1-31": no last-day bit, Monday to Friday, every month.
+  it('reads a legacy frame over every day of the month without adding Sunday', () => {
+    const legacy = { time: 2359, date: bits(range(1, 31), range(32, 36), range(39, 50)) }
+    expect(decodeTimeFrame(legacy)).toMatchObject({ dayOfWeek: 62, dayOfMonth: '1-31' })
+  })
+
+  it('reads day 31 alone as a day of the month, not as Sunday', () => {
+    const decoded = decodeTimeFrame(
+      encodeTimeFrame({ ...ANY_TIME, dayOfWeek: 62, dayOfMonth: '31', month: 0 }),
+    )
+    expect(decoded).toMatchObject({ dayOfWeek: 62, dayOfMonth: '31' })
   })
 })
 

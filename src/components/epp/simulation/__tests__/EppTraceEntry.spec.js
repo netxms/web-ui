@@ -43,7 +43,6 @@ function mountEntry(t, chains) {
       chainLabelFor: (id) => CHAIN_NAMES[id] ?? `Chain #${id}`,
       actionNameFor: (id) => `Action ${id}`,
       reasonFor: (visit) => skipReasonText(visit),
-      noteFor: () => '',
     },
     global: { plugins: [PrimeVue], directives: { tooltip: Tooltip } },
   })

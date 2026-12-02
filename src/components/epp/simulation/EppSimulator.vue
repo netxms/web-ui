@@ -17,13 +17,7 @@ import EppTraceEntry from './EppTraceEntry.vue'
 import EppReplayForm from './EppReplayForm.vue'
 import { useObjectAncestors, useObjectsByIds } from '@/queries/useObjectQueries'
 import { prefs } from '@/utils/appStorage'
-import {
-  noteText,
-  simulateEvent,
-  skipReasonText,
-  traceMarks,
-  tracePath,
-} from '@/utils/eppSimulator'
+import { simulateEvent, skipReasonText, traceMarks, tracePath } from '@/utils/eppSimulator'
 import { getStatusInfo } from '@/utils/objectUtils'
 
 // Dev only: runs an event through the rules on screen, unsaved drafts included, in the browser.
@@ -520,7 +514,6 @@ const timeLabel = computed(() => {
             :chain-label-for="chainLabelFor"
             :action-name-for="actionNameFor"
             :reason-for="reasonFor"
-            :note-for="noteText"
             :script-outcome-for="scriptOutcomeFor"
             @open-rule="emit('open-rule', $event)"
             @toggle-script="toggleScript"

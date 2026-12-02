@@ -6,7 +6,6 @@ import {
   CircleCheck,
   CircleDashed,
   CircleSlash,
-  Clock,
   CornerDownRight,
   FileQuestion,
   OctagonX,
@@ -30,8 +29,6 @@ const props = defineProps({
   actionNameFor: { type: Function, required: true },
   /** `(visit) => string` */
   reasonFor: { type: Function, required: true },
-  /** `(note) => string` */
-  noteFor: { type: Function, required: true },
   /** `(ruleGuid) => 'match'|'no-match'`, the result assumed for a filter script. */
   scriptOutcomeFor: { type: Function, default: () => 'match' },
 })
@@ -212,10 +209,6 @@ function openRule(visit) {
               Assume it does not
             </button>
           </p>
-          <p v-for="(note, i) in item.visit.notes ?? []" :key="i" class="trace-line trace-note">
-            <Clock :size="13" aria-hidden="true" />
-            {{ noteFor(note) }}
-          </p>
 
           <template v-for="(call, i) in item.visit.calls ?? []" :key="i">
             <EppTraceEntry
@@ -226,7 +219,6 @@ function openRule(visit) {
               :chain-label-for="chainLabelFor"
               :action-name-for="actionNameFor"
               :reason-for="reasonFor"
-              :note-for="noteFor"
               :script-outcome-for="scriptOutcomeFor"
               @open-rule="emit('open-rule', $event)"
               @toggle-script="emit('toggle-script', $event)"
@@ -436,10 +428,6 @@ function openRule(visit) {
 
 html.app-dark .trace-assumption {
   color: var(--p-orange-300, #fdba74);
-}
-
-.trace-note {
-  color: var(--p-text-muted-color);
 }
 
 .trace-call {
