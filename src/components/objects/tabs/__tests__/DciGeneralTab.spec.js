@@ -4,6 +4,7 @@ import { reactive, ref } from 'vue'
 import PrimeVue from 'primevue/config'
 import DciGeneralTab from '../DciGeneralTab.vue'
 import DciMetricPickerDialog from '../../DciMetricPickerDialog.vue'
+import DciQueryDialog from '../../DciQueryDialog.vue'
 import MibOidPickerDialog from '@/components/mibs/MibOidPickerDialog.vue'
 import { notifyNotImplemented } from '@/utils/notImplemented'
 
@@ -32,6 +33,7 @@ vi.mock('@/utils/notImplemented', () => ({ notifyNotImplemented: vi.fn() }))
 
 const stubs = {
   DciMetricPickerDialog: true,
+  DciQueryDialog: true,
   MibOidPickerDialog: true,
   ObjectPickerField: true,
 }
@@ -154,5 +156,58 @@ describe('DciGeneralTab SNMP walk', () => {
     const { wrapper } = mountTab({ origin: 'snmp' }, 'item', { id: 100, class: 'Template' })
 
     expect(wrapper.findComponent(MibOidPickerDialog).props('walkObjectId')).toBeNull()
+  })
+})
+
+describe('DciGeneralTab Query...', () => {
+  const queryButton = (wrapper) =>
+    wrapper.findAll('button').find((button) => button.text() === 'Query...')
+
+  it.each(['internal', 'agent', 'snmp', 'websvc', 'script', 'driver', 'smclp', 'netconf'])(
+    'reads a %s metric as typed',
+    async (origin) => {
+      const { wrapper } = mountTab({ origin, name: 'Some.Metric' })
+
+      await queryButton(wrapper).trigger('click')
+
+      const dialog = wrapper.findComponent(DciQueryDialog)
+      expect(dialog.props()).toMatchObject({ visible: true, origin, name: 'Some.Metric' })
+      expect(dialog.props('objectId')).toBe(100)
+    },
+  )
+
+  it.each(['push', 'winperf', 'ssh', 'mqtt', 'otlp', 'computed'])(
+    'offers nothing for %s, which the server cannot read on demand',
+    (origin) => {
+      const { wrapper } = mountTab({ origin, name: 'Some.Metric' })
+
+      expect(queryButton(wrapper)).toBeUndefined()
+    },
+  )
+
+  it('leaves table DCIs to the columns page', () => {
+    const { wrapper } = mountTab({ origin: 'agent', name: 'FileSystem.Volumes' }, 'table')
+
+    expect(queryButton(wrapper)).toBeUndefined()
+  })
+
+  it('needs a name', () => {
+    const { wrapper } = mountTab({ origin: 'agent', name: '  ' })
+
+    expect(queryButton(wrapper).attributes('disabled')).toBeDefined()
+  })
+
+  it('reads the source node when one overrides the owner', () => {
+    const { wrapper } = mountTab({ origin: 'agent', name: 'Agent.Version', sourceNode: 200 })
+
+    expect(wrapper.findComponent(DciQueryDialog).props('objectId')).toBe(200)
+  })
+
+  it('flags SNMP overrides, which the read does not use', () => {
+    const plain = mountTab({ origin: 'snmp', name: '.1.3.6.1.2.1.1.5.0' }).wrapper
+    expect(plain.findComponent(DciQueryDialog).props('snmpOverrides')).toBe(false)
+
+    const overriding = mountTab({ origin: 'snmp', name: '.1.3.6.1.2.1.1.5.0', snmpPort: 1161 })
+    expect(overriding.wrapper.findComponent(DciQueryDialog).props('snmpOverrides')).toBe(true)
   })
 })

@@ -7,6 +7,7 @@ import Select from 'primevue/select'
 import Checkbox from 'primevue/checkbox'
 import ObjectPickerField from '@/components/objects/ObjectPickerField.vue'
 import DciMetricPickerDialog from '@/components/objects/DciMetricPickerDialog.vue'
+import DciQueryDialog from '@/components/objects/DciQueryDialog.vue'
 import MibOidPickerDialog from '@/components/mibs/MibOidPickerDialog.vue'
 import DetailCard from '@/components/layout/DetailCard.vue'
 import { useDciFlags } from '@/composables/useDciFlags'
@@ -15,6 +16,7 @@ import { useMappingTables, useMappingTable } from '@/queries/useMappingTableQuer
 import { labelForRight } from '@/auth/systemRights'
 import { notifyNotImplemented } from '@/utils/notImplemented'
 import { dciDataTypeForMibType } from '@/utils/snmpOid'
+import { isQueryableOrigin } from '@/utils/dciQuery'
 import FormField from '@/components/common/FormField.vue'
 
 /* eslint-disable vue/no-mutating-props */
@@ -199,6 +201,13 @@ function openMetricPicker() {
   }
 }
 
+// A table DCI's live read is a whole table (`query-table`), which fills columns, not a value.
+const canQueryMetric = computed(() => !isTable.value && isQueryableOrigin(props.form.origin))
+const queryVisible = ref(false)
+const snmpOverrides = computed(
+  () => !!props.form.snmpPort || !!props.form.snmpVersion || !!props.form.snmpAgentName?.trim(),
+)
+
 function onMetricPicked({ name, description, dataType }) {
   props.form.name = name
   props.form.description = description
@@ -319,6 +328,16 @@ const useCustomSnmpVersion = computed({
               outlined
               severity="secondary"
               @click="openMetricPicker"
+            />
+            <Button
+              v-if="canQueryMetric"
+              label="Query..."
+              icon="pi pi-play"
+              size="small"
+              outlined
+              severity="secondary"
+              :disabled="!form.name?.trim()"
+              @click="queryVisible = true"
             />
           </div>
         </FormField>
@@ -574,6 +593,15 @@ const useCustomSnmpVersion = computed({
       :walk-object-id="walkObjectId"
       :walk-snmp-agent="form.snmpAgentName?.trim() || null"
       @select="onOidPicked"
+    />
+    <DciQueryDialog
+      v-if="canQueryMetric"
+      v-model:visible="queryVisible"
+      :origin="form.origin"
+      :name="form.name ?? ''"
+      :object="pickerObject"
+      :object-id="pickerObjectId"
+      :snmp-overrides="snmpOverrides"
     />
   </div>
 </template>

@@ -56,6 +56,16 @@ export function useAvailableMetrics(objectId, source, enabled = true) {
 }
 
 /**
+ * Query... in the DCI editor: one read of a metric's current value from its source. A mutation
+ * because each read is asked for by the user and nothing caches it.
+ */
+export function useQueryMetricValue() {
+  return useMutation({
+    mutationFn: ({ objectId, origin, name }) => objectsApi.queryMetric(objectId, origin, name),
+  })
+}
+
+/**
  * @param {import('vue').MaybeRefOrGetter} objectId
  * @param {{ enabled?: import('vue').MaybeRefOrGetter<boolean> }} [options]
  */

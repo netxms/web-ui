@@ -6,6 +6,7 @@ import InputText from 'primevue/inputtext'
 import IconField from 'primevue/iconfield'
 import InputIcon from 'primevue/inputicon'
 import AppTable from '@/components/common/AppTable.vue'
+import DciQueryDialog from '@/components/objects/DciQueryDialog.vue'
 import { useScriptLibrary } from '@/queries/useScriptQueries'
 import { useWebServiceDefinitions } from '@/queries/useWebServiceQueries'
 import { useAvailableMetrics, useOtlpMetrics } from '@/queries/useDciConfigQueries'
@@ -25,6 +26,10 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['update:visible', 'select'])
+
+// Kinds whose metrics Query... reads, by DCI origin; legacy offers it for agent and driver only.
+const QUERY_ORIGINS = { internalMetric: 'internal', agentMetric: 'agent', driverMetric: 'driver' }
+const QUERY_COLUMN = { id: 'query', field: 'query', label: '', width: 52 }
 
 const METRIC_COLUMNS = [
   { id: 'description', field: 'description', label: 'Description', sortable: true, width: 300 },
@@ -95,6 +100,10 @@ const KINDS = {
 const OTLP_TYPE_LABELS = { gauge: 'Gauge', sum: 'Sum', histogram: 'Histogram' }
 
 const config = computed(() => KINDS[props.kind] ?? KINDS.internalMetric)
+const queryOrigin = computed(() => QUERY_ORIGINS[props.kind] ?? null)
+const columns = computed(() =>
+  queryOrigin.value ? [...config.value.columns, QUERY_COLUMN] : config.value.columns,
+)
 
 const search = ref('')
 
@@ -252,6 +261,20 @@ function onRowClick(row) {
   emit('update:visible', false)
 }
 
+const queryRow = ref(null)
+const queryVisible = ref(false)
+
+function openQuery(row) {
+  queryRow.value = row
+  queryVisible.value = true
+}
+
+// The name may now carry the argument typed in place of `(*)`.
+function onQuerySelect(name) {
+  emit('select', { ...queryRow.value.result, name })
+  emit('update:visible', false)
+}
+
 function close() {
   emit('update:visible', false)
 }
@@ -282,7 +305,7 @@ function close() {
       </div>
 
       <AppTable
-        :columns="config.columns"
+        :columns="columns"
         :rows="filtered"
         :loading="isLoading"
         :error="loadError"
@@ -297,6 +320,18 @@ function close() {
       >
         <template #cell="{ col, row }">
           <span v-if="col.id === 'name'" class="mono" :title="row.name">{{ row.name }}</span>
+          <Button
+            v-else-if="col.id === 'query'"
+            v-tooltip.left="'Query current value'"
+            icon="pi pi-play"
+            text
+            rounded
+            severity="secondary"
+            size="small"
+            class="query-button"
+            :aria-label="`Query current value of ${row.name}`"
+            @click.stop="openQuery(row)"
+          />
           <span v-else class="cell-text" :title="row[col.field] || undefined">{{
             row[col.field]
           }}</span>
@@ -309,6 +344,17 @@ function close() {
       <span class="footer-hint">Click a {{ config.noun }} to select it</span>
       <Button label="Cancel" severity="secondary" size="small" @click="close" />
     </template>
+
+    <DciQueryDialog
+      v-if="queryOrigin"
+      v-model:visible="queryVisible"
+      :origin="queryOrigin"
+      :name="queryRow?.name ?? ''"
+      :object="object"
+      :object-id="objectId ?? object?.id ?? null"
+      selectable
+      @select="onQuerySelect"
+    />
   </Dialog>
 </template>
 
@@ -345,6 +391,10 @@ function close() {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.query-button {
+  margin: -0.25rem 0;
 }
 
 .footer-hint {

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { ref, nextTick, toValue } from 'vue'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import PrimeVue from 'primevue/config'
 
 function listQuery(rows) {
@@ -27,12 +27,19 @@ let otlpQuery = null
 // Swapped per test; `availableArgs` keeps the getters the dialog passed.
 let availableQuery = null
 let availableArgs = null
+const mutateAsync = vi.fn()
 vi.mock('@/queries/useDciConfigQueries', () => ({
+  useQueryMetricValue: () => ({ mutateAsync, isPending: ref(false), reset: vi.fn() }),
   useOtlpMetrics: () => otlpQuery,
   useAvailableMetrics: (objectId, source) => {
     availableArgs = { objectId, source }
     return availableQuery
   },
+}))
+
+vi.mock('@/queries/useObjectQueries', () => ({
+  useObject: () => ({ data: ref(null) }),
+  useObjectsByIds: () => ({ objectsById: ref(new Map()) }),
 }))
 
 const { default: DciMetricPickerDialog } = await import('../DciMetricPickerDialog.vue')
@@ -42,7 +49,8 @@ async function openDialog(props) {
   const wrapper = mount(DciMetricPickerDialog, {
     props: { visible: false, ...props },
     attachTo: document.body,
-    global: { plugins: [PrimeVue] },
+    // A real Transition, so the query dialog's `show` (on enter) fires.
+    global: { plugins: [PrimeVue], stubs: { transition: false } },
   })
   await wrapper.setProps({ visible: true })
   // PrimeVue's Dialog mounts its teleported content a tick after it opens.
@@ -193,6 +201,51 @@ describe('DciMetricPickerDialog', () => {
         name: 'FileSystem.Free(*)',
         description: 'Free on {instance}',
       })
+    })
+
+    it('queries a metric without picking it, and picks it with the argument typed', async () => {
+      availableQuery = listQuery(reported)
+      mutateAsync.mockResolvedValue({ value: '8589934592' })
+      const wrapper = await openDialog({ kind: 'agentMetric', object: { id: 12, class: 'Node' } })
+      rowWith('FileSystem.Free(*)')
+        .querySelector('button[aria-label^="Query current value"]')
+        .click()
+      await nextTick()
+      await flushPromises()
+      expect(wrapper.emitted('select')).toBeUndefined()
+
+      const input = document.querySelector('.p-dialog input:not([data-filter-input])')
+      expect(input.value).toBe('FileSystem.Free(*)')
+      input.value = 'FileSystem.Free(/var)'
+      input.dispatchEvent(new Event('input'))
+      await nextTick()
+      const button = (label) =>
+        [...document.querySelectorAll('.p-dialog button')].find(
+          (b) => b.textContent.trim() === label,
+        )
+      button('Query').click()
+      await flushPromises()
+      expect(mutateAsync).toHaveBeenCalledWith({
+        objectId: 12,
+        origin: 'agent',
+        name: 'FileSystem.Free(/var)',
+      })
+      expect(document.querySelector('[data-testid="query-value"]').textContent).toBe('8589934592')
+
+      button('Select').click()
+      expect(wrapper.emitted('select')[0][0]).toEqual({
+        name: 'FileSystem.Free(/var)',
+        description: 'Free on {instance}',
+        dataType: 'uint64',
+      })
+      expect(wrapper.emitted('update:visible')).toEqual([[false]])
+    })
+
+    it('offers Query on metrics only', async () => {
+      availableQuery = listQuery(reported)
+      await openDialog({ kind: 'agentTable', object: { id: 12, class: 'Node' } })
+      expect(rowWith('FileSystem.Volumes')).toBeTruthy()
+      expect(document.querySelector('button[aria-label^="Query current value"]')).toBeNull()
     })
 
     it('picks an agent table with its instance columns', async () => {
