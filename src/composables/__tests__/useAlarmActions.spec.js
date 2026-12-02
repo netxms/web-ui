@@ -17,7 +17,7 @@ vi.mock('@/utils/notify', () => ({ notify: (...args) => notify(...args) }))
 
 const alarmsApi = await import('@/api/alarmsApi')
 const serverApi = await import('@/api/serverApi')
-const { useAlarmActions } = await import('../useAlarmActions')
+const { alarmActionRefusal, useAlarmActions } = await import('../useAlarmActions')
 
 let queryClient
 
@@ -35,6 +35,8 @@ async function setup(options) {
   await flushPromises()
   return api
 }
+
+const failure = (status) => Object.assign(new Error(`HTTP ${status}`), { status })
 
 const OUTSTANDING = { id: 1, state: 0 }
 const ACKNOWLEDGED = { id: 2, state: 1 }
@@ -145,17 +147,53 @@ describe('useAlarmActions', () => {
     })
 
     it('names how many failed and why, once', async () => {
-      const denied = Object.assign(new Error('Forbidden'), { status: 403 })
-      alarmsApi.resolveAlarm.mockRejectedValue(denied)
+      alarmsApi.resolveAlarm.mockRejectedValue(failure(403))
       const api = await setup()
 
       await api.run('resolve', [OUTSTANDING, ACKNOWLEDGED])
 
       expect(notify).toHaveBeenCalledTimes(1)
-      const report = notify.mock.calls[0][0]
-      expect(report.severity).toBe('error')
-      expect(report.summary).toBe('Could not resolve 2 of 2 alarms')
-      expect(report.detail).toMatch(/access/i)
+      expect(notify.mock.calls[0][0]).toMatchObject({
+        severity: 'error',
+        summary: 'Could not resolve 2 alarms',
+        detail: '2: needs Update alarms on the source object',
+      })
+    })
+
+    it('counts what went through and each refusal by reason', async () => {
+      alarmsApi.resolveAlarm.mockImplementation((id) =>
+        id === 1 ? Promise.reject(failure(404)) : Promise.reject(failure(409)),
+      )
+      const api = await setup()
+
+      await api.run('resolve', [
+        OUTSTANDING,
+        ACKNOWLEDGED,
+        { id: 4, state: 0 },
+        { id: 5, state: 1 },
+      ])
+
+      expect(alarmsApi.resolveAlarm).toHaveBeenCalledTimes(4)
+      expect(notify.mock.calls[0][0]).toMatchObject({
+        severity: 'error',
+        summary: 'Could not resolve 4 alarms',
+        detail: '3: helpdesk ticket still open; 1: no longer exists',
+      })
+    })
+
+    it('warns rather than fails when some went through', async () => {
+      alarmsApi.acknowledgeAlarm.mockImplementation((id) =>
+        id === 1 ? Promise.reject(failure(409)) : Promise.resolve(),
+      )
+      const api = await setup()
+
+      await api.run('acknowledge', [OUTSTANDING, { id: 4, state: 0 }, { id: 5, state: 0 }])
+
+      expect(notify.mock.calls[0][0]).toMatchObject({
+        severity: 'warn',
+        summary: 'Acknowledged 2 of 3 alarms',
+        detail: '1: acknowledged or resolved by someone else first',
+      })
     })
 
     it('reports a single failure too, since nothing else will', async () => {
@@ -168,6 +206,29 @@ describe('useAlarmActions', () => {
         severity: 'error',
         summary: 'Could not resolve the alarm',
         detail: 'Server error',
+      })
+    })
+  })
+
+  describe('alarmActionRefusal', () => {
+    // The server's 409 reason depends on the action: AlarmActionResponseCode, webapi/alarms.cpp.
+    it.each([
+      ['acknowledge', 409, 'Someone else acknowledged or resolved it first.'],
+      ['resolve', 409, 'Its helpdesk ticket is still open.'],
+      ['terminate', 409, 'Its helpdesk ticket is still open.'],
+      ['resolve', 404, 'It no longer exists.'],
+      ['acknowledge', 403, 'You need Update alarms on its source object.'],
+      ['resolve', 403, 'You need Update alarms on its source object.'],
+      ['terminate', 403, 'You need Terminate alarms on its source object.'],
+    ])('%s answered %i', (action, status, sentence) => {
+      expect(alarmActionRefusal(action, failure(status)).sentence).toBe(sentence)
+    })
+
+    it("falls back to the server's own reason", () => {
+      const error = Object.assign(new Error('Internal error'), { status: 500 })
+      expect(alarmActionRefusal('resolve', error)).toMatchObject({
+        sentence: 'Internal error',
+        phrase: 'Internal error',
       })
     })
   })

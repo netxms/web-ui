@@ -85,17 +85,40 @@ export function suggestedComment(alarm) {
   ].join('\n')
 }
 
+// Stands for an alarm another operator acknowledged after the console read the list: the first
+// acknowledge is refused, and the alarm reads acknowledged by them from then on.
+const ACKNOWLEDGED_ELSEWHERE = new Set([9])
+
 /**
- * Answers one of the state change routes: 404 for an alarm that is gone, otherwise 204.
+ * Answers one of the state change routes as the server does: 404 for an alarm that is gone, 409
+ * for an acknowledge of an alarm no longer outstanding or a resolve or terminate of one open in a
+ * helpdesk system (a mock alarm with a `helpdeskReference`), otherwise 204.
  *
  * @param {'acknowledged'|'resolved'|'terminated'} state
  */
 export function changeState(req, res, state) {
   const alarm = alarmOfActionUrl(req)
-  res.statusCode = alarm ? 204 : 404
-  if (alarm) {
-    if (state === 'terminated') alarms = alarms.filter((entry) => entry !== alarm)
-    else alarm.state = STATE[state]
+  if (!alarm) {
+    res.statusCode = 404
+    res.end()
+    return undefined
   }
+  if (state === 'acknowledged') {
+    if (ACKNOWLEDGED_ELSEWHERE.delete(alarm.id)) {
+      alarm.state = STATE.acknowledged
+      alarm.ackByUserName = 'operator2'
+    }
+    if (alarm.state !== 0) {
+      res.statusCode = 409
+      return { reason: 'Alarm is not outstanding' }
+    }
+  } else if (alarm.helpdeskReference) {
+    res.statusCode = 409
+    return { reason: 'Alarm is open in helpdesk system' }
+  }
+  res.statusCode = 204
+  if (state === 'terminated') alarms = alarms.filter((entry) => entry !== alarm)
+  else alarm.state = STATE[state]
   res.end()
+  return undefined
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { computed, defineComponent, nextTick, ref } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 import PrimeVue from 'primevue/config'
@@ -16,15 +16,15 @@ vi.mock('@/router', () => ({
   default: { resolve: () => ({ href: '/' }), push: vi.fn(), replace: vi.fn() },
 }))
 
-vi.mock('@/queries/useAlarmQueries', () => {
-  const mutation = () => ({ mutate: vi.fn(), isPending: ref(false) })
-  return {
-    useAlarm: () => ({ data: alarm, isLoading: ref(false) }),
-    useAcknowledgeAlarm: mutation,
-    useResolveAlarm: mutation,
-    useTerminateAlarm: mutation,
-  }
-})
+const bulkAction = vi.fn()
+const notify = vi.fn()
+
+vi.mock('@/queries/useAlarmQueries', () => ({
+  useAlarm: () => ({ data: alarm, isLoading: ref(false) }),
+  useAlarmBulkAction: () => ({ mutateAsync: bulkAction }),
+}))
+vi.mock('primevue/useconfirm', () => ({ useConfirm: () => ({ require: vi.fn() }) }))
+vi.mock('@/utils/notify', () => ({ notify: (...args) => notify(...args) }))
 vi.mock('@/queries/useObjectQueries', () => ({
   useDciValues: () => ({ valueOf: () => null }),
   useDciHistory: () => ({ data: ref(null), isLoading: ref(false) }),
@@ -80,6 +80,8 @@ beforeEach(() => {
   alarm.value = { id: 5, state: 0, severity: 2, source: 10, dci: 0 }
   sourceObject.value = null
   options.value = {}
+  vi.clearAllMocks()
+  bulkAction.mockResolvedValue({ succeeded: [5], failed: [] })
 })
 
 describe('AlarmDetailsView', () => {
@@ -93,6 +95,41 @@ describe('AlarmDetailsView', () => {
 
     alarm.value = { ...alarm.value, state: 2 }
     expect(terminateButton(mountView()).attributes('disabled')).toBeUndefined()
+  })
+
+  it('offers no action until the alarm has loaded', () => {
+    alarm.value = null
+    const wrapper = mountView()
+
+    for (const label of ['Acknowledge', 'Resolve', 'Terminate']) {
+      expect(buttonNamed(wrapper, label).attributes('disabled')).toBeDefined()
+    }
+  })
+
+  it('resolves this alarm and says nothing when it went through', async () => {
+    await buttonNamed(mountView(), 'Resolve').trigger('click')
+    await flushPromises()
+
+    expect(bulkAction).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'resolve', ids: [5] }),
+    )
+    expect(notify).not.toHaveBeenCalled()
+  })
+
+  it('says why the server refused', async () => {
+    const refused = Object.assign(new Error('Alarm is open in helpdesk system'), { status: 409 })
+    bulkAction.mockResolvedValue({ succeeded: [], failed: [{ id: 5, error: refused }] })
+
+    await buttonNamed(mountView(), 'Terminate').trigger('click')
+    await flushPromises()
+
+    expect(notify).toHaveBeenCalledWith(
+      expect.objectContaining({
+        severity: 'error',
+        summary: 'Could not terminate the alarm',
+        detail: 'Its helpdesk ticket is still open.',
+      }),
+    )
   })
 
   it('draws the source object icon on its link', () => {

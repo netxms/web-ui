@@ -11,8 +11,7 @@ vi.mock('@/api/alarmsApi', () => ({
 }))
 
 const alarmsApi = await import('@/api/alarmsApi')
-const { useAcknowledgeAlarm, useAlarmBulkAction, useResolveAlarm, useTerminateAlarm, alarmKeys } =
-  await import('../useAlarmQueries')
+const { useAlarmBulkAction, alarmKeys } = await import('../useAlarmQueries')
 
 let queryClient
 
@@ -37,41 +36,6 @@ beforeEach(() => {
 
 afterEach(() => {
   queryClient.clear()
-})
-
-describe.each([
-  ['useAcknowledgeAlarm', useAcknowledgeAlarm, 'acknowledgeAlarm'],
-  ['useResolveAlarm', useResolveAlarm, 'resolveAlarm'],
-  ['useTerminateAlarm', useTerminateAlarm, 'terminateAlarm'],
-])('%s', (_, useMutationHook, apiName) => {
-  it('calls the alarm API with the alarm id', async () => {
-    alarmsApi[apiName].mockResolvedValue(undefined)
-    const mutation = withMutation(useMutationHook)
-
-    await mutation.mutateAsync(42)
-
-    expect(alarmsApi[apiName]).toHaveBeenCalledWith(42)
-  })
-
-  it('invalidates every alarm query on success', async () => {
-    alarmsApi[apiName].mockResolvedValue(undefined)
-    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
-    const mutation = withMutation(useMutationHook)
-
-    await mutation.mutateAsync(42)
-
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: alarmKeys.all() })
-  })
-
-  it('invalidates nothing when the call fails', async () => {
-    alarmsApi[apiName].mockRejectedValue(new Error('Access denied'))
-    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
-    const mutation = withMutation(useMutationHook)
-
-    await expect(mutation.mutateAsync(42)).rejects.toThrow('Access denied')
-
-    expect(invalidate).not.toHaveBeenCalled()
-  })
 })
 
 describe('useAlarmBulkAction', () => {

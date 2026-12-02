@@ -174,30 +174,6 @@ export function useDeleteAlarmComment() {
   })
 }
 
-export function useAcknowledgeAlarm() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (alarmId) => alarmsApi.acknowledgeAlarm(alarmId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: alarmKeys.all() }),
-  })
-}
-
-export function useResolveAlarm() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (alarmId) => alarmsApi.resolveAlarm(alarmId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: alarmKeys.all() }),
-  })
-}
-
-export function useTerminateAlarm() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (alarmId) => alarmsApi.terminateAlarm(alarmId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: alarmKeys.all() }),
-  })
-}
-
 const ALARM_ACTION_REQUESTS = {
   acknowledge: (id, options) => alarmsApi.acknowledgeAlarm(id, options),
   resolve: (id, options) => alarmsApi.resolveAlarm(id, options),

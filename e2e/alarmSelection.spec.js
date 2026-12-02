@@ -28,8 +28,13 @@ const ALARMS = [
 
 const NODE = { id: 1, class: 'Node', name: 'web-01', category: 0, status: 0 }
 
-/** Fulfils the alarm routes; the returned list collects the state changes sent. */
-async function serveAlarms(page, alarms = ALARMS) {
+/**
+ * Fulfils the alarm routes; the returned list collects the state changes sent.
+ *
+ * @param {{ refuse?: Record<number, number> }} [options] - alarm id to the status its state
+ *   changes answer instead of 204
+ */
+async function serveAlarms(page, alarms = ALARMS, { refuse = {} } = {}) {
   const changes = []
   await page.route(/\/api\/v1\/alarms(\?.*)?$/, (route) => {
     const details = route.request().url().includes('includeObjectDetails=true')
@@ -46,7 +51,10 @@ async function serveAlarms(page, alarms = ALARMS) {
       .url()
       .match(/alarms\/(\d+)\/(\w+)$/)
     changes.push(`${action} ${id}`)
-    return route.fulfill({ status: 204 })
+    const status = refuse[id]
+    return status
+      ? route.fulfill({ status, json: { reason: 'Refused' } })
+      : route.fulfill({ status: 204 })
   })
   return changes
 }
@@ -101,6 +109,20 @@ test('an action on a selection reaches the alarms it fits and reports them', asy
   expect(changes.toSorted()).toEqual(['acknowledge 1', 'acknowledge 2'])
   // The third did not fit, so it stays selected.
   await expect(selection(page)).toContainText('1 selected')
+})
+
+test('refusals are counted by reason, and the refused alarms stay selected', async ({ page }) => {
+  await serveAlarms(page, ALARMS, { refuse: { 1: 409, 3: 404 } })
+  await page.goto('/alarms')
+
+  await checkbox(page, 0).click()
+  await checkbox(page, 1).click()
+  await checkbox(page, 2).click()
+  await selection(page).getByRole('button', { name: 'Resolve (3)' }).click()
+
+  await expect(page.getByText('Resolved 1 of 3 alarms')).toBeVisible()
+  await expect(page.getByText('1: helpdesk ticket still open; 1: no longer exists')).toBeVisible()
+  await expect(selection(page)).toContainText('2 selected')
 })
 
 test('terminating several asks first', async ({ page }) => {

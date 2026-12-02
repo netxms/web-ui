@@ -27,27 +27,87 @@ export const ALARM_ACTIONS = {
   },
 }
 
-function failureReason(error) {
-  if (error?.status === 403) return 'You lack the access rights this needs on the source object.'
-  if (error?.status === 404) return 'The alarm no longer exists.'
-  return error?.message ?? 'Unknown error'
+/**
+ * Why the server refused one alarm: as a sentence for one alarm, as a phrase after a count for
+ * several. A 409 on acknowledge means the alarm is no longer outstanding; on resolve and
+ * terminate, that its helpdesk ticket is open (`AlarmActionResponseCode`, webapi/alarms.cpp).
+ *
+ * @param {'acknowledge'|'resolve'|'terminate'} action
+ * @param {{ status?: number, message?: string }} error
+ * @returns {{ key: string, sentence: string, phrase: string }}
+ */
+export function alarmActionRefusal(action, error) {
+  switch (error?.status) {
+    case 409:
+      return action === 'acknowledge'
+        ? {
+            key: 'taken',
+            sentence: 'Someone else acknowledged or resolved it first.',
+            phrase: 'acknowledged or resolved by someone else first',
+          }
+        : {
+            key: 'helpdesk',
+            sentence: 'Its helpdesk ticket is still open.',
+            phrase: 'helpdesk ticket still open',
+          }
+    case 404:
+      return { key: 'gone', sentence: 'It no longer exists.', phrase: 'no longer exists' }
+    case 403: {
+      const right = action === 'terminate' ? 'Terminate alarms' : 'Update alarms'
+      return {
+        key: 'forbidden',
+        sentence: `You need ${right} on its source object.`,
+        phrase: `needs ${right} on the source object`,
+      }
+    }
+    default: {
+      const message = error?.message || 'Unknown error'
+      return { key: `other:${message}`, sentence: message, phrase: message }
+    }
+  }
 }
 
-function report(action, total, failed) {
+/**
+ * The toast for an action's outcome, or null when the screen already shows it (one alarm that
+ * changed). Refusals are counted per reason.
+ *
+ * @param {'acknowledge'|'resolve'|'terminate'} action
+ * @param {number} total
+ * @param {Array<{ error: object }>} failed
+ */
+export function alarmActionReport(action, total, failed) {
   const { label, done } = ALARM_ACTIONS[action]
   const verb = label.toLowerCase()
-  if (failed.length) {
-    notify({
+  if (!failed.length) {
+    return total > 1 ? { severity: 'success', summary: `${done} ${total} alarms` } : null
+  }
+  if (total === 1) {
+    return {
       severity: 'error',
-      summary:
-        total === 1
-          ? `Could not ${verb} the alarm`
-          : `Could not ${verb} ${failed.length} of ${total} alarms`,
-      detail: failureReason(failed[0].error),
+      summary: `Could not ${verb} the alarm`,
+      detail: alarmActionRefusal(action, failed[0].error).sentence,
       life: 6000,
-    })
-  } else if (total > 1) {
-    notify({ severity: 'success', summary: `${done} ${total} alarms` })
+    }
+  }
+
+  const groups = new Map()
+  for (const { error } of failed) {
+    const { key, phrase } = alarmActionRefusal(action, error)
+    const group = groups.get(key) ?? { phrase, count: 0 }
+    group.count++
+    groups.set(key, group)
+  }
+  const changed = total - failed.length
+  return {
+    severity: changed ? 'warn' : 'error',
+    summary: changed
+      ? `${done} ${changed} of ${total} alarms`
+      : `Could not ${verb} ${total} alarms`,
+    detail: [...groups.values()]
+      .sort((a, b) => b.count - a.count || a.phrase.localeCompare(b.phrase))
+      .map(({ count, phrase }) => `${count}: ${phrase}`)
+      .join('; '),
+    life: 6000,
   }
 }
 
@@ -97,7 +157,8 @@ export function useAlarmActions({ onSucceeded } = {}) {
           running.value = { action, done, total: alarms.length }
         },
       })
-      report(action, alarms.length, failed)
+      const toast = alarmActionReport(action, alarms.length, failed)
+      if (toast) notify(toast)
       if (succeeded.length) onSucceeded?.(succeeded)
     } finally {
       running.value = null

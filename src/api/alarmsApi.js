@@ -49,8 +49,9 @@ export function getAlarm(id) {
 }
 
 /**
- * The three state changes answer 204 even when the server refuses the change (an alarm open in
- * helpdesk, say): the handlers discard its result code. Only 403 and 404 report a failure.
+ * The three state changes answer 204, or 409 when the server refuses: acknowledge for an alarm no
+ * longer outstanding, resolve and terminate for one open in a helpdesk system. 404 for an alarm
+ * that is gone; 403 without Update alarms (Terminate alarms to terminate) on the source.
  *
  * @param {number} id
  * @param {object} [options] - see `request` in client.js

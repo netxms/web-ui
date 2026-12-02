@@ -15,22 +15,12 @@ import ChartSkeleton from '@/components/common/ChartSkeleton.vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import AlarmCommentsSection from '@/components/alarms/AlarmCommentsSection.vue'
 import AlarmRelatedEventsSection from '@/components/alarms/AlarmRelatedEventsSection.vue'
-import {
-  useAlarm,
-  useAcknowledgeAlarm,
-  useResolveAlarm,
-  useTerminateAlarm,
-} from '@/queries/useAlarmQueries'
+import { useAlarm } from '@/queries/useAlarmQueries'
+import { useAlarmActions } from '@/composables/useAlarmActions'
 import { useDciValues, useDciHistory, useObject } from '@/queries/useObjectQueries'
-import { useServerInfo } from '@/queries/useServerQueries'
 import { useDciValueMapping } from '@/queries/useMappingTableQueries'
 import { DCI_DATA_TYPES, formatDciValue } from '@/utils/dciFormat'
-import {
-  alarmActionAvailability,
-  getState,
-  normalizeSeverity,
-  normalizeState,
-} from '@/utils/alarmDisplay'
+import { getState, normalizeSeverity, normalizeState } from '@/utils/alarmDisplay'
 import { formatDateTimeMedium } from '@/utils/timeFormat'
 import { SERVER_COMPONENTS } from '@/config/serverComponents'
 import { usePermissions } from '@/composables/usePermissions'
@@ -59,17 +49,13 @@ const subtitle = computed(() => {
   return `${sev.charAt(0).toUpperCase()}${sev.slice(1)} · ${getState(alarm.value).label}`
 })
 
-const { mutate: acknowledge, isPending: isAcknowledging } = useAcknowledgeAlarm()
-const { mutate: resolve, isPending: isResolving } = useResolveAlarm()
-const { mutate: terminate, isPending: isTerminating } = useTerminateAlarm()
+const { run: runAction, isRunning: isMutating, availabilityOf } = useAlarmActions()
 
-const isMutating = computed(() => isAcknowledging.value || isResolving.value || isTerminating.value)
 const currentState = computed(() => (alarm.value ? normalizeState(alarm.value.state) : null))
-const { data: serverInfo } = useServerInfo()
 const can = computed(() =>
-  alarmActionAvailability(currentState.value, {
-    strictFlow: serverInfo.value?.options?.strictAlarmStatusFlow === true,
-  }),
+  alarm.value
+    ? availabilityOf(alarm.value)
+    : { acknowledge: false, resolve: false, terminate: false },
 )
 
 // Parity with legacy: comments are read-only once the alarm is terminated.
@@ -166,7 +152,7 @@ const hasHistoryData = computed(() => (historyData.value?.values?.length ?? 0) >
           severity="secondary"
           outlined
           :disabled="!can.acknowledge || isMutating"
-          @click="acknowledge(props.alarmId)"
+          @click="runAction('acknowledge', [alarm])"
         />
         <Button
           label="Resolve"
@@ -175,7 +161,7 @@ const hasHistoryData = computed(() => (historyData.value?.values?.length ?? 0) >
           severity="success"
           outlined
           :disabled="!can.resolve || isMutating"
-          @click="resolve(props.alarmId)"
+          @click="runAction('resolve', [alarm])"
         />
         <Button
           label="Terminate"
@@ -184,7 +170,7 @@ const hasHistoryData = computed(() => (historyData.value?.values?.length ?? 0) >
           severity="danger"
           outlined
           :disabled="!can.terminate || isMutating"
-          @click="terminate(props.alarmId)"
+          @click="runAction('terminate', [alarm])"
         />
       </template>
     </EntityDetailHeader>
