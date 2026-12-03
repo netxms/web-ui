@@ -18,7 +18,7 @@ import { formatDateTime } from '@/utils/timeFormat'
 /**
  * Opened through the `object:decommission` document event. Reads the node document, since a tree
  * row does not say whether the node is already decommissioned; if it is, the dialog moves the
- * date or recommissions.
+ * date.
  */
 const props = defineProps({
   visible: { type: Boolean, required: true },
@@ -26,6 +26,9 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['update:visible'])
+
+// Off: like the legacy client, recommissioning is left to the server console command.
+const OFFER_RECOMMISSION = false
 
 const MODE_OPTIONS = [
   { label: 'Server default', value: 'default' },
@@ -136,11 +139,12 @@ async function onRecommission() {
       </p>
       <p v-else-if="decommissioned" class="decommission-hint" data-testid="decommission-scheduled">
         <strong>{{ object?.name }}</strong> is already decommissioned and scheduled for deletion.
-        Set a new date below, or recommission it to cancel the deletion; it then stays unmanaged.
+        Set a new date below. An administrator cancels the deletion with the server console
+        command <code>recommission</code>.
       </p>
       <p v-else class="decommission-hint">
         <strong>{{ object?.name }}</strong> becomes unmanaged now, and the server deletes it on the
-        date below. Until then, Decommission... changes the date or cancels the deletion.
+        date below. Until then, Decommission... changes the date.
       </p>
 
       <FormField label="Delete on" group>
@@ -180,7 +184,7 @@ async function onRecommission() {
 
     <template #footer>
       <Button
-        v-if="decommissioned"
+        v-if="OFFER_RECOMMISSION && decommissioned"
         label="Recommission"
         icon="pi pi-replay"
         severity="secondary"

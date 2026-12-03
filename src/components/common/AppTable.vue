@@ -464,8 +464,13 @@ function onRowKeydown(event, index) {
     else dropSelectionAnchor()
   }
   focusedRowIndex.value = next
-  // The tabindex swap has to land in the DOM before the row can take focus.
-  nextTick(() => tbodyRef.value?.querySelector('tr[tabindex="0"]')?.focus())
+  // The tabindex swap has to land in the DOM before the row can take focus. A row that is not
+  // clickable has no tabindex; its checkbox holds the tab stop.
+  nextTick(() =>
+    tbodyRef.value
+      ?.querySelector('tr[tabindex="0"], .app-table__checkbox-wrap[tabindex="0"]')
+      ?.focus(),
+  )
 }
 
 /** Matches the `app-table-reveal` animation. */

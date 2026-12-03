@@ -527,6 +527,7 @@ const useCustomSnmpVersion = computed({
               class="form-input"
               :min="1"
               :max="65535"
+              :use-grouping="false"
               :disabled="useAdditionalSnmpAgent || !useCustomSnmpPort"
               placeholder="node default"
             />

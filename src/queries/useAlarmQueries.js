@@ -207,6 +207,19 @@ export function useAlarmBulkAction() {
       })
       return { succeeded, failed }
     },
+    // The server drops a terminated alarm (its details answer 404), so the refetch cannot say so.
+    // Detail keys hold the id as given, a string when it comes from the route.
+    onSuccess: ({ succeeded }, { action }) => {
+      if (action !== 'terminate') return
+      const ids = new Set(succeeded.map(Number))
+      queryClient.setQueriesData(
+        {
+          predicate: ({ queryKey: [scope, kind, id] }) =>
+            scope === 'alarms' && kind === 'detail' && ids.has(Number(id)),
+        },
+        (alarm) => alarm && { ...alarm, state: 3 },
+      )
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: alarmKeys.all() }),
   })
 }

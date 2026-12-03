@@ -545,7 +545,7 @@ const dataFieldLabel = computed(() => {
                   <div class="form-field">
                     <label for="t-maxsize">Max download size (bytes, 0 = unlimited)</label>
                     <InputNumber
-                      id="t-maxsize"
+                      input-id="t-maxsize"
                       v-model="form.dataFields.maxSize"
                       :min="0"
                       class="form-input"
@@ -585,10 +585,11 @@ const dataFieldLabel = computed(() => {
                     <div class="form-field">
                       <label for="t-remoteport">Remote port</label>
                       <InputNumber
-                        id="t-remoteport"
+                        input-id="t-remoteport"
                         v-model="form.remotePort"
                         :min="1"
                         :max="65535"
+                        :use-grouping="false"
                         class="form-input"
                       />
                     </div>
@@ -1023,7 +1024,6 @@ const dataFieldLabel = computed(() => {
   flex: 1;
   overflow-y: auto;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
   padding: 1.5rem;
   align-content: start;
@@ -1035,6 +1035,7 @@ const dataFieldLabel = computed(() => {
   /* The global .form-field in forms.css sets `column`. */
   flex-direction: row;
   align-items: center;
+  flex-wrap: wrap;
   gap: 1rem;
   padding: 0.3rem 0;
   border-bottom: 1px solid var(--p-surface-border);
@@ -1054,7 +1055,7 @@ const dataFieldLabel = computed(() => {
 
 .form-input {
   flex: 1;
-  min-width: 0;
+  min-width: 7rem;
 }
 
 .required {

@@ -1191,7 +1191,7 @@ const treeContextMenuItems = computed(() => {
 
 // Tree entries are summaries without `capabilities`, `platformName` and `state`; the open object's
 // document supplies them, so Tools items gated on them (screenshot, agent log, MIB Explorer) can
-// show, and a decommissioned node offers Recommission.
+// show, and a decommissioned node does not offer Manage.
 const headerActionContext = computed(() => {
   const ctx = selectionStore.primaryContext
   const details = resolvedObjectDetails.value

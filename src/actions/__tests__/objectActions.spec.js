@@ -285,8 +285,8 @@ describe('Take screenshot', () => {
     expect(toolIds(WINDOWS_AGENT_NODE)).toContain('object.tools.screenshot')
   })
 
-  it('is offered on a Linux node running the agent', () => {
-    expect(toolIds({ ...WINDOWS_AGENT_NODE, platformName: 'linux-x86_64' })).toContain(
+  it('is offered on a Linux node running the agent, whose platform name comes from uname', () => {
+    expect(toolIds({ ...WINDOWS_AGENT_NODE, platformName: 'Linux-x86_64' })).toContain(
       'object.tools.screenshot',
     )
   })

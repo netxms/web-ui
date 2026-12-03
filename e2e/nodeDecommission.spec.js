@@ -1,4 +1,4 @@
-// Decommission, date change and recommission of a node. On the fixtures 512 (db-replica) is
+// Decommission and date change of a node; recommissioning is left to the server console. On the fixtures 512 (db-replica) is
 // decommissioned and 505 (web-02) is not; the route mocks answer like the server without changing
 // either fixture.
 import { test, expect } from './fixtures.js'
@@ -66,8 +66,7 @@ test.describe('on the fixtures', () => {
     expect(bodies).toEqual([{ clearIpAddresses: true }])
   })
 
-  test('a decommissioned node says so, and its dialog recommissions', async ({ page }) => {
-    const bodies = postsTo(page, 'recommission')
+  test('a decommissioned node says so, and its dialog only moves the date', async ({ page }) => {
     await page.goto(`/infrastructure/${DECOMMISSIONED_NODE}/overview`)
     await expect(header(page).getByText('Decommissioned')).toBeVisible()
     await expect(page.locator('.health-strip').getByText('Decommissioned')).toBeVisible()
@@ -80,11 +79,9 @@ test.describe('on the fixtures', () => {
     await expect(
       dialog(page).getByRole('button', { name: 'Decommission', exact: true }),
     ).toHaveCount(0)
-    await dialog(page).getByRole('button', { name: 'Recommission' }).click()
-
-    await expect(page.getByText('db-replica.dc-alpha.example.com recommissioned')).toBeVisible()
-    await expect(dialog(page)).toBeHidden()
-    expect(bodies).toHaveLength(1)
+    await expect(dialog(page)).toContainText('server console')
+    await expect(dialog(page).getByRole('button', { name: 'Recommission' })).toHaveCount(0)
+    await expect(dialog(page).getByRole('button', { name: 'Change date' })).toBeVisible()
   })
 
   test('Change date on a decommissioned node decommissions it again', async ({ page }) => {
@@ -113,7 +110,7 @@ test.describe('on the fixtures', () => {
 test.describe('on a server', () => {
   test.skip(useMocks, 'the fixtures keep no state')
 
-  test('a node is decommissioned and recommissioned', async ({ page, server }) => {
+  test('a node is decommissioned, and its dialog then moves the date', async ({ page, server }) => {
     const { id, name } = await server.createObject('Node', INFRASTRUCTURE_ROOT, 'decommission')
     await page.goto(`/infrastructure/${id}/overview`)
     await expect(header(page)).toContainText(name)
@@ -128,13 +125,10 @@ test.describe('on a server', () => {
     await openHeaderMenu(page)
     await expect(menuItem(page, 'Manage')).toHaveCount(0)
     await menuItem(page, 'Decommission...').click()
-    await dialog(page).getByRole('button', { name: 'Recommission' }).click()
-    await expect(page.getByText(`${name} recommissioned`)).toBeVisible()
-    await expect(header(page).getByText('Decommissioned')).toBeHidden()
-
-    // The server leaves it unmanaged.
-    await openHeaderMenu(page)
-    await expect(menuItem(page, 'Manage')).toBeVisible()
-    expect((await server.read(`/v1/objects/${id}`)).state.decommissioned).toBe(false)
+    await expect(dialog(page)).toContainText('already decommissioned')
+    await expect(dialog(page).getByRole('button', { name: 'Recommission' })).toHaveCount(0)
+    await dialog(page).getByRole('button', { name: 'Change date' }).click()
+    await expect(page.getByText(`${name}: deletion date changed`)).toBeVisible()
+    expect((await server.read(`/v1/objects/${id}`)).state.decommissioned).toBe(true)
   })
 })

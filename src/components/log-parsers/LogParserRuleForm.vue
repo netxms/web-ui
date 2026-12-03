@@ -440,7 +440,6 @@ function onEventPicked(code) {
   min-height: 0;
   overflow-y: auto;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
   padding: 1.5rem;
   align-content: start;
@@ -458,6 +457,7 @@ function onEventPicked(code) {
   /* Explicit: the global .form-field in forms.css is column. */
   flex-direction: row;
   align-items: center;
+  flex-wrap: wrap;
   gap: 1rem;
   padding: 0.5rem 0;
   border-bottom: 1px solid var(--p-surface-border);
@@ -490,7 +490,7 @@ function onEventPicked(code) {
 
 .field-input {
   flex: 1;
-  min-width: 0;
+  min-width: 7rem;
 }
 
 .field-with-hint {

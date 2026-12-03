@@ -577,6 +577,20 @@ describe('AppTable row selection', () => {
         ])
       })
 
+      it('moves focus to the next checkbox when rows are not clickable, so shift+arrows keep extending', async () => {
+        const wrapper = mountControlled({ expandable: false })
+        const checkboxes = () => rowCheckboxes(wrapper).map((c) => c.element)
+        document.body.appendChild(wrapper.element)
+        checkboxes()[0].focus()
+
+        await press(wrapper, 0, { key: 'ArrowDown', shiftKey: true })
+        expect(document.activeElement).toBe(checkboxes()[1])
+        await press(wrapper, 1, { key: 'ArrowDown', shiftKey: true })
+
+        expect(selection(wrapper)).toEqual([1, 2, 3])
+        wrapper.element.remove()
+      })
+
       it('shift+ArrowUp walks a range back', async () => {
         const wrapper = mountControlled()
 

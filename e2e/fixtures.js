@@ -22,6 +22,8 @@ const READ_ONLY_POSTS = [
   /^\/v1\/logs\/[^/]+\/query$/,
   /^\/v1\/dci-summary-tables\/\d+\/query$/,
   /^\/v1\/data-export\/metrics$/,
+  // The server deletes an export's files after their download, or an hour after it completes.
+  /^\/v1\/data-export$/,
   /^\/v1\/script-library\/compile$/,
 ]
 

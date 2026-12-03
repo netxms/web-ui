@@ -360,7 +360,7 @@ const activeTab = ref('general')
               <FormField class="detail-field" label="Idle timeout" group>
                 <div class="field-input field-with-hint">
                   <InputNumber
-                    id="bot-idle-timeout"
+                    input-id="bot-idle-timeout"
                     v-model="form.idleTimeout"
                     :min="IDLE_TIMEOUT_MIN"
                     :max="IDLE_TIMEOUT_MAX"
@@ -551,7 +551,6 @@ const activeTab = ref('general')
   flex: 1;
   overflow-y: auto;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
   padding: 1.5rem;
   align-content: start;
@@ -568,6 +567,7 @@ const activeTab = ref('general')
   /* The global .form-field in forms.css is column; a scoped rule only overrides what it names. */
   flex-direction: row;
   align-items: center;
+  flex-wrap: wrap;
   gap: 1rem;
   padding: 0.5rem 0;
   border-bottom: 1px solid var(--p-surface-border);
@@ -605,7 +605,7 @@ const activeTab = ref('general')
 
 .field-input {
   flex: 1;
-  min-width: 0;
+  min-width: 7rem;
 }
 
 :deep(.field-input input) {

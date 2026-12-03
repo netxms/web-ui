@@ -7,6 +7,7 @@ import Tooltip from 'primevue/tooltip'
 import { THEMES, DEFAULT_THEME_ID, applyThemeVars, resolveThemeId } from '@/themes'
 import { userPrefs } from '@/utils/appStorage'
 import { AppConfirmationService } from '@/utils/confirmationService'
+import { closeOnlyTopDialogOnEscape } from '@/utils/dialogEscape'
 
 import App from './App.vue'
 import router from './router'
@@ -41,6 +42,7 @@ app.use(PrimeVue, {
 })
 app.use(AppConfirmationService)
 app.use(ToastService)
+closeOnlyTopDialogOnEscape()
 
 app.directive('tooltip', Tooltip)
 

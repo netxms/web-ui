@@ -97,6 +97,25 @@ describe('useAlarmBulkAction', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: alarmKeys.all() })
   })
 
+  it('marks a terminated alarm terminated in its details, which the server no longer returns', async () => {
+    alarmsApi.terminateAlarm.mockImplementation(async (id) => {
+      if (id === 2) throw Object.assign(new Error('Alarm is open in helpdesk system'), { status: 409 })
+    })
+    queryClient.setQueryData(alarmKeys.detail(1), { id: 1, state: 0, message: 'Disk full' })
+    queryClient.setQueryData(alarmKeys.detail(2), { id: 2, state: 0, message: 'Link down' })
+    vi.spyOn(queryClient, 'invalidateQueries').mockResolvedValue(undefined)
+    const mutation = withMutation(useAlarmBulkAction)
+
+    await mutation.mutateAsync({ action: 'terminate', ids: [1, 2] })
+
+    expect(queryClient.getQueryData(alarmKeys.detail(1))).toEqual({
+      id: 1,
+      state: 3,
+      message: 'Disk full',
+    })
+    expect(queryClient.getQueryData(alarmKeys.detail(2)).state).toBe(0)
+  })
+
   it('refetches even when every alarm failed, since others may have changed them', async () => {
     alarmsApi.resolveAlarm.mockRejectedValue(new Error('nope'))
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries')

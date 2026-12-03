@@ -99,7 +99,9 @@ describe('DecommissionNodeDialog', () => {
     await openDialog()
 
     expect(dialogText()).toContain('already decommissioned')
+    expect(dialogText()).toContain('server console')
     expect(button('Decommission')).toBeUndefined()
+    expect(button('Recommission')).toBeUndefined()
     await click('Change date')
 
     expect(decommission).toHaveBeenCalledOnce()
@@ -108,42 +110,11 @@ describe('DecommissionNodeDialog', () => {
     )
   })
 
-  it('recommissions a decommissioned node and points at Manage', async () => {
-    nodeDocument.value = { ...NODE, state: { decommissioned: true } }
-    recommission.mockResolvedValue(undefined)
-    await openDialog()
-    await click('Recommission')
-
-    expect(recommission).toHaveBeenCalledWith(10)
-    expect(decommission).not.toHaveBeenCalled()
-    expect(toastAdd).toHaveBeenCalledWith(
-      expect.objectContaining({
-        summary: 'server-01 recommissioned',
-        detail: expect.stringContaining('Manage'),
-      }),
-    )
-    expect(wrapper.emitted('update:visible')).toEqual([[false]])
-  })
-
-  it('stays open with the server reason when recommission is refused', async () => {
-    nodeDocument.value = { ...NODE, state: { decommissioned: true } }
-    recommission.mockRejectedValue(
-      Object.assign(new Error('Node is not decommissioned'), { status: 409 }),
-    )
-    await openDialog()
-    await click('Recommission')
-
-    expect(toastAdd).toHaveBeenCalledWith(
-      expect.objectContaining({ severity: 'error', detail: 'Node is not decommissioned' }),
-    )
-    expect(wrapper.emitted('update:visible')).toBeUndefined()
-  })
-
   it('leaves a 403 to the client-wide toast', async () => {
     nodeDocument.value = { ...NODE, state: { decommissioned: true } }
-    recommission.mockRejectedValue(Object.assign(new Error('Access denied'), { status: 403 }))
+    decommission.mockRejectedValue(Object.assign(new Error('Access denied'), { status: 403 }))
     await openDialog()
-    await click('Recommission')
+    await click('Change date')
 
     expect(toastAdd).not.toHaveBeenCalled()
   })

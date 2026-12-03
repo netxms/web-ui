@@ -514,11 +514,12 @@ const objectActions = [
         // H_TakeScreenshot checks OBJECT_ACCESS_SCREENSHOT, not read - the spec's 403 text
         // says otherwise and is wrong.
         requiredObjectRight: 'SCREENSHOT',
-        // Same condition as the legacy context menu: it goes to the agent's session agent,
-        // which captures the desktop on Windows and Linux (X11 or Wayland) only.
+        // It goes to the agent's session agent, which captures the desktop on Windows and Linux
+        // (X11 or Wayland) only. A Linux agent names its platform from uname ("Linux-x86_64"),
+        // which legacy's lowercase "linux-" test misses.
         isApplicable: (ctx) =>
           !!ctx.object?.capabilities?.isNativeAgent &&
-          /^(windows|linux)-/.test(String(ctx.object?.platformName ?? '')),
+          /^(windows|linux)-/i.test(String(ctx.object?.platformName ?? '')),
         command: ({ actionContext }) =>
           dispatchObjectEvent('object:screenshot', { object: actionContext.object }),
       },
@@ -913,8 +914,7 @@ const objectActions = [
   },
   {
     // Scheduled deletion, hence Delete's right (H_ObjectDecommission). Offered whatever the node's
-    // state: tree rows cannot tell, and on a decommissioned node the dialog moves the date or
-    // recommissions.
+    // state: tree rows cannot tell, and on a decommissioned node the dialog moves the date.
     id: 'object.decommission',
     label: 'Decommission...',
     icon: 'pi pi-calendar-times',

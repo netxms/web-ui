@@ -56,8 +56,9 @@ async function capture() {
     capturedAt.value = new Date()
   } catch (error) {
     if (token !== captureToken) return
-    // The agent reports e.g. "no session agent running" as a 500 with a reason.
-    errorMessage.value = error?.message || 'Could not take a screenshot.'
+    // A 500 whose `reason` is just "Agent error"; the agent's own words are in `agentErrorText`.
+    errorMessage.value =
+      error?.data?.agentErrorText || error?.message || 'Could not take a screenshot.'
     releaseImage()
     // A failure repeating on every refresh is just noise.
     autoRefresh.value = false

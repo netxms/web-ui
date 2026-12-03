@@ -309,7 +309,7 @@ const title = computed(() =>
         >
           <div class="field-input field-with-hint">
             <InputNumber
-              id="op-min-interval"
+              input-id="op-min-interval"
               v-model="form.minInterval"
               :min="INTERVAL_MIN"
               :max="INTERVAL_MAX"
@@ -332,7 +332,7 @@ const title = computed(() =>
         >
           <div class="field-input field-with-hint">
             <InputNumber
-              id="op-max-interval"
+              input-id="op-max-interval"
               v-model="form.maxInterval"
               :min="INTERVAL_MIN"
               :max="INTERVAL_MAX"
@@ -350,7 +350,7 @@ const title = computed(() =>
         <FormField class="detail-field" label="Daily token budget" group>
           <div class="field-input field-with-hint">
             <InputNumber
-              id="op-budget"
+              input-id="op-budget"
               v-model="form.dailyTokenBudget"
               :min="0"
               :max="1000000000"
@@ -367,7 +367,7 @@ const title = computed(() =>
         <FormField class="detail-field" label="Retention" group>
           <div class="field-input field-with-hint">
             <InputNumber
-              id="op-retention"
+              input-id="op-retention"
               v-model="form.observationRetentionDays"
               :min="0"
               :max="RETENTION_DAYS_MAX"
@@ -381,7 +381,7 @@ const title = computed(() =>
         <FormField class="detail-field" label="Record limit" group>
           <div class="field-input field-with-hint">
             <InputNumber
-              id="op-max-records"
+              input-id="op-max-records"
               v-model="form.observationMaxRecords"
               :min="0"
               :max="MAX_RECORDS_MAX"
@@ -514,7 +514,6 @@ const title = computed(() =>
   flex: 1;
   overflow-y: auto;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
   padding: 1.5rem;
   align-content: start;
@@ -532,6 +531,7 @@ const title = computed(() =>
      overrides the properties it names. */
   flex-direction: row;
   align-items: center;
+  flex-wrap: wrap;
   gap: 1rem;
   padding: 0.5rem 0;
   border-bottom: 1px solid var(--p-surface-border);
@@ -568,7 +568,7 @@ const title = computed(() =>
 
 .field-input {
   flex: 1;
-  min-width: 0;
+  min-width: 7rem;
 }
 
 :deep(.field-input input) {

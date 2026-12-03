@@ -115,7 +115,7 @@ function cancel() {
         <div class="form-field">
           <label for="snmp-agent-port">UDP port</label>
           <InputNumber
-            id="snmp-agent-port"
+            input-id="snmp-agent-port"
             v-model="form.port"
             :min="1"
             :max="65535"

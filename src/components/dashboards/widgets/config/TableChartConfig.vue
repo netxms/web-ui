@@ -93,7 +93,7 @@ const noColumns = computed(
   <div class="wpd-field">
     <label class="wpd-label" for="wpd-tc-refresh">Refresh interval (s)</label>
     <InputNumber
-      id="wpd-tc-refresh"
+      input-id="wpd-tc-refresh"
       v-model="form.refreshRate"
       :min="5"
       :max="3600"

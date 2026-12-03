@@ -330,6 +330,20 @@ body {
   }
 }
 
+/* Cards of a configuration detail view: two columns (the views set a 1rem gap) that stack once a
+   card would be narrower than 22rem. */
+.detail-cards-grid {
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, max(22rem, calc((100% - 1rem) / 2))), 1fr)
+  );
+}
+
+/* A toggle has no in-flow content, so in a flex row next to long text it shrinks to nothing. */
+.p-toggleswitch {
+  flex-shrink: 0;
+}
+
 /* A disabled fieldset stops a toggle, whose input is native, but its look follows the component's
    own `disabled` prop. */
 fieldset:disabled .p-toggleswitch {

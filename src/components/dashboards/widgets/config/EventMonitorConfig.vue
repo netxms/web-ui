@@ -88,7 +88,7 @@ function eventName(code) {
   <div class="wpd-field">
     <label class="wpd-label" for="wpd-event-max">Events to load (0 to disable)</label>
     <InputNumber
-      id="wpd-event-max"
+      input-id="wpd-event-max"
       v-model="form.maxEvents"
       :min="0"
       :max="500"
@@ -105,7 +105,7 @@ function eventName(code) {
   <div class="wpd-field">
     <label class="wpd-label" for="wpd-event-range">Preload window (minutes)</label>
     <InputNumber
-      id="wpd-event-range"
+      input-id="wpd-event-range"
       v-model="form.timeRangeMinutes"
       :min="0"
       size="small"

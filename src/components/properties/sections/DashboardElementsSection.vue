@@ -53,7 +53,7 @@ function widgetTitleDisplay(widget) {
         <div class="form-field">
           <label class="form-label" for="de-cols">Grid Columns</label>
           <InputNumber
-            id="de-cols"
+            input-id="de-cols"
             v-model="draft.cols"
             :min="1"
             :max="24"
@@ -64,7 +64,7 @@ function widgetTitleDisplay(widget) {
         <div class="form-field">
           <label class="form-label" for="de-rowheight">Row Height (px)</label>
           <InputNumber
-            id="de-rowheight"
+            input-id="de-rowheight"
             v-model="draft.rowHeight"
             :min="40"
             :max="400"

@@ -104,7 +104,7 @@ function clearPostalAddress() {
           <div class="form-field">
             <label class="form-label" for="loc-lat">Latitude</label>
             <InputNumber
-              id="loc-lat"
+              input-id="loc-lat"
               v-model="draft.geoLocation.latitude"
               :min-fraction-digits="0"
               :max-fraction-digits="8"
@@ -114,7 +114,7 @@ function clearPostalAddress() {
           <div class="form-field">
             <label class="form-label" for="loc-lng">Longitude</label>
             <InputNumber
-              id="loc-lng"
+              input-id="loc-lng"
               v-model="draft.geoLocation.longitude"
               :min-fraction-digits="0"
               :max-fraction-digits="8"
@@ -124,7 +124,7 @@ function clearPostalAddress() {
           <div class="form-field">
             <label class="form-label" for="loc-acc">Accuracy (m)</label>
             <InputNumber
-              id="loc-acc"
+              input-id="loc-acc"
               v-model="draft.geoLocation.accuracy"
               :min="0"
               class="form-input"

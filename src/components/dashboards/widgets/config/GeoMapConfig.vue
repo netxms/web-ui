@@ -21,7 +21,7 @@ const { form } = useWidgetEditor()
   <div class="wpd-field">
     <label class="wpd-label" for="wpd-geo-lat">Default latitude</label>
     <InputNumber
-      id="wpd-geo-lat"
+      input-id="wpd-geo-lat"
       v-model="form.latitude"
       :min-fraction-digits="0"
       :max-fraction-digits="6"
@@ -32,7 +32,7 @@ const { form } = useWidgetEditor()
   <div class="wpd-field">
     <label class="wpd-label" for="wpd-geo-lng">Default longitude</label>
     <InputNumber
-      id="wpd-geo-lng"
+      input-id="wpd-geo-lng"
       v-model="form.longitude"
       :min-fraction-digits="0"
       :max-fraction-digits="6"
@@ -43,7 +43,7 @@ const { form } = useWidgetEditor()
   <div class="wpd-field">
     <label class="wpd-label" for="wpd-geo-zoom">Default zoom</label>
     <InputNumber
-      id="wpd-geo-zoom"
+      input-id="wpd-geo-zoom"
       v-model="form.zoom"
       :min="1"
       :max="18"

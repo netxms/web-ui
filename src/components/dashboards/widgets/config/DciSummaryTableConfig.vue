@@ -41,7 +41,7 @@ const tables = computed(() => tablesData.value ?? [])
   <div class="wpd-field">
     <label class="wpd-label" for="wpd-dst-refresh">Refresh interval (s)</label>
     <InputNumber
-      id="wpd-dst-refresh"
+      input-id="wpd-dst-refresh"
       v-model="form.refreshInterval"
       :min="5"
       size="small"

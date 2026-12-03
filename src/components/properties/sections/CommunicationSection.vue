@@ -203,7 +203,7 @@ function onToggleSnmpTrap(enabled) {
               <div class="form-field">
                 <label class="form-label" for="comm-agent-port">TCP port</label>
                 <InputNumber
-                  id="comm-agent-port"
+                  input-id="comm-agent-port"
                   v-model="draft.agent.port"
                   :min="1"
                   :max="65535"
@@ -325,7 +325,7 @@ function onToggleSnmpTrap(enabled) {
               <div class="form-field">
                 <label class="form-label" for="comm-snmp-port">UDP port</label>
                 <InputNumber
-                  id="comm-snmp-port"
+                  input-id="comm-snmp-port"
                   v-model="draft.snmp.port"
                   :min="1"
                   :max="65535"

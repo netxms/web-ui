@@ -17,7 +17,7 @@ const { form } = useWidgetEditor()
   <div class="wpd-field">
     <label class="wpd-label" for="wpd-tv-refresh">Refresh interval (s)</label>
     <InputNumber
-      id="wpd-tv-refresh"
+      input-id="wpd-tv-refresh"
       v-model="form.refreshRate"
       :min="5"
       :max="3600"
