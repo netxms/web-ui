@@ -99,7 +99,8 @@ const ownZoneUin = computed(() =>
   details.value?.class === 'Zone' ? (details.value.uin ?? null) : null,
 )
 
-const { statistics: icmpStatistics, isLoading: icmpLoading } = useIcmpStatistics(details)
+// Not `details`: the tree row lacks `icmpStatistics` and would read as an older server's node.
+const { statistics: icmpStatistics, isLoading: icmpLoading } = useIcmpStatistics(currentObject)
 const pingChips = computed(() => icmpChips(icmpStatistics.value))
 
 const hasCommunications = computed(

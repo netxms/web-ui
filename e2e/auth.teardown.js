@@ -13,6 +13,7 @@ async function leftovers(request, headers) {
   const objects = [
     ...flatten(await read('/v1/objects/2/sub-tree')),
     ...flatten(await read('/v1/objects/9/sub-tree')),
+    ...flatten(await read('/v1/objects/5/sub-tree')),
   ]
   const names = [
     ...Object.keys((await read('/v1/persistent-storage')) ?? {}),

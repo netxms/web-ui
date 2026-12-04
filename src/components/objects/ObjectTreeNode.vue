@@ -223,8 +223,9 @@ function handleOverflowClick(event) {
         />
       </span>
       <span class="tree-node-label"
-        >{{ node.name
-        }}<span v-if="showAlias" class="tree-node-alias"> ({{ node.alias }})</span
+        ><span class="tree-node-name"
+          >{{ node.name
+          }}<span v-if="showAlias" class="tree-node-alias"> ({{ node.alias }})</span></span
         ><span
           v-if="decommissioned"
           v-tooltip.right="'Scheduled for deletion by the server'"
@@ -350,11 +351,23 @@ function handleOverflowClick(event) {
   box-sizing: content-box;
 }
 
+/* A long name shortens; the decommissioned marker after it keeps its width. */
 .tree-node-label {
   flex: 1;
+  min-width: 0;
+  display: flex;
   white-space: nowrap;
+}
+
+.tree-node-name {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.tree-node-decommissioned {
+  flex-shrink: 0;
+  margin-left: 0.3em;
 }
 
 .tree-node-alias,

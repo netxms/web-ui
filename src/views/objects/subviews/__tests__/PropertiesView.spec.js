@@ -6,9 +6,11 @@ import PrimeVue from 'primevue/config'
 
 const OBJECT = { id: 292, name: 'SNMP Nodes', class: 'Container', inheritAccessRights: true }
 let current = OBJECT
+const documentRef = ref(null)
 
 const updateProperties = vi.fn()
 const updateGroup = vi.fn()
+const updatePolling = vi.fn()
 const confirmRequire = vi.fn()
 
 const SectionStub = { name: 'SectionStub', props: ['draft'], render: () => null }
@@ -17,7 +19,7 @@ vi.mock('@/queries/useObjectQueries', () => {
   const mutation = () => ({ mutateAsync: vi.fn() })
   return {
     useObject: () => ({
-      data: ref(current),
+      data: documentRef,
       isError: ref(false),
       error: ref(null),
       refetch: vi.fn(),
@@ -34,7 +36,7 @@ vi.mock('@/queries/useObjectQueries', () => {
     useUpdateObjectDashboards: mutation,
     useUpdateObjectTrustedObjects: mutation,
     useUpdateObjectAccessRights: mutation,
-    useUpdateObjectPolling: mutation,
+    useUpdateObjectPolling: () => ({ mutateAsync: updatePolling }),
     useUpdateObjectAutoBind: mutation,
     useUpdateObjectAgentConfig: mutation,
     useUpdateObjectSnmpConfig: mutation,
@@ -63,7 +65,9 @@ vi.mock('primevue/useconfirm', () => ({ useConfirm: () => ({ require: confirmReq
 
 const PropertiesView = (await import('../PropertiesView.vue')).default
 
-async function mountView(props = {}) {
+/** `document` is what the object query holds; null while it loads. */
+async function mountView(props = {}, { document = current } = {}) {
+  documentRef.value = document
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [{ path: '/:pathMatch(.*)*', component: { render: () => null } }],
@@ -96,6 +100,7 @@ beforeEach(() => {
   current = OBJECT
   updateProperties.mockReset()
   updateGroup.mockReset()
+  updatePolling.mockReset()
   confirmRequire.mockReset()
 })
 
@@ -273,5 +278,73 @@ describe('PropertiesView node communication', () => {
 
     expect(updateProperties).not.toHaveBeenCalled()
     expect(wrapper.find('.save-error').text()).toContain('not a valid host name')
+  })
+})
+
+describe('PropertiesView before the document loads', () => {
+  const SUMMARY = { id: 902, name: 'Disks', class: 'BusinessServiceProto' }
+  const DOCUMENT = {
+    ...SUMMARY,
+    objectStatusThreshold: 0,
+    dciStatusThreshold: 0,
+    instanceDiscovery: { method: 1, source: 0, data: '', filter: '' },
+  }
+
+  it('shows no section on the tree row, then edits a copy of the document', async () => {
+    const wrapper = await mountView({ object: SUMMARY }, { document: null })
+    expect(wrapper.findComponent(SectionStub).exists()).toBe(false)
+    expect(wrapper.find('.section-loading').exists()).toBe(true)
+
+    documentRef.value = DOCUMENT
+    await flushPromises()
+    expect(wrapper.findComponent(SectionStub).props('draft').instanceDiscovery).toEqual(
+      DOCUMENT.instanceDiscovery,
+    )
+  })
+})
+
+describe('PropertiesView polling', () => {
+  it("puts a business service's poll switches on the object PATCH only", async () => {
+    current = {
+      id: 7001,
+      name: 'Web shop',
+      class: 'BusinessService',
+      objectStatusThreshold: 0,
+      dciStatusThreshold: 0,
+      polling: { flags: { disableStatusPoll: false, disableConfigurationPoll: false } },
+    }
+    const wrapper = await mountView()
+    wrapper.findComponent(SectionStub).props('draft').polling.flags.disableConfigurationPoll = true
+    await flushPromises()
+
+    await button(wrapper, 'Save').trigger('click')
+    await flushPromises()
+
+    expect(updateProperties.mock.calls[0][0].payload.polling).toEqual({
+      flags: { disableConfigurationPoll: true },
+    })
+    expect(updatePolling).not.toHaveBeenCalled()
+    expect(wrapper.find('.save-error').exists()).toBe(false)
+  })
+
+  it("sends a node's polling group through its own PATCH", async () => {
+    current = {
+      id: 501,
+      name: 'gw-01',
+      class: 'Node',
+      inheritAccessRights: true,
+      polling: { pollerNode: 0, requiredPollCount: 0, flags: { disableSNMP: false } },
+    }
+    const wrapper = await mountView()
+    wrapper.findComponent(SectionStub).props('draft').polling.flags.disableSNMP = true
+    await flushPromises()
+
+    await button(wrapper, 'Save').trigger('click')
+    await flushPromises()
+
+    expect(updatePolling).toHaveBeenCalledWith({
+      id: 501,
+      payload: { pollerNode: 0, requiredPollCount: 0, flags: { disableSNMP: true } },
+    })
   })
 })

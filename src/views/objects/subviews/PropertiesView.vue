@@ -88,8 +88,10 @@ function dashboardContextFields(dashboard) {
   }
 }
 
+// The document only, never the tree row it opened from: sections read fields only the document
+// carries, and a draft copied from the row would keep lacking them once edited.
 const details = computed(() => {
-  const base = currentObject.value ?? props.object
+  const base = isMockDashboard.value ? props.object : currentObject.value
   if (!base) return base
 
   if (base.class === 'Dashboard') {
@@ -175,8 +177,8 @@ if (refreshSignal) watch(refreshSignal, () => refetch())
 const zoningEnabled = useZoningEnabled()
 
 const sections = computed(() =>
-  getSectionsForClass(details.value?.class ?? 'Node', {
-    object: details.value,
+  getSectionsForClass(objectClass.value ?? 'Node', {
+    object: details.value ?? props.object,
     zoningEnabled: zoningEnabled.value,
   }),
 )
@@ -431,7 +433,12 @@ const { draft, isDirty, isSaving, saveError, save, cancel } = usePropertyEditor(
       })
     }
 
-    if (JSON.stringify(pick(data, ['polling'])) !== JSON.stringify(pick(orig ?? {}, ['polling']))) {
+    // A business service's poll switches went out with the object PATCH; this group's route
+    // takes a Node only.
+    if (
+      data.class !== 'BusinessService' &&
+      JSON.stringify(pick(data, ['polling'])) !== JSON.stringify(pick(orig ?? {}, ['polling']))
+    ) {
       await updatePolling({ id: data.id, payload: data.polling })
     }
 
@@ -592,12 +599,17 @@ async function saveAndClose() {
           v-if="isError"
           :error="error"
           class="properties-load-error"
-          message="Failed to refresh object properties. Showing last known data."
+          :message="
+            details
+              ? 'Failed to refresh object properties. Showing last known data.'
+              : 'Failed to load object properties.'
+          "
           @retry="refetch"
         />
 
         <div class="properties-form-content">
-          <Suspense>
+          <div v-if="!details && !isError" class="section-loading">Loading section...</div>
+          <Suspense v-else-if="details">
             <template #default>
               <component
                 :is="activeSectionComponent"
