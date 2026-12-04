@@ -266,22 +266,23 @@ const { mutate: deleteChecks } = useDeleteBusinessServiceChecks()
 function confirmDelete(targets) {
   if (targets.length === 0) return
 
-  let message =
-    targets.length === 1
-      ? `Delete check "${targets[0].description}"?`
-      : `Delete ${targets.length} checks?`
+  const single = targets.length === 1
+  const details = []
   if (isPrototype.value) {
-    message += ' Checks created from it in business services are deleted too.'
+    details.push('Checks created from it in business services are deleted too.')
   }
   if (targets.some((t) => t.autoCreated)) {
-    message +=
-      ' Checks created automatically are added again the next time auto-binding runs or their prototype changes.'
+    details.push(
+      'Checks created automatically are added again the next time auto-binding runs or their prototype changes.',
+    )
   }
 
   confirm.require({
     header: 'Confirm Delete',
     icon: 'pi pi-exclamation-triangle',
-    message,
+    message: single ? 'Delete check' : `Delete ${targets.length} checks?`,
+    subject: single ? targets[0].description : undefined,
+    details,
     rejectLabel: 'Cancel',
     acceptLabel: 'Delete',
     acceptClass: 'p-button-danger',

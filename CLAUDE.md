@@ -46,6 +46,12 @@ Check these instead of working from memory when touching an endpoint or mirrorin
 - NXSL script fields: shared script editor + Compile button + hint block ("Variables:",
   "Return value:"). Copy from the DCI transformation script section.
 - Not-yet-available features: under-construction overlay/banner or `notifyNotImplemented`.
+- Confirmations (`confirm.require`, drawn by `ConfirmMessage`): a name never goes inside the
+  sentence. One target: `message` is the action without "?" ("Delete user"), `subject` the name,
+  `subjectObject` the object when it is a server object (its icon), `details` the consequences,
+  one sentence each ("This cannot be undone."). Several targets: the count stays in `message`
+  ("Delete 3 users?"). Two objects: the action alone in `message` ("Unlink asset"), the other
+  end in `related` / `relatedObject` after its `relation` ("to", "from").
 - Large tables: `AppTable`, not PrimeVue DataTable (performance).
 - Filter inputs carry `data-filter-input` (target of the global `/` shortcut, see
   `useFilterShortcut`). Prefer `SmartFilterInput`, which sets it.

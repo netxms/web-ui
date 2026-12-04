@@ -54,9 +54,9 @@ function uninstall(row) {
     failure: 'Cannot uninstall software package',
     confirm: {
       header: 'Uninstall Package',
-      message:
-        `Request uninstall of "${row.name}"? Uninstallation may fail if the package does not ` +
-        'support unattended removal.',
+      message: 'Request uninstall of',
+      subject: row.name,
+      details: ['Uninstallation may fail if the package does not support unattended removal.'],
       acceptProps: { label: 'Uninstall', severity: 'danger' },
     },
   })

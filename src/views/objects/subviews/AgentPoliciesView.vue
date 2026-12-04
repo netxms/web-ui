@@ -106,7 +106,8 @@ async function onSave() {
 function confirmDelete(policy) {
   confirm.require({
     header: 'Delete Policy',
-    message: `Delete "${policy.name}"?`,
+    message: 'Delete policy',
+    subject: policy.name,
     icon: 'pi pi-exclamation-triangle',
     acceptSeverity: 'danger',
     acceptLabel: 'Delete',

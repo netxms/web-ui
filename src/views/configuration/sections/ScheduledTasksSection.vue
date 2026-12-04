@@ -104,7 +104,9 @@ function menuItems(task) {
 function onDelete(task) {
   const label = task.comments || task.taskHandlerId
   confirmDelete({
-    message: `Delete task "${label}"? This cannot be undone.`,
+    message: 'Delete task',
+    subject: label,
+    details: ['This cannot be undone.'],
     run: () => deleteTask(task.id),
     successDetail: `Task "${label}" deleted.`,
     failureDetail: 'Failed to delete task.',

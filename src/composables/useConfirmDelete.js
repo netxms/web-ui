@@ -7,6 +7,8 @@ import { useToast } from 'primevue/usetoast'
  *
  * @returns {(options: {
  *   message: string,
+ *   subject?: string,
+ *   details?: string[],
  *   run: () => Promise<unknown>,
  *   successDetail: string,
  *   failureDetail: string,
@@ -23,10 +25,20 @@ export function useConfirmDelete() {
     active = false
   })
 
-  return function confirmDelete({ message, run, successDetail, failureDetail, errorDetail }) {
+  return function confirmDelete({
+    message,
+    subject,
+    details,
+    run,
+    successDetail,
+    failureDetail,
+    errorDetail,
+  }) {
     return new Promise((resolve) => {
       confirm.require({
         message,
+        subject,
+        details,
         header: 'Confirm Delete',
         icon: 'pi pi-exclamation-triangle',
         rejectLabel: 'Cancel',

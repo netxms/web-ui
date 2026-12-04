@@ -19,7 +19,9 @@ function start(overrides = {}) {
   const scope = effectScope()
   const confirmDelete = scope.run(() => useConfirmDelete())
   const result = confirmDelete({
-    message: 'Delete "x"?',
+    message: 'Delete item',
+    subject: 'x',
+    details: ['This cannot be undone.'],
     run,
     successDetail: '"x" deleted.',
     failureDetail: 'Failed to delete x.',
@@ -30,10 +32,12 @@ function start(overrides = {}) {
 }
 
 describe('useConfirmDelete', () => {
-  it('asks with the given message before deleting anything', () => {
+  it('asks with the given message, subject and details before deleting anything', () => {
     const { run, dialog } = start()
 
-    expect(dialog.message).toBe('Delete "x"?')
+    expect(dialog.message).toBe('Delete item')
+    expect(dialog.subject).toBe('x')
+    expect(dialog.details).toEqual(['This cannot be undone.'])
     expect(dialog.acceptLabel).toBe('Delete')
     expect(run).not.toHaveBeenCalled()
   })

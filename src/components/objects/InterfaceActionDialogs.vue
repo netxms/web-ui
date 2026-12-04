@@ -84,9 +84,16 @@ async function onPeerPicked(picked) {
     if (local.peerInterfaceId || remote.peerInterfaceId) {
       const proceed = await confirmAsync({
         header: 'Replace Peer',
-        message:
-          'One of these interfaces already has a peer. Setting this link removes the existing ' +
-          'peer information. Continue?',
+        message: 'Set the peer of interface',
+        subject: local.name,
+        subjectObject: local,
+        relation: 'to',
+        related: remote.name,
+        relatedObject: remote,
+        details: [
+          'One of these interfaces already has a peer.',
+          'Setting this link removes the existing peer information.',
+        ],
         acceptProps: { label: 'Replace', severity: 'danger' },
       })
       if (!proceed) return
@@ -104,7 +111,10 @@ async function onClearPeer(event) {
   if (!iface) return
   const proceed = await confirmAsync({
     header: 'Clear Peer',
-    message: `Remove peer information from interface ${iface.name}? The peer interface loses its link too.`,
+    message: 'Remove peer information from interface',
+    subject: iface.name,
+    subjectObject: iface,
+    details: ['The peer interface loses its link too.'],
     acceptProps: { label: 'Clear', severity: 'danger' },
   })
   if (!proceed) return

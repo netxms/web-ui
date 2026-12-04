@@ -88,10 +88,11 @@ function logOff(targets) {
     failure: 'Cannot log off user session',
     confirm: {
       header: 'Log Off',
-      message:
+      message: targets.length === 1 ? 'Log off' : `Log off ${targets.length} selected sessions?`,
+      subject:
         targets.length === 1
-          ? `Log off ${targets[0].user ?? 'the user'} (session ${targets[0].id})?`
-          : `Log off ${targets.length} selected sessions?`,
+          ? `${targets[0].user ?? 'Unknown user'} (session ${targets[0].id})`
+          : undefined,
       acceptProps: { label: 'Log Off', severity: 'danger' },
     },
   })

@@ -160,7 +160,8 @@ function cancelEditRow() {
 function confirmDelete(attr) {
   confirm.require({
     header: 'Confirm Delete',
-    message: `Delete the value for "${attr.displayName}"?`,
+    message: 'Delete the value of',
+    subject: attr.displayName,
     icon: 'pi pi-trash',
     rejectProps: { label: 'Cancel', severity: 'secondary', outlined: true },
     acceptProps: { label: 'Delete', severity: 'danger' },

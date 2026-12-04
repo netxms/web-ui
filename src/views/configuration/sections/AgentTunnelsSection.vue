@@ -187,13 +187,15 @@ const { mutateAsync: unbindAsync } = useUnbindAgentTunnels()
 function confirmUnbind(targets) {
   const bound = targets.filter((t) => t.bound)
   if (bound.length === 0) return
-  const message =
-    bound.length === 1
-      ? `Unbind the tunnel of "${bound[0].nodeName}"? The node's agent certificate is revoked and the tunnel is closed.`
-      : `Unbind ${plural(bound.length)}? Each node's agent certificate is revoked and its tunnel is closed.`
-
+  const single = bound.length === 1
   confirm.require({
-    message,
+    message: single ? 'Unbind the tunnel of' : `Unbind ${plural(bound.length)}?`,
+    subject: single ? bound[0].nodeName : undefined,
+    details: [
+      single
+        ? "The node's agent certificate is revoked and the tunnel is closed."
+        : "Each node's agent certificate is revoked and its tunnel is closed.",
+    ],
     header: 'Confirm Unbind',
     icon: 'pi pi-exclamation-triangle',
     rejectLabel: 'Cancel',

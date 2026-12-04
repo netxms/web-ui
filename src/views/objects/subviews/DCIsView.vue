@@ -474,7 +474,8 @@ function disableDci(dci) {
 function confirmDeleteDci(dci) {
   confirm.require({
     header: 'Confirm Delete',
-    message: `Delete "${dci.description || dci.name}"?`,
+    message: 'Delete data collection item',
+    subject: dci.description || dci.name,
     icon: 'pi pi-exclamation-triangle',
     acceptSeverity: 'danger',
     acceptLabel: 'Delete',

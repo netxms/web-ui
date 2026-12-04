@@ -10,6 +10,7 @@ import { errorMessage } from '@/api/client'
 import { deleteObject } from '@/api/objectsApi'
 import { dciChoiceFor } from '@/utils/objectDeletion'
 import { useTheme } from '@/composables/useTheme'
+import { provideObjectIcons } from '@/composables/useObjectIcons'
 import RenameObjectDialog from '@/components/objects/RenameObjectDialog.vue'
 import DecommissionNodeDialog from '@/components/objects/DecommissionNodeDialog.vue'
 import EffectiveRightsDialog from '@/components/objects/EffectiveRightsDialog.vue'
@@ -28,6 +29,8 @@ import { queryClient, resyncAfterReconnect } from '@/queries/config'
 
 useTheme()
 const authStore = useAuthStore()
+// One custom-icon registry for every page and the dialogs here, instead of one per row.
+provideObjectIcons()
 const connectionStore = useConnectionStore()
 const toast = useToast()
 const confirm = useConfirm()
@@ -189,11 +192,17 @@ function extraKeysForClass(objectClass) {
   return []
 }
 
-function deleteConfirmMessage(objects) {
-  if (objects.length > 1) {
-    return `Delete ${objects.length} objects? All their child objects will be deleted as well. This cannot be undone.`
+function deleteConfirmText(objects) {
+  const single = objects.length === 1
+  return {
+    message: single ? 'Delete object' : `Delete ${objects.length} objects?`,
+    subject: single ? objects[0].name : undefined,
+    subjectObject: single ? objects[0] : undefined,
+    details: [
+      single ? 'All child objects will be deleted as well.' : 'All their child objects will be deleted as well.',
+      'This cannot be undone.',
+    ],
   }
-  return `Delete "${objects[0].name}"? All child objects will be deleted as well. This cannot be undone.`
 }
 
 /** The pending template / cluster deletion waiting for its DCI answer. */
@@ -214,7 +223,7 @@ function onObjectDelete({ detail }) {
   confirm.require({
     header: 'Confirm Delete',
     icon: 'pi pi-exclamation-triangle',
-    message: deleteConfirmMessage(objects),
+    ...deleteConfirmText(objects),
     rejectLabel: 'Cancel',
     acceptLabel: 'Delete',
     acceptClass: 'p-button-danger',

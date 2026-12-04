@@ -92,7 +92,7 @@ const pickerVisible = ref(false)
 
 async function onApplySelected(selected) {
   if (!selected?.length) return
-  const { applied, failed } = await applyTemplate(objectId.value, selected)
+  const { applied, failed } = await applyTemplate(props.object, selected)
   if (applied > 0) {
     toast.add({
       severity: 'success',

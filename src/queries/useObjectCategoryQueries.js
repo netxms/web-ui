@@ -7,11 +7,13 @@ export const objectCategoryKeys = {
   list: () => ['objectCategories', 'list'],
 }
 
-export function useObjectCategories() {
+/** @param {{ enabled?: import('vue').MaybeRefOrGetter<boolean> }} [options] */
+export function useObjectCategories(options = {}) {
   return useQuery({
     queryKey: objectCategoryKeys.list(),
     queryFn: () => objectCategoriesApi.getObjectCategories(),
     ...MODERATE_TIER,
+    ...options,
   })
 }
 

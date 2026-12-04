@@ -120,7 +120,7 @@ test.describe('on the fixtures', () => {
     await expect(menuItem(page, 'Take Screenshot')).toHaveAttribute('aria-disabled', 'true')
     await menuItem(page, 'Log Off...').click()
     const dialog = page.getByRole('alertdialog')
-    await expect(dialog).toContainText('Log off svc-backup (session 2)?')
+    await expect(dialog).toContainText('svc-backup (session 2)')
     await dialog.getByRole('button', { name: 'Log Off' }).click()
     await expect(page.getByText('Session logged off')).toBeVisible()
     expect(commands).toEqual(['System.TerminateUserSession 2'])

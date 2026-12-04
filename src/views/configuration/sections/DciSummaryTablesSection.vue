@@ -56,7 +56,9 @@ function menuItems(table) {
 
 function onDelete(table) {
   confirmDelete({
-    message: `Delete summary table "${table.title || table.menuPath}"? This cannot be undone.`,
+    message: 'Delete summary table',
+    subject: table.title || table.menuPath,
+    details: ['This cannot be undone.'],
     run: () => deleteTable(table.id),
     successDetail: `Summary table "${table.title || table.menuPath}" deleted.`,
     failureDetail: 'Failed to delete summary table.',

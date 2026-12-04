@@ -31,6 +31,7 @@ vi.mock('@/utils/iconImageAnalysis', async (importOriginal) => ({
 const { createObjectIconRegistry } = await import('@/composables/useObjectIcons')
 const { useObjectIconStore } = await import('@/stores/objectIconStore')
 const { getImageDataUrl } = await import('@/api/imageLibraryApi')
+const { getObjectCategories } = await import('@/api/objectCategoriesApi')
 
 let pinia
 
@@ -54,9 +55,19 @@ const router = { class: 'Node', category: 1, capabilities: { isRouter: true } }
 describe('object icon registry', () => {
   beforeEach(() => {
     localStorage.clear()
+    localStorage.setItem('sessionGuid', 'session-1')
     vi.clearAllMocks()
     pinia = createPinia()
     setActivePinia(pinia)
+  })
+
+  it('fetches nothing while signed out', async () => {
+    localStorage.removeItem('sessionGuid')
+    const registry = mountRegistry()
+    registry.request(['map-1'])
+    await flushPromises()
+    expect(getObjectCategories).not.toHaveBeenCalled()
+    expect(getImageDataUrl).not.toHaveBeenCalled()
   })
 
   it('stays built-in until the image is fetched and analysed, then draws it', async () => {

@@ -86,7 +86,9 @@ describe('useTreeDrop', () => {
 
     expect(onMove).not.toHaveBeenCalled()
     const [options] = confirmRequire.mock.calls[0]
-    expect(options.message).toBe('Move "iPad" to "Office"?')
+    expect(options.message).toBe('Move object')
+    expect(options.subject).toBe('iPad')
+    expect(options.related).toBe('Office')
     options.accept()
     expect(onMove).toHaveBeenCalledOnce()
   })

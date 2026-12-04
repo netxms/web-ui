@@ -91,7 +91,11 @@ function menuItems(bot) {
 
 async function onDelete(bot) {
   const deleted = await confirmDelete({
-    message: `Delete chat bot "${bot.name}"? Its notification channel is removed as well, and server actions using that channel will stop working.`,
+    message: 'Delete chat bot',
+    subject: bot.name,
+    details: [
+      'Its notification channel is removed as well, and server actions using that channel will stop working.',
+    ],
     run: () => deleteBot(bot.name),
     successDetail: `Chat bot "${bot.name}" deleted.`,
     failureDetail: 'Failed to delete chat bot.',

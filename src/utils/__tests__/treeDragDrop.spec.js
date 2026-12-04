@@ -105,16 +105,22 @@ describe('planTreeDrop', () => {
 })
 
 describe('dropConfirmation', () => {
-  const target = { name: 'Office' }
+  const target = { name: 'Office', class: 'Container' }
 
   it('names one object and counts several', () => {
-    expect(dropConfirmation({ objects: [{ name: 'iPad' }], target, copy: false })).toEqual({
+    const iPad = { name: 'iPad', class: 'MobileDevice' }
+    expect(dropConfirmation({ objects: [iPad], target, copy: false })).toEqual({
       header: 'Confirm Move',
-      message: 'Move "iPad" to "Office"?',
+      message: 'Move object',
+      subject: 'iPad',
+      subjectObject: iPad,
+      relation: 'to',
+      related: 'Office',
+      relatedObject: target,
       acceptLabel: 'Move',
     })
     expect(dropConfirmation({ objects: [{}, {}], target, copy: true }).message).toBe(
-      'Bind 2 objects to "Office"?',
+      'Bind 2 objects',
     )
   })
 })

@@ -162,7 +162,9 @@ function setEnabled(operator, enabled) {
 
 function confirmDelete(operator) {
   confirm.require({
-    message: `Delete AI operator "${operator.name}"? The instance and all its observations will be deleted.`,
+    message: 'Delete AI operator',
+    subject: operator.name,
+    details: ['The instance and all its observations will be deleted.'],
     header: 'Confirm Delete',
     icon: 'pi pi-exclamation-triangle',
     rejectLabel: 'Cancel',
@@ -186,7 +188,12 @@ function confirmDelete(operator) {
 
 function confirmReset(operator) {
   confirm.require({
-    message: `Accumulated state (memento, current focus, watch list, standing instructions, and cycle counter) of "${operator.name}" will be cleared. Standing checks are kept. Are you sure?`,
+    message: 'Reset AI operator',
+    subject: operator.name,
+    details: [
+      'Accumulated state (memento, current focus, watch list, standing instructions, and cycle counter) will be cleared.',
+      'Standing checks are kept.',
+    ],
     header: 'Confirm Reset',
     icon: 'pi pi-exclamation-triangle',
     rejectLabel: 'Cancel',

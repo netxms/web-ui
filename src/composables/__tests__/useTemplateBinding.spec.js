@@ -13,6 +13,7 @@ vi.mock('primevue/useconfirm', () => ({ useConfirm: () => ({ require: confirmReq
 
 const { useTemplateBinding } = await import('@/composables/useTemplateBinding')
 
+const TEMPLATE = { id: 5, name: 'Linux servers', class: 'Template' }
 const TARGETS = [
   { id: 10, name: 'server-01' },
   { id: 11, name: 'server-02' },
@@ -28,7 +29,7 @@ describe('useTemplateBinding', () => {
   it('binds every target to the template', async () => {
     bindAsync.mockResolvedValue({})
     const { applyTemplate } = useTemplateBinding()
-    const result = await applyTemplate(5, TARGETS)
+    const result = await applyTemplate(TEMPLATE, TARGETS)
 
     expect(bindAsync).toHaveBeenCalledTimes(2)
     expect(bindAsync).toHaveBeenCalledWith({ parentId: 5, childId: 10 })
@@ -40,7 +41,7 @@ describe('useTemplateBinding', () => {
     confirmRequire.mockImplementation((opts) => opts.accept())
 
     const { applyTemplate } = useTemplateBinding()
-    const result = await applyTemplate(5, [TARGETS[0]])
+    const result = await applyTemplate(TEMPLATE, [TARGETS[0]])
 
     expect(bindAsync).toHaveBeenNthCalledWith(2, { parentId: 5, childId: 10, force: true })
     expect(result).toEqual({ applied: 1, failed: 0 })
@@ -51,7 +52,7 @@ describe('useTemplateBinding', () => {
     confirmRequire.mockImplementation((opts) => opts.reject())
 
     const { applyTemplate } = useTemplateBinding()
-    const result = await applyTemplate(5, [TARGETS[0]])
+    const result = await applyTemplate(TEMPLATE, [TARGETS[0]])
 
     expect(bindAsync).toHaveBeenCalledTimes(1)
     expect(result).toEqual({ applied: 0, failed: 0 })
@@ -63,7 +64,7 @@ describe('useTemplateBinding', () => {
     confirmRequire.mockImplementation((opts) => opts.onHide())
 
     const { applyTemplate } = useTemplateBinding()
-    const result = await applyTemplate(5, TARGETS)
+    const result = await applyTemplate(TEMPLATE, TARGETS)
 
     expect(bindAsync).toHaveBeenCalledTimes(2)
     expect(result).toEqual({ applied: 1, failed: 0 })
@@ -72,7 +73,7 @@ describe('useTemplateBinding', () => {
   it('counts a failing target instead of aborting the rest', async () => {
     bindAsync.mockRejectedValueOnce({ status: 500 }).mockResolvedValue({})
     const { applyTemplate } = useTemplateBinding()
-    const result = await applyTemplate(5, TARGETS)
+    const result = await applyTemplate(TEMPLATE, TARGETS)
 
     expect(bindAsync).toHaveBeenCalledTimes(2)
     expect(result).toEqual({ applied: 1, failed: 1 })

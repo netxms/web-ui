@@ -285,7 +285,11 @@ async function onFileChosen(event) {
   }
   confirm.require({
     header: 'Import CSV',
-    message: `Replace the ${plural(entries.value.length)} in this table with the ${plural(withIds.length)} from "${file.name}", or add them after the existing ones?`,
+    message: `Import ${plural(withIds.length)} from`,
+    subject: file.name,
+    details: [
+      `Replace the ${plural(entries.value.length)} in this table with them, or append them after the existing ones.`,
+    ],
     icon: 'pi pi-file-import',
     acceptLabel: 'Replace',
     rejectLabel: 'Append',

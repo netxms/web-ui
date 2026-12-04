@@ -14,14 +14,9 @@ import { useObjectStatusSync } from '@/composables/useObjectStatusSync'
 import { useRegionFocus } from '@/composables/useRegionFocus'
 import { useFilterShortcut } from '@/composables/useFilterShortcut'
 import { useModuleRuntime } from '@/modules'
-import { provideObjectIcons } from '@/composables/useObjectIcons'
 
 useAlarmFeed()
 useObjectStatusSync()
-
-// One shared custom-icon registry for the signed-in session instead of one per row.
-provideObjectIcons()
-
 useModuleRuntime()
 
 // F6 pane cycling between the layout's landmark regions. `activeRegion` is the pane F6 last

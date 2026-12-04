@@ -111,7 +111,9 @@ function confirmDelete(image) {
   if (image.protected) return
   confirm.require({
     header: 'Delete Image',
-    message: `Delete "${image.name}"? This cannot be undone.`,
+    message: 'Delete image',
+    subject: image.name,
+    details: ['This cannot be undone.'],
     icon: 'pi pi-exclamation-triangle',
     rejectLabel: 'Cancel',
     acceptLabel: 'Delete',

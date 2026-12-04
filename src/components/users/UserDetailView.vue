@@ -365,7 +365,9 @@ function revokeSelectedToken() {
   if (!selectedToken.value) return
   const token = selectedToken.value
   confirm.require({
-    message: `Revoke token "${token.description || token.id}"? This cannot be undone.`,
+    message: 'Revoke token',
+    subject: token.description || token.id,
+    details: ['This cannot be undone.'],
     header: 'Confirm Revoke',
     icon: 'pi pi-exclamation-triangle',
     rejectLabel: 'Cancel',

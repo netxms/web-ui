@@ -10,11 +10,17 @@ export function useTemplateBinding() {
   const { mutateAsync: bindAsync } = useBindObjectChild()
   const { mutateAsync: unbindAsync } = useUnbindObjectChild()
 
-  function confirmReplaceConflict(target) {
+  function confirmReplaceConflict(template, target) {
     return new Promise((resolve) => {
       confirm.require({
         header: 'Template Exclusion Conflict',
-        message: `A template from the same exclusion group is already applied to "${target.name}". Replace it?`,
+        message: 'Apply template',
+        subject: template.name,
+        subjectObject: template,
+        relation: 'to',
+        related: target.name,
+        relatedObject: target,
+        details: ['It replaces the template from the same exclusion group already applied there.'],
         icon: 'pi pi-exclamation-triangle',
         acceptLabel: 'Replace',
         rejectLabel: 'Skip',
@@ -27,11 +33,12 @@ export function useTemplateBinding() {
   }
 
   /**
-   * @param {number} templateId
+   * @param {object} template - the template object; `name` is shown in the conflict prompt
    * @param {Array<object>} targets - full objects; `name` is shown in the conflict prompt
    * @returns {Promise<{ applied: number, failed: number }>} a declined conflict counts as neither
    */
-  async function applyTemplate(templateId, targets) {
+  async function applyTemplate(template, targets) {
+    const templateId = template.id
     let applied = 0
     let failed = 0
     for (const target of targets) {
@@ -43,7 +50,7 @@ export function useTemplateBinding() {
           failed++
           continue
         }
-        if (!(await confirmReplaceConflict(target))) continue
+        if (!(await confirmReplaceConflict(template, target))) continue
         try {
           await bindAsync({ parentId: templateId, childId: target.id, force: true })
           applied++

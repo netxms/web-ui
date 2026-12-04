@@ -86,7 +86,9 @@ function menuItems(action) {
 
 function onDelete(action) {
   confirmDelete({
-    message: `Delete action "${action.name}"? This cannot be undone.`,
+    message: 'Delete action',
+    subject: action.name,
+    details: ['This cannot be undone.'],
     run: () => deleteAction(action.id),
     successDetail: `Action "${action.name}" deleted.`,
     failureDetail: 'Failed to delete action.',

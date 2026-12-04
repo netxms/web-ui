@@ -255,9 +255,13 @@ function markAsRead(list) {
 }
 
 function confirmDelete(list) {
-  const what = list.length === 1 ? `"${list[0].title}"` : `${list.length} messages`
+  const single = list.length === 1
   confirm.require({
-    message: `Delete ${what} for everyone who received it? This cannot be undone.`,
+    message: single
+      ? 'Delete message for everyone who received it'
+      : `Delete ${list.length} messages for everyone who received them?`,
+    subject: single ? list[0].title : undefined,
+    details: ['This cannot be undone.'],
     header: 'Confirm Delete',
     icon: 'pi pi-exclamation-triangle',
     rejectLabel: 'Cancel',

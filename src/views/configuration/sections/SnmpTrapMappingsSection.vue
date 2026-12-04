@@ -81,14 +81,12 @@ watch(filteredMappings, (visibleMappings) => {
 
 const { mutateAsync: deleteMapping } = useDeleteSnmpTrapMapping()
 
-const mappingLabel = (m) => (m.description ? `"${m.description}"` : m.oid)
 
 function confirmDelete(targets) {
   confirm.require({
-    message:
-      targets.length === 1
-        ? `Delete SNMP trap ${mappingLabel(targets[0])}? This cannot be undone.`
-        : `Delete ${targets.length} SNMP traps? This cannot be undone.`,
+    message: targets.length === 1 ? 'Delete SNMP trap' : `Delete ${targets.length} SNMP traps?`,
+    subject: targets.length === 1 ? targets[0].description || targets[0].oid : undefined,
+    details: ['This cannot be undone.'],
     header: 'Confirm Delete',
     icon: 'pi pi-exclamation-triangle',
     rejectLabel: 'Cancel',

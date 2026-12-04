@@ -226,13 +226,12 @@ function onDialogReset(name) {
 }
 
 function confirmReset(targets) {
-  const message =
-    targets.length === 1
-      ? `Reset "${targets[0].name}" to its default value?`
-      : `Reset ${targets.length} variables to their default values?`
-
+  const single = targets.length === 1
   confirm.require({
-    message,
+    message: single
+      ? 'Reset variable to its default value'
+      : `Reset ${targets.length} variables to their default values?`,
+    subject: single ? targets[0].name : undefined,
     header: 'Reset to Default',
     icon: 'pi pi-undo',
     rejectLabel: 'Cancel',
@@ -257,13 +256,13 @@ function confirmReset(targets) {
 }
 
 function confirmDelete(targets) {
-  const message =
-    targets.length === 1
-      ? `Delete configuration variable "${targets[0].name}"? This cannot be undone.`
-      : `Delete ${targets.length} configuration variables? This cannot be undone.`
-
+  const single = targets.length === 1
   confirm.require({
-    message,
+    message: single
+      ? 'Delete configuration variable'
+      : `Delete ${targets.length} configuration variables?`,
+    subject: single ? targets[0].name : undefined,
+    details: ['This cannot be undone.'],
     header: 'Confirm Delete',
     icon: 'pi pi-exclamation-triangle',
     rejectLabel: 'Cancel',

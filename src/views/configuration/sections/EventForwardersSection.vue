@@ -99,7 +99,8 @@ function menuItems(forwarder) {
 
 async function onDelete(forwarder) {
   const deleted = await confirmDelete({
-    message: `Delete event forwarder "${forwarder.name}"?`,
+    message: 'Delete event forwarder',
+    subject: forwarder.name,
     run: () => deleteForwarder(forwarder.name),
     successDetail: `Event forwarder "${forwarder.name}" deleted.`,
     failureDetail: 'Failed to delete event forwarder.',

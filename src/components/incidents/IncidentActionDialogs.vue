@@ -59,8 +59,9 @@ function reopen(incident) {
 function resolve(incident) {
   confirm.require({
     header: 'Resolve Incident',
-    message:
-      'Are you sure you want to resolve this incident? All linked alarms will also be resolved.',
+    message: 'Resolve incident',
+    subject: incident.title,
+    details: ['All linked alarms will also be resolved.'],
     icon: 'pi pi-exclamation-triangle',
     acceptLabel: 'Resolve',
     rejectLabel: 'Cancel',
@@ -74,7 +75,9 @@ function resolve(incident) {
 function close(incident) {
   confirm.require({
     header: 'Close Incident',
-    message: 'Are you sure you want to close this incident? All linked alarms will be terminated.',
+    message: 'Close incident',
+    subject: incident.title,
+    details: ['All linked alarms will be terminated.'],
     icon: 'pi pi-exclamation-triangle',
     acceptClass: 'p-button-danger',
     acceptLabel: 'Close',

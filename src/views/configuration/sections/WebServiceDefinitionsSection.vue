@@ -139,7 +139,9 @@ function duplicateDefinition(def) {
 function confirmDelete(def) {
   confirm.require({
     header: 'Delete Web Service Definition',
-    message: `Delete "${def.name}"? This cannot be undone.`,
+    message: 'Delete web service definition',
+    subject: def.name,
+    details: ['This cannot be undone.'],
     icon: 'pi pi-exclamation-triangle',
     rejectLabel: 'Cancel',
     acceptLabel: 'Delete',

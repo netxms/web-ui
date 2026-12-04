@@ -177,7 +177,8 @@ export function useAlarmActions({ onSucceeded } = {}) {
     if (action === 'terminate' && targets.length > 1) {
       confirm.require({
         header: 'Confirm Terminate',
-        message: `Terminate ${targets.length} alarms? This cannot be undone.`,
+        message: `Terminate ${targets.length} alarms?`,
+        details: ['This cannot be undone.'],
         icon: 'pi pi-exclamation-triangle',
         acceptLabel: 'Terminate',
         rejectLabel: 'Cancel',

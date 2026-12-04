@@ -187,7 +187,9 @@ function emitCoordsUpdate() {
 
 function confirmDelete() {
   confirm.require({
-    message: `Delete "${props.area?.name}"? This cannot be undone.`,
+    message: 'Delete area',
+    subject: props.area?.name,
+    details: ['This cannot be undone.'],
     header: 'Delete Area',
     icon: 'pi pi-exclamation-triangle',
     rejectProps: { label: 'Cancel', severity: 'secondary', text: true },
@@ -215,7 +217,9 @@ function confirmDelete() {
 
 function confirmForceDelete() {
   confirm.require({
-    message: `"${props.area?.name}" is in use by one or more objects. Force delete anyway?`,
+    message: 'Force delete area',
+    subject: props.area?.name,
+    details: ['It is in use by one or more objects.'],
     header: 'Area In Use',
     icon: 'pi pi-exclamation-triangle',
     rejectLabel: 'Cancel',

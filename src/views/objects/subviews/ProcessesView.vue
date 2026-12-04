@@ -100,10 +100,11 @@ function terminate(targets) {
     failure: 'Cannot terminate process',
     confirm: {
       header: 'Terminate Process',
-      message:
+      message: targets.length === 1 ? 'Terminate process' : `Terminate ${targets.length} selected processes?`,
+      subject:
         targets.length === 1
-          ? `Terminate process ${targets[0].name ?? ''} (PID ${targets[0].pid})?`
-          : `Terminate ${targets.length} selected processes?`,
+          ? `${targets[0].name ?? 'Process'} (PID ${targets[0].pid})`
+          : undefined,
       acceptProps: { label: 'Terminate', severity: 'danger' },
     },
   })

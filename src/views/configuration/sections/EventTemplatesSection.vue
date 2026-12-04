@@ -100,7 +100,9 @@ function menuItems(template) {
 
 function onDelete(template) {
   confirmDelete({
-    message: `Delete event template "${template.name}"? This cannot be undone.`,
+    message: 'Delete event template',
+    subject: template.name,
+    details: ['This cannot be undone.'],
     run: () => deleteTemplate(template.code),
     successDetail: `Event template "${template.name}" deleted.`,
     failureDetail: 'Failed to delete event template.',

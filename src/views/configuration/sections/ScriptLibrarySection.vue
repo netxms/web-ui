@@ -82,7 +82,9 @@ const { mutate: deleteScript } = useDeleteScript()
 function confirmDelete(script) {
   confirm.require({
     header: 'Delete Script',
-    message: `Delete "${script.name}"? This cannot be undone.`,
+    message: 'Delete script',
+    subject: script.name,
+    details: ['This cannot be undone.'],
     icon: 'pi pi-exclamation-triangle',
     rejectLabel: 'Cancel',
     acceptLabel: 'Delete',

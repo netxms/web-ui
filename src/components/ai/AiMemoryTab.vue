@@ -142,7 +142,9 @@ function toggleLocked(entry) {
 
 function confirmDelete(entry) {
   confirm.require({
-    message: `Delete memory entry "${entry.title}"? This cannot be undone.`,
+    message: 'Delete memory entry',
+    subject: entry.title,
+    details: ['This cannot be undone.'],
     header: 'Confirm Delete',
     icon: 'pi pi-exclamation-triangle',
     rejectLabel: 'Cancel',

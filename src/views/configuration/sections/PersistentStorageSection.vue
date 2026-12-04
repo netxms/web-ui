@@ -111,16 +111,14 @@ function confirmDelete(targets) {
   if (deletable.length === 0) return
   const skipped = targets.length - deletable.length
 
-  let message =
-    deletable.length === 1
-      ? `Delete entry "${deletable[0].key}"? This cannot be undone.`
-      : `Delete ${plural(deletable.length)}? This cannot be undone.`
-  if (skipped > 0) {
-    message += ` ${plural(skipped)} with a read-only key will be left in place.`
-  }
+  const single = deletable.length === 1
+  const details = ['This cannot be undone.']
+  if (skipped > 0) details.push(`${plural(skipped)} with a read-only key will be left in place.`)
 
   confirm.require({
-    message,
+    message: single ? 'Delete entry' : `Delete ${plural(deletable.length)}?`,
+    subject: single ? deletable[0].key : undefined,
+    details,
     header: 'Confirm Delete',
     icon: 'pi pi-exclamation-triangle',
     rejectLabel: 'Cancel',

@@ -189,10 +189,14 @@ function requestPaste(text) {
   }
   confirm.require({
     header: 'Paste into the terminal?',
-    message:
+    message: lines > 1 ? `Paste ${lines} lines into` : 'Paste into',
+    subject: session.objectName,
+    subjectObject: props.object,
+    details: [
       lines > 1
-        ? `This pastes ${lines} lines into ${session.objectName}, and each one runs as it arrives.`
-        : `This text ends with a line break, so it runs on ${session.objectName} as soon as it is pasted.`,
+        ? 'Each line runs as it arrives.'
+        : 'The text ends with a line break, so it runs as soon as it is pasted.',
+    ],
     icon: 'pi pi-exclamation-triangle',
     acceptLabel: 'Paste',
     rejectLabel: 'Cancel',

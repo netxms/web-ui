@@ -67,7 +67,9 @@ const { mutate: disableTool } = useDisableObjectTool()
 
 async function onDelete(tool) {
   const deleted = await confirmDelete({
-    message: `Delete tool "${tool.name}"? This cannot be undone.`,
+    message: 'Delete tool',
+    subject: tool.name,
+    details: ['This cannot be undone.'],
     run: () => deleteTool(tool.id),
     successDetail: `Tool "${tool.name}" deleted.`,
     failureDetail: 'Failed to delete tool.',

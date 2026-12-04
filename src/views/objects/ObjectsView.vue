@@ -175,7 +175,7 @@ async function onTemplateSelected(template) {
   const targets = templateActionTargets.value
   if (!template || !targets.length) return
 
-  const { applied, failed } = await applyTemplate(template.id, targets)
+  const { applied, failed } = await applyTemplate(template, targets)
   if (applied > 0) {
     toast.add({
       severity: 'success',

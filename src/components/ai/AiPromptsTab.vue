@@ -103,7 +103,9 @@ function confirmSavePrompt() {
 
 function confirmDeletePrompt(prompt) {
   confirm.require({
-    message: `Delete saved prompt "${prompt.name}"? This cannot be undone.`,
+    message: 'Delete saved prompt',
+    subject: prompt.name,
+    details: ['This cannot be undone.'],
     header: 'Confirm Delete',
     icon: 'pi pi-exclamation-triangle',
     rejectLabel: 'Cancel',

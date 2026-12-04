@@ -53,9 +53,9 @@ test.describe('on the fixtures', () => {
     await ssd.click({ button: 'right' })
     await menuItem(page, 'Unlink from asset').click()
     const confirm = page.getByRole('alertdialog')
-    await expect(confirm).toContainText(
-      `Unlink asset "spare-ssd-01" from component ${SSD_SERIAL} of "web-01`,
-    )
+    await expect(confirm).toContainText('spare-ssd-01')
+    await expect(confirm).toContainText(`from component ${SSD_SERIAL} of`)
+    await expect(confirm).toContainText('web-01')
     await confirm.getByRole('button', { name: 'Unlink' }).click()
 
     await expect(ssd.getByRole('link', { name: 'spare-ssd-01' })).toHaveCount(0)
@@ -119,7 +119,8 @@ test.describe('on the fixtures', () => {
     await menuItem(page, 'Organize').hover()
     await menuItem(page, 'Unlink from object').click()
     const confirm = page.getByRole('alertdialog')
-    await expect(confirm).toContainText('Unlink asset "spare-ssd-01" from "Rack-DC-A-01"?')
+    await expect(confirm).toContainText('spare-ssd-01')
+    await expect(confirm).toContainText('Rack-DC-A-01')
     await confirm.getByRole('button', { name: 'Unlink' }).click()
 
     await expect(page.getByText('Linked to Rack-DC-A-01')).toHaveCount(0)
@@ -158,7 +159,8 @@ test.describe('on a server', () => {
     await menuItem(page, 'Organize').hover()
     await menuItem(page, 'Unlink from asset').click()
     const confirm = page.getByRole('alertdialog')
-    await expect(confirm).toContainText(`Unlink asset "${asset.name}" from "${rack.name}"?`)
+    await expect(confirm).toContainText(asset.name)
+    await expect(confirm).toContainText(rack.name)
     await confirm.getByRole('button', { name: 'Unlink' }).click()
 
     await expect(page.getByText('Asset unlinked')).toBeVisible()

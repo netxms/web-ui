@@ -4,6 +4,7 @@ import { useObjectCategories } from '@/queries/useObjectCategoryQueries'
 import { imageLibraryKeys } from '@/queries/useImageLibraryQueries'
 import { STATIC_TIER } from '@/queries/config'
 import { getImageBlobInfo, getImageDataUrl } from '@/api/imageLibraryApi'
+import { useAuthStore } from '@/stores/authStore'
 import { useObjectIconStore } from '@/stores/objectIconStore'
 import {
   ICON_SURFACE,
@@ -18,18 +19,30 @@ import { analyzeIconImage } from '@/utils/iconImageAnalysis'
 export const OBJECT_ICON_REGISTRY_KEY = Symbol('objectIcons')
 
 /**
- * One instance per signed-in session (provided by `DefaultLayout`), so a large tree shares one
- * query per image instead of an observer per row. Category icons load up front, as in the
- * legacy client; map images only when a view asks for them (`want`).
+ * One instance for the app (provided by `App.vue`, so its confirmation dialog draws custom icons
+ * too), so a large tree shares one query per image instead of an observer per row. It fetches
+ * nothing while signed out. Category icons load up front, as in the legacy client; map images
+ * only when a view asks for them (`want`).
  */
 export function createObjectIconRegistry() {
   const store = useObjectIconStore()
-  const { data: categories } = useObjectCategories()
+  const authStore = useAuthStore()
+  const signedIn = computed(() => authStore.isAuthenticated)
+  const { data: categories } = useObjectCategories({ enabled: signedIn })
 
   const categoriesById = computed(() => indexCategories(categories.value, store.preview))
 
-  /** Guids some view asked for. Only grows: bytes are cached per guid in the API layer anyway. */
+  /**
+   * Guids some view asked for. Grows within a session (bytes are cached per guid in the API layer
+   * anyway); the registry outlives a sign-out, so the next account starts empty.
+   */
   const requested = shallowRef(new Set())
+  watch(
+    () => authStore.sessionGuid,
+    () => {
+      requested.value = new Set()
+    },
+  )
 
   function request(guids) {
     const missing = (guids ?? []).map(validGuid).filter((g) => g && !requested.value.has(g))
@@ -37,6 +50,7 @@ export function createObjectIconRegistry() {
   }
 
   const loadGuids = computed(() => {
+    if (!signedIn.value) return []
     const guids = new Set(requested.value)
     for (const category of categoriesById.value.values()) {
       const icon = validGuid(category.iconImageId)
@@ -205,7 +219,7 @@ export function providePreviewObjectIcons(base, override, extraGuids = () => [])
 }
 
 /**
- * Null outside the signed-in layout (tests, the login page).
+ * Null in component specs that mount no registry.
  *
  * @returns {ReturnType<typeof createObjectIconRegistry>|null}
  */

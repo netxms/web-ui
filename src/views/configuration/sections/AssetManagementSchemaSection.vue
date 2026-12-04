@@ -80,7 +80,12 @@ function menuItems(attribute) {
 function onDelete(attribute) {
   const displayName = attribute.displayName || attribute.name
   confirmDelete({
-    message: `Delete attribute "${displayName}"? All stored values for this attribute on existing assets will also be removed. This cannot be undone.`,
+    message: 'Delete attribute',
+    subject: displayName,
+    details: [
+      'All stored values for this attribute on existing assets will also be removed.',
+      'This cannot be undone.',
+    ],
     run: () => deleteAttribute(attribute.name),
     successDetail: `Attribute "${displayName}" deleted.`,
     failureDetail: 'Failed to delete attribute.',

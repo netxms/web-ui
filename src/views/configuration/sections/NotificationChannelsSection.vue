@@ -144,7 +144,9 @@ function onDialogSave(payload) {
 function confirmDelete(channel) {
   if (channel.providedByChatBot) return
   confirm.require({
-    message: `Delete channel "${channel.name}"? This cannot be undone.`,
+    message: 'Delete channel',
+    subject: channel.name,
+    details: ['This cannot be undone.'],
     header: 'Confirm Delete',
     icon: 'pi pi-exclamation-triangle',
     rejectLabel: 'Cancel',

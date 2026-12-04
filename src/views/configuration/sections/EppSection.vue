@@ -753,9 +753,10 @@ function deleteSelected() {
   if (!selectedRuleIds.value.size) return
   const selected = selectedRulesArray.value
   const count = selected.length
-  const label = count === 1 ? `"${selected[0].comments || 'unnamed rule'}"` : `${count} rules`
   confirm.require({
-    message: `Delete ${label}? This cannot be undone.`,
+    message: count === 1 ? 'Delete rule' : `Delete ${count} rules?`,
+    subject: count === 1 ? selected[0].comments || 'Unnamed rule' : undefined,
+    details: ['This cannot be undone.'],
     header: 'Confirm Delete',
     icon: 'pi pi-exclamation-triangle',
     rejectLabel: 'Cancel',

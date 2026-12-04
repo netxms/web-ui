@@ -81,7 +81,9 @@ function onDialogSave(payload) {
 
 function confirmDelete(category) {
   confirm.require({
-    message: `Delete category "${category.name}"? This cannot be undone.`,
+    message: 'Delete category',
+    subject: category.name,
+    details: ['This cannot be undone.'],
     header: 'Confirm Delete',
     icon: 'pi pi-exclamation-triangle',
     rejectLabel: 'Cancel',

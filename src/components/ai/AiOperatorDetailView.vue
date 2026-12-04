@@ -167,8 +167,13 @@ function discard() {
 
 function confirmReset() {
   confirm.require({
-    message:
-      'Accumulated state (memento, current focus, watch list, standing instructions, and cycle counter) will be cleared. Standing checks are kept. The next execution starts from a clean slate. Are you sure?',
+    message: 'Reset AI operator',
+    subject: props.operator?.name,
+    details: [
+      'Accumulated state (memento, current focus, watch list, standing instructions, and cycle counter) will be cleared.',
+      'Standing checks are kept.',
+      'The next execution starts from a clean slate.',
+    ],
     header: 'Confirm Reset',
     icon: 'pi pi-exclamation-triangle',
     rejectLabel: 'Cancel',

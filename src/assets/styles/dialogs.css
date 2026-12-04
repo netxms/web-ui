@@ -17,9 +17,9 @@
   max-width: calc(100vw - 2rem);
 }
 
-/* A confirmation sizes to its message, so a long one would stretch across the screen. */
+/* PrimeVue sizes a confirmation to its message; a fixed width keeps them alike. */
 .p-dialog.p-confirmdialog {
-  max-width: min(32rem, calc(100vw - 2rem));
+  width: min(30rem, calc(100vw - 2rem));
 }
 
 .p-dialog .p-dialog-title {

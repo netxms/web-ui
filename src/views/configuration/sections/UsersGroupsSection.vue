@@ -303,7 +303,9 @@ function openChangePassword(user) {
 
 function confirmDeleteUser(user) {
   confirm.require({
-    message: `Delete user "${user.name}"? This cannot be undone.`,
+    message: 'Delete user',
+    subject: user.name,
+    details: ['This cannot be undone.'],
     header: 'Confirm Delete',
     icon: 'pi pi-exclamation-triangle',
     rejectLabel: 'Cancel',
@@ -317,7 +319,9 @@ function confirmDeleteUser(user) {
 
 function confirmDeleteGroup(group) {
   confirm.require({
-    message: `Delete group "${group.name}"? This cannot be undone.`,
+    message: 'Delete group',
+    subject: group.name,
+    details: ['This cannot be undone.'],
     header: 'Confirm Delete',
     icon: 'pi pi-exclamation-triangle',
     rejectLabel: 'Cancel',

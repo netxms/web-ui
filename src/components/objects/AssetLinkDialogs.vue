@@ -112,7 +112,13 @@ async function onPicked(picked) {
     if (notes.length) {
       const proceed = await confirmAsync({
         header: 'Replace Asset Link',
-        message: notes.join(' '),
+        message: 'Link asset',
+        subject: asset.name,
+        subjectObject: asset,
+        relation: componentSerial ? `to component ${componentSerial} of` : 'to',
+        related: target.name,
+        relatedObject: target,
+        details: notes,
         acceptProps: { label: 'Link' },
       })
       if (!proceed) return
@@ -145,12 +151,14 @@ async function onUnlinkFromAsset(event) {
       })
       return
     }
-    const where = component
-      ? `component ${component.serial} of "${object.name}"`
-      : `"${object.name}"`
     const proceed = await confirmAsync({
       header: 'Unlink Asset',
-      message: `Unlink asset "${asset.name}" from ${where}?`,
+      message: 'Unlink asset',
+      subject: asset.name,
+      subjectObject: asset,
+      relation: component ? `from component ${component.serial} of` : 'from',
+      related: object.name,
+      relatedObject: object,
       acceptProps: { label: 'Unlink', severity: 'danger' },
     })
     if (!proceed) return
@@ -182,18 +190,20 @@ async function onUnlinkAssets(event) {
       })
       return
     }
-    let message = `Unlink ${linked.length} assets from the objects they are linked to?`
+    let text = { message: `Unlink ${linked.length} assets from the objects they are linked to?` }
     if (linked.length === 1) {
       const [asset] = linked
-      const name = await fetchName(asset.linkedObjectId)
-      const where = asset.componentSerial
-        ? `component ${asset.componentSerial} of "${name}"`
-        : `"${name}"`
-      message = `Unlink asset "${asset.name}" from ${where}?`
+      text = {
+        message: 'Unlink asset',
+        subject: asset.name,
+        subjectObject: asset,
+        relation: asset.componentSerial ? `from component ${asset.componentSerial} of` : 'from',
+        related: await fetchName(asset.linkedObjectId),
+      }
     }
     const proceed = await confirmAsync({
       header: 'Unlink Asset',
-      message,
+      ...text,
       acceptProps: { label: 'Unlink', severity: 'danger' },
     })
     if (!proceed) return

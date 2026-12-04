@@ -54,8 +54,16 @@ export function planTreeDrop({ rows, target, targetPath, copy, canBind, parentOf
  * @returns {{header: string, message: string, acceptLabel: string}}
  */
 export function dropConfirmation({ objects, target, copy }) {
-  const what = objects.length === 1 ? `"${objects[0].name}"` : `${objects.length} objects`
-  return copy
-    ? { header: 'Confirm Bind', message: `Bind ${what} to "${target.name}"?`, acceptLabel: 'Bind' }
-    : { header: 'Confirm Move', message: `Move ${what} to "${target.name}"?`, acceptLabel: 'Move' }
+  const verb = copy ? 'Bind' : 'Move'
+  const single = objects.length === 1
+  return {
+    header: `Confirm ${verb}`,
+    message: single ? `${verb} object` : `${verb} ${objects.length} objects`,
+    subject: single ? objects[0].name : undefined,
+    subjectObject: single ? objects[0] : undefined,
+    relation: 'to',
+    related: target.name,
+    relatedObject: target,
+    acceptLabel: verb,
+  }
 }

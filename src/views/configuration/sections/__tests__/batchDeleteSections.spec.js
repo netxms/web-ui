@@ -88,7 +88,7 @@ const SECTIONS = [
       { id: 3, name: 'Gamma', description: '', flags: 0 },
     ],
     selectedText: '2 tables selected',
-    batchMessage: 'Delete 2 mapping tables? This cannot be undone.',
+    batchMessage: 'Delete 2 mapping tables?',
     failureFor: ['Failed to delete "Alpha".', 'Failed to delete "Beta".'],
   },
   {
@@ -100,7 +100,7 @@ const SECTIONS = [
       { id: 3, oid: '1.3.6.1.4.1.3', eventCode: 502, description: 'Fan' },
     ],
     selectedText: '2 mappings selected',
-    batchMessage: 'Delete 2 SNMP traps? This cannot be undone.',
+    batchMessage: 'Delete 2 SNMP traps?',
     failureFor: ['Failed to delete mapping 1.', 'Failed to delete mapping 2.'],
   },
 ]

@@ -128,7 +128,9 @@ test('set to Confirm in the sidebar settings, a drop asks first', async ({ page 
   await row(page, `${ALPHA}-${TABLET}`).dragTo(row(page, String(OFFICE)))
 
   const dialog = page.getByRole('alertdialog')
-  await expect(dialog).toContainText(`Move "${TABLET_NAME}" to "Office"?`)
+  await expect(dialog).toContainText('Move object')
+  await expect(dialog).toContainText(TABLET_NAME)
+  await expect(dialog).toContainText('Office')
   expect(calls).toEqual([])
   await dialog.getByRole('button', { name: 'Move', exact: true }).click()
 

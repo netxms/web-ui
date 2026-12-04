@@ -70,10 +70,9 @@ const { mutateAsync: deleteTable } = useDeleteMappingTable()
 
 function confirmDelete(targets) {
   confirm.require({
-    message:
-      targets.length === 1
-        ? `Delete mapping table "${targets[0].name}"? This cannot be undone.`
-        : `Delete ${targets.length} mapping tables? This cannot be undone.`,
+    message: targets.length === 1 ? 'Delete mapping table' : `Delete ${targets.length} mapping tables?`,
+    subject: targets.length === 1 ? targets[0].name : undefined,
+    details: ['This cannot be undone.'],
     header: 'Confirm Delete',
     icon: 'pi pi-exclamation-triangle',
     rejectLabel: 'Cancel',

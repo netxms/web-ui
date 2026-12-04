@@ -73,7 +73,9 @@ function onDialogSave(payload) {
 
 function confirmDelete(key) {
   confirm.require({
-    message: `Delete SSH key "${key.name}"? This cannot be undone.`,
+    message: 'Delete SSH key',
+    subject: key.name,
+    details: ['This cannot be undone.'],
     header: 'Confirm Delete',
     icon: 'pi pi-exclamation-triangle',
     rejectLabel: 'Cancel',
@@ -113,7 +115,9 @@ function confirmForceDelete(key, errorData) {
   const nodeCount = errorData?.nodesInUse?.length ?? 0
   const nodeText = nodeCount === 1 ? '1 node' : `${nodeCount} nodes`
   confirm.require({
-    message: `Key "${key.name}" is in use by ${nodeText}. Force delete anyway?`,
+    message: 'Force delete SSH key',
+    subject: key.name,
+    details: [`It is in use by ${nodeText}.`],
     header: 'Key In Use',
     icon: 'pi pi-exclamation-triangle',
     rejectLabel: 'Cancel',

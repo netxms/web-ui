@@ -101,7 +101,9 @@ function confirmDelete(category) {
     if (iconStore.preview?.categoryId === category.id) iconStore.stopPreview()
   }
   confirm.require({
-    message: `Delete category "${category.name}"? This cannot be undone.`,
+    message: 'Delete category',
+    subject: category.name,
+    details: ['This cannot be undone.'],
     header: 'Confirm Delete',
     icon: 'pi pi-exclamation-triangle',
     rejectLabel: 'Cancel',
@@ -123,7 +125,9 @@ function confirmDelete(category) {
           onError: (err) => {
             if (err.status === 409) {
               confirm.require({
-                message: `"${category.name}" is assigned to one or more objects. Force deleting will reset those objects to no category. Proceed?`,
+                message: 'Force delete category',
+                subject: category.name,
+                details: ['It is assigned to one or more objects, which are reset to no category.'],
                 header: 'Category In Use',
                 icon: 'pi pi-exclamation-triangle',
                 rejectLabel: 'Cancel',
