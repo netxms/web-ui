@@ -21,7 +21,7 @@ window.matchMedia =
 const SERVICE = {
   id: 896,
   class: 'BusinessService',
-  flags: 0,
+  polling: { flags: { disableStatusPoll: false, disableConfigurationPoll: false } },
   autoBindFilters: [
     { autoBind: false, autoUnbind: false, source: 'return $object.name;' },
     { autoBind: true, autoUnbind: false, source: 'return $dci.name;' },
@@ -64,22 +64,36 @@ describe('business service auto-bind pages', () => {
     expect(draft.autoBindFilters[0].autoUnbind).toBe(false)
   })
 
-  it('keeps the status threshold disabled under construction', () => {
+  it('keeps the status threshold disabled under construction for an older server', () => {
     const { wrapper } = mountSection(ObjectAutoBindSection, SERVICE, 'object-auto-bind')
 
     expect(wrapper.text()).toContain('Under construction')
     expect(wrapper.find('.p-select').classes()).toContain('p-disabled')
   })
+
+  it('edits the status threshold while auto-bind is on, as legacy', async () => {
+    const service = { ...SERVICE, objectStatusThreshold: 0, dciStatusThreshold: 3 }
+    const { wrapper, draft } = mountSection(DciAutoBindSection, service, 'dci-auto-bind')
+
+    expect(wrapper.text()).not.toContain('Under construction')
+    const select = wrapper.findComponent({ name: 'Select' })
+    expect(select.props('disabled')).toBe(false)
+    select.vm.$emit('update:modelValue', 4)
+    expect(draft.dciStatusThreshold).toBe(4)
+
+    const object = mountSection(ObjectAutoBindSection, service, 'object-auto-bind')
+    expect(object.wrapper.findComponent({ name: 'Select' }).props('disabled')).toBe(true)
+  })
 })
 
 describe('business service Polling page', () => {
   it.each([
-    [1, [true, false]],
-    [2, [false, true]],
-  ])('shows the poll-disable flags %i read-only', (flags, expected) => {
+    ['status', { disableStatusPoll: true, disableConfigurationPoll: false }, [true, false]],
+    ['configuration', { disableStatusPoll: false, disableConfigurationPoll: true }, [false, true]],
+  ])('shows the %s poll switch read-only', (_name, flags, expected) => {
     const { wrapper } = mountSection(
       BusinessServicePollingSection,
-      { ...SERVICE, flags },
+      { ...SERVICE, polling: { flags } },
       'business-service-polling',
     )
 
@@ -88,13 +102,25 @@ describe('business service Polling page', () => {
     expect(inputs.every((input) => input.element.disabled)).toBe(true)
     expect(wrapper.text()).toContain('Under construction')
   })
+
+  it('edits the poll switches on a server that takes them', async () => {
+    const service = { ...SERVICE, objectStatusThreshold: 0, dciStatusThreshold: 0 }
+    const { wrapper, draft } = mountSection(
+      BusinessServicePollingSection,
+      service,
+      'business-service-polling',
+    )
+    expect(wrapper.text()).not.toContain('Under construction')
+    await checkboxes(wrapper)[1].setValue(true)
+    expect(draft.polling.flags.disableConfigurationPoll).toBe(true)
+  })
 })
 
 describe('prototype Instance Discovery page', () => {
   const PROTOTYPE = {
     id: 902,
     class: 'BusinessServiceProto',
-    instanceDiscovery: { method: null, source: 0, name: '', script: '' },
+    instanceDiscovery: { method: null, source: 0, data: '', filter: '' },
   }
 
   it('shows no method when the server sent none', () => {
@@ -111,5 +137,21 @@ describe('prototype Instance Discovery page', () => {
     )
 
     expect(wrapper.text()).toContain('Script name')
+  })
+
+  it('is under construction for an older server, editable for one that sends the settings', async () => {
+    const older = mountSection(InstanceDiscoverySection, PROTOTYPE, 'instance-discovery')
+    expect(older.wrapper.text()).toContain('Under construction')
+
+    const current = {
+      ...PROTOTYPE,
+      objectStatusThreshold: 0,
+      instanceDiscovery: { method: 1, source: 100, data: 'FileSystem.MountPoints', filter: '' },
+    }
+    const { wrapper, draft } = mountSection(InstanceDiscoverySection, current, 'instance-discovery')
+    expect(wrapper.text()).not.toContain('Under construction')
+    expect(wrapper.text()).toContain('List name')
+    await wrapper.find('#instance-discovery-data').setValue('System.ActiveUserSessions')
+    expect(draft.instanceDiscovery.data).toBe('System.ActiveUserSessions')
   })
 })

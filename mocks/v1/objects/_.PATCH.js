@@ -21,6 +21,8 @@ export default async function (req, res) {
       res.statusCode = 400
       return { reason: 'Invalid property values in request' }
     }
+    // The fixture's controllers are in the Default zone.
+    body.effectiveZoneUIN = uin === -1 ? 0 : uin
   }
   const updated = patchObject(id, body)
 

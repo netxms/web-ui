@@ -5,7 +5,7 @@ import InputNumber from 'primevue/inputnumber'
 import Select from 'primevue/select'
 import FormField from '@/components/common/FormField.vue'
 import UnderConstructionOverlay from '@/components/common/UnderConstructionOverlay.vue'
-import { EXPECTED_STATE, EXPECTED_STATE_OPTIONS, IF_FLAGS } from '@/utils/interfaceDisplay'
+import { EXPECTED_STATE, EXPECTED_STATE_OPTIONS } from '@/utils/interfaceDisplay'
 
 /* eslint-disable vue/no-mutating-props */
 const props = defineProps({
@@ -28,41 +28,17 @@ const expectedStateOptions = computed(() =>
     : EXPECTED_STATE_OPTIONS,
 )
 
-// `name` is the key in the interface's `userFlags`.
+// `name` is the key in the interface's `flags` and `userFlags` (see adaptInterfaceFlags).
 const FLAGS = [
-  {
-    name: 'excludeFromTopology',
-    mask: IF_FLAGS.EXCLUDE_FROM_TOPOLOGY,
-    label: 'Exclude this interface from network topology',
-  },
-  {
-    name: 'includeInIcmpPoll',
-    mask: IF_FLAGS.INCLUDE_IN_ICMP_POLL,
-    label: 'Collect ICMP response statistic for this interface',
-  },
-  {
-    name: 'disableAgentStatusPoll',
-    mask: IF_FLAGS.DISABLE_AGENT_STATUS_POLL,
-    label: 'Disable status polling with NetXMS agent',
-  },
-  {
-    name: 'disableSnmpStatusPoll',
-    mask: IF_FLAGS.DISABLE_SNMP_STATUS_POLL,
-    label: 'Disable status polling with SNMP',
-  },
-  {
-    name: 'disableIcmpStatusPoll',
-    mask: IF_FLAGS.DISABLE_ICMP_STATUS_POLL,
-    label: 'Disable status polling with ICMP',
-  },
+  { name: 'excludeFromTopology', label: 'Exclude this interface from network topology' },
+  { name: 'includeInIcmpPoll', label: 'Collect ICMP response statistic for this interface' },
+  { name: 'disableAgentStatusPoll', label: 'Disable status polling with NetXMS agent' },
+  { name: 'disableSnmpStatusPoll', label: 'Disable status polling with SNMP' },
+  { name: 'disableIcmpStatusPoll', label: 'Disable status polling with ICMP' },
 ]
 
-/** A server that does not send `userFlags` cannot change them through PATCH either. */
+/** A server that does not send the changeable flags cannot take them through PATCH either. */
 const flagsEditable = computed(() => props.draft.userFlags != null)
-
-function hasFlag(mask) {
-  return ((props.object.flags ?? 0) & mask) !== 0
-}
 </script>
 
 <template>
@@ -107,7 +83,7 @@ function hasFlag(mask) {
       <UnderConstructionOverlay v-else message="Changing these options needs a newer server.">
         <div class="flags-list">
           <label v-for="flag in FLAGS" :key="flag.name" class="flag-row">
-            <Checkbox :model-value="hasFlag(flag.mask)" binary disabled />
+            <Checkbox :model-value="object.flags?.[flag.name] === true" binary disabled />
             <span class="flag-label">{{ flag.label }}</span>
           </label>
         </div>

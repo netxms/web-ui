@@ -3,7 +3,6 @@ import { reactive } from 'vue'
 import { mount } from '@vue/test-utils'
 import PrimeVue from 'primevue/config'
 import InterfacePollingSection from '../InterfacePollingSection.vue'
-import { IF_FLAGS } from '@/utils/interfaceDisplay'
 
 // PrimeVue's Select binds a matchMedia listener on mount; jsdom does not provide one.
 window.matchMedia =
@@ -42,7 +41,7 @@ describe('InterfacePollingSection options', () => {
       class: 'Interface',
       expectedState: 0,
       requiredPollCount: 0,
-      flags: IF_FLAGS.DISABLE_SNMP_STATUS_POLL,
+      flags: { disableSnmpStatusPoll: true },
       userFlags: { ...USER_FLAGS },
     })
 
@@ -63,7 +62,7 @@ describe('InterfacePollingSection options', () => {
       class: 'Interface',
       expectedState: 0,
       requiredPollCount: 0,
-      flags: IF_FLAGS.DISABLE_SNMP_STATUS_POLL,
+      flags: { disableSnmpStatusPoll: true },
       userFlags: null,
     })
 

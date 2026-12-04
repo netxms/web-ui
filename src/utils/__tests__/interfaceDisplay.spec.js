@@ -5,18 +5,18 @@ import {
   dot1xPaeStateText,
   formatPhysicalLocation,
   formatUtilization,
-  IF_FLAGS,
   interfacePropertiesPatch,
   isValidMacAddress,
   linesOf,
+  namedInterfaceFlags,
   ospfAreaText,
   ospfStateText,
   ospfTypeText,
   tabSeparatedRows,
 } from '@/utils/interfaceDisplay'
 
-const OSPF = { flags: IF_FLAGS.OSPF_INTERFACE, ospfArea: '0.0.0.1', ospfType: 1, ospfState: 5 }
-const PORT = { flags: IF_FLAGS.PHYSICAL_PORT }
+const OSPF = { flags: { ospf: true }, ospfArea: '0.0.0.1', ospfType: 1, ospfState: 5 }
+const PORT = { flags: { physicalPort: true } }
 
 describe('state text', () => {
   it('names OSPF state and type on an OSPF interface, as legacy does', () => {
@@ -26,7 +26,7 @@ describe('state text', () => {
   })
 
   it('shows nothing for OSPF on an interface OSPF does not run on', () => {
-    const plain = { ...OSPF, flags: 0 }
+    const plain = { ...OSPF, flags: {} }
     expect(ospfStateText(plain)).toBe('')
     expect(ospfTypeText(plain)).toBe('')
     expect(ospfAreaText(plain)).toBe('')
@@ -103,7 +103,7 @@ describe('isValidMacAddress', () => {
 
 describe('interfacePropertiesPatch', () => {
   const discovered = { expectedState: 0, requiredPollCount: 0, macAddress: 'AA:BB:CC:00:00:01' }
-  const manual = { ...discovered, flags: IF_FLAGS.CREATED_MANUALLY }
+  const manual = { ...discovered, flags: { manuallyCreated: true } }
 
   it('sends nothing when nothing changed', () => {
     expect(interfacePropertiesPatch({ ...discovered }, discovered)).toEqual({})
@@ -133,6 +133,18 @@ describe('interfacePropertiesPatch', () => {
     expect(interfacePropertiesPatch({ ...original }, original)).toEqual({})
   })
 
+  it('sends the changed flags under `flags` to a server that sends them that way', () => {
+    const original = {
+      ...discovered,
+      flagsPatchKey: 'flags',
+      userFlags: { excludeFromTopology: false, disableSnmpStatusPoll: true },
+    }
+    const draft = { ...original, userFlags: { ...original.userFlags, excludeFromTopology: true } }
+    expect(interfacePropertiesPatch(draft, original)).toEqual({
+      flags: { excludeFromTopology: true },
+    })
+  })
+
   it('sends no user flags to a server that did not send them', () => {
     expect(interfacePropertiesPatch({ ...discovered, userFlags: null }, discovered)).toEqual({})
   })
@@ -141,5 +153,30 @@ describe('interfacePropertiesPatch', () => {
     const changed = { macAddress: 'AA:BB:CC:00:00:02' }
     expect(interfacePropertiesPatch({ ...discovered, ...changed }, discovered)).toEqual({})
     expect(interfacePropertiesPatch({ ...manual, ...changed }, manual)).toEqual(changed)
+  })
+})
+
+describe('namedInterfaceFlags', () => {
+  it('reads the bit mask of an older server', () => {
+    const flags = namedInterfaceFlags(0x02 | 0x10 | 0x80)
+    expect(flags).toMatchObject({
+      physicalPort: true,
+      manuallyCreated: true,
+      disableSnmpStatusPoll: true,
+      ospf: false,
+    })
+    expect(Object.keys(flags)).toHaveLength(12)
+  })
+
+  it('takes the named booleans of a current server, false for any it left out', () => {
+    expect(namedInterfaceFlags({ physicalPort: true, ospf: false })).toMatchObject({
+      physicalPort: true,
+      ospf: false,
+      loopback: false,
+    })
+  })
+
+  it('treats no flags as all off', () => {
+    expect(Object.values(namedInterfaceFlags(undefined)).some(Boolean)).toBe(false)
   })
 })

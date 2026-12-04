@@ -343,6 +343,7 @@
             "id": 512,
             "guid": "a3b4c5d6-e7f8-9012-6789-123456789012",
             "class": "Node",
+            "isDecommissioned": true,
             "name": "db-replica.dc-alpha.example.com",
             "alias": "db-replica",
             "category": 0,

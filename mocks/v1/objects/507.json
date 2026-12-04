@@ -34,7 +34,7 @@
   "index": 3,
   "macAddress": "52:54:00:aa:cc:02",
   "ipAddressList": ["10.10.2.12/24"],
-  "flags": 0,
+  "flags": { "physicalPort": false, "manuallyCreated": false, "ospf": false, "loopback": false, "excludeFromTopology": false, "includeInIcmpPoll": false, "disableSnmpStatusPoll": false, "disableIcmpStatusPoll": false, "disableAgentStatusPoll": false },
   "description": "Storage/backup network interface",
   "ifAlias": "Storage",
   "type": 6,

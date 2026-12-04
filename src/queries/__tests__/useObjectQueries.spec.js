@@ -312,7 +312,8 @@ describe('useIcmpStatistics', () => {
     class: 'Node',
     ipAddress: { address: '10.0.0.5' },
     icmp: { statCollectionMode: 'default' },
-    icmpStatistics: null,
+    // What an older server's document leaves out.
+    icmpStatistics: undefined,
     ...extra,
   })
 
@@ -347,5 +348,12 @@ describe('useIcmpStatistics', () => {
 
     expect(objectsApi.queryMetric).not.toHaveBeenCalled()
     expect(api.statistics.value).toBe(stats)
+  })
+
+  it('asks nothing when the document says none are collected yet', async () => {
+    const { api } = withComposable(() => useIcmpStatistics(node({ icmpStatistics: null })))
+    await settle()
+    expect(objectsApi.queryMetric).not.toHaveBeenCalled()
+    expect(api.statistics.value).toBeNull()
   })
 })

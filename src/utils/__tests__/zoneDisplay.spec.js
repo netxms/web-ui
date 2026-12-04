@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest'
 import {
   ZONE_INHERITED,
   objectZoneText,
+  zoneMoveOptions,
   wirelessDomainZoneOptions,
   wirelessDomainZonePatch,
   zoneLabel,
@@ -31,6 +32,16 @@ describe('objectZoneText', () => {
       'Inherited from wireless controller',
     )
     expect(objectZoneText({ class: 'WirelessDomain', zoneUIN: 100 }, ZONES)).toBe('DMZ (100)')
+  })
+
+  it('names the zone an inheriting domain takes from its controllers', () => {
+    const domain = { class: 'WirelessDomain', zoneUIN: ZONE_INHERITED }
+    expect(objectZoneText({ ...domain, effectiveZoneUIN: 100 }, ZONES)).toBe(
+      'DMZ (100), inherited from wireless controller',
+    )
+    expect(objectZoneText({ ...domain, effectiveZoneUIN: ZONE_INHERITED }, ZONES)).toBe(
+      'None: no wireless controller, or controllers in different zones',
+    )
   })
 
   it('shows zone 0 like any other', () => {
@@ -81,5 +92,12 @@ describe('wirelessDomainZonePatch', () => {
     expect(wirelessDomainZonePatch({ ...orig }, orig)).toEqual({})
     expect(wirelessDomainZonePatch({ class: 'WirelessDomain', zoneUIN: null }, orig)).toEqual({})
     expect(wirelessDomainZonePatch({ class: 'Node', zoneUIN: 5 }, { zoneUIN: 0 })).toEqual({})
+  })
+})
+
+describe('zoneMoveOptions', () => {
+  it('offers every zone but the current one, by UIN', () => {
+    expect(zoneMoveOptions(0, ZONES)).toEqual([{ value: 100, label: 'DMZ (100)' }])
+    expect(zoneMoveOptions(null, ZONES).map((o) => o.value)).toEqual([0, 100])
   })
 })

@@ -34,7 +34,7 @@
   "index": 3,
   "macAddress": "00:09:0f:aa:00:02",
   "ipAddressList": ["192.168.200.1/24"],
-  "flags": 0,
+  "flags": { "physicalPort": false, "manuallyCreated": false, "ospf": false, "loopback": false, "excludeFromTopology": false, "includeInIcmpPoll": false, "disableSnmpStatusPoll": false, "disableIcmpStatusPoll": false, "disableAgentStatusPoll": false },
   "description": "DMZ LAN interface",
   "ifAlias": "LAN",
   "type": 6,

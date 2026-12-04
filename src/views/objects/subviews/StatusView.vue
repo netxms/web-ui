@@ -19,13 +19,16 @@ import {
   formatSnmpVersion,
 } from '@/utils/objectUtils'
 import { formatDateTime } from '@/utils/timeFormat'
-import { firmwareInventoryFields } from '@/utils/nodeFirmware'
 import {
   capabilityGroups,
+  deviceBackupRows,
   icmpChips,
+  inventoryFields as nodeInventoryFields,
   locationFields,
   timeZoneText,
 } from '@/utils/objectOverview'
+import { useServerComponents } from '@/composables/useServerComponents'
+import { SERVER_COMPONENTS } from '@/config/serverComponents'
 import { objectTarget } from '@/utils/routeTargets'
 import { objectZoneText } from '@/utils/zoneDisplay'
 
@@ -109,29 +112,31 @@ const hasCommunications = computed(
       pingChips.value.length),
 )
 
+// Legacy Overview "Asset". Only an object other than an asset can be linked to one.
+const assetId = computed(() =>
+  details.value?.class !== 'Asset' && details.value?.assetId ? details.value.assetId : null,
+)
+const { data: linkedAsset } = useObject(assetId)
+
 // Legacy names the rack only when the placement container is one.
 const rackId = computed(() => details.value?.physicalPlacement?.containerId || null)
 const { data: rack } = useObject(rackId)
 const locationRows = computed(() => locationFields(details.value, { rack: rack.value }))
 
-const inventoryFields = computed(() => {
-  const d = details.value ?? {}
-  return [
-    { key: 'type', label: 'Node Type', value: d.type },
-    { key: 'subType', label: 'Sub Type', value: d.subType },
-    { key: 'driverName', label: 'Driver', value: d.driverName },
-    // Legacy places firmware between the hardware identity and the agent version.
-    ...firmwareInventoryFields(d.firmware),
-    { key: 'agentVersion', label: 'Agent Version', value: d.agentVersion },
-    { key: 'platformName', label: 'Platform', value: d.platformName },
-    { key: 'sysName', label: 'System Name', value: d.sysName },
-    { key: 'sysDescription', label: 'System Description', value: d.sysDescription },
-    { key: 'sysContact', label: 'Contact', value: d.sysContact },
-    { key: 'snmpObjectId', label: 'SNMP OID', value: d.snmpObjectId, monospace: true },
-  ].filter((f) => f.value)
-})
+const inventoryFields = computed(() => nodeInventoryFields(details.value))
 
 const hasInventory = computed(() => isNode.value && inventoryFields.value.length > 0)
+
+// As legacy: on every node once the server runs device backup, "Registered: No" included.
+const { has: hasServerComponent } = useServerComponents()
+const backupRows = computed(() =>
+  details.value?.class === 'Node' && hasServerComponent(SERVER_COMPONENTS.DEVICE_BACKUP)
+    ? deviceBackupRows(details.value)
+    : [],
+)
+const backupSummary = computed(
+  () => backupRows.value.find((row) => row.key === 'status')?.value ?? '',
+)
 
 const identitySummary = computed(() =>
   [details.value?.id != null ? `#${details.value.id}` : null, details.value?.class]
@@ -219,6 +224,12 @@ function copyGuid() {
             <div v-if="ownZoneUin != null" class="info-row">
               <dt>Zone UIN</dt>
               <dd>{{ ownZoneUin }}</dd>
+            </div>
+            <div v-if="linkedAsset" class="info-row">
+              <dt>Asset</dt>
+              <dd>
+                <AppLink :to="objectTarget(linkedAsset)">{{ linkedAsset.name }}</AppLink>
+              </dd>
             </div>
           </dl>
           <!-- Location rides in Identity: both are short, and alone they left empty cards. -->
@@ -322,6 +333,21 @@ function copyGuid() {
             <div v-for="field in inventoryFields" :key="field.key" class="info-row">
               <dt>{{ field.label }}</dt>
               <dd :class="{ monospace: field.monospace }">{{ field.value }}</dd>
+            </div>
+          </dl>
+        </InfoCard>
+
+        <InfoCard
+          v-if="backupRows.length"
+          title="Device Backup"
+          icon="pi pi-history"
+          :summary="backupSummary"
+          persist-key="status.deviceBackup"
+        >
+          <dl class="info-list">
+            <div v-for="row in backupRows" :key="row.key" class="info-row">
+              <dt>{{ row.label }}</dt>
+              <dd :class="{ 'info-value--danger': row.tone === 'danger' }">{{ row.value }}</dd>
             </div>
           </dl>
         </InfoCard>
@@ -534,6 +560,10 @@ html.app-dark .port-chip {
 
 .port-chip-value--warn {
   color: var(--p-orange-500);
+}
+
+.info-value--danger {
+  color: var(--p-red-500);
 }
 
 .port-chip-value--danger {

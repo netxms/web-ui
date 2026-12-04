@@ -7,11 +7,14 @@
 export const SERVER_COMPONENTS = {
   /** `AI_ASSISTANT_COMPONENT` in the server's nxai.h. */
   AI_ASSISTANT: 'AI-ASSISTANT',
+  /** Registered by the device configuration backup module (server core devbackup.cpp). */
+  DEVICE_BACKUP: 'DEVBACKUP',
 }
 
 /** Unknown ids fall back to the raw id. */
 const COMPONENT_LABELS = {
   [SERVER_COMPONENTS.AI_ASSISTANT]: 'AI assistant',
+  [SERVER_COMPONENTS.DEVICE_BACKUP]: 'Device configuration backup',
 }
 
 /**

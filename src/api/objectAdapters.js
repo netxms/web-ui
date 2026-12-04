@@ -14,6 +14,7 @@ import {
 } from '@/utils/dciCodes'
 import { MAP_FLAGS, parseMapFlags } from '@/utils/networkMapAdapters'
 import { PROPERTY_GROUPS, adaptPropertyGroup } from '@/utils/dataCenterProperties'
+import { IF_USER_FLAG_NAMES, namedInterfaceFlags } from '@/utils/interfaceDisplay'
 
 const NULL_GUID = '00000000-0000-0000-0000-000000000000'
 function guid(v) {
@@ -109,7 +110,10 @@ export function adaptBaseObject(raw) {
     isInMaintenanceMode: raw.isInMaintenanceMode ?? false,
     isMaintenanceScheduled: raw.isMaintenanceScheduled ?? false,
     isMaintenanceApplicable: raw.isMaintenanceApplicable ?? false,
-    flags: raw.flags ?? 0,
+    // Summaries (tree rows) since netxms df9076064b; a full document says it in `state`.
+    isDecommissioned: raw.isDecommissioned === true,
+    // Linked asset (df9076064b): 0 for none, null from a server that does not say.
+    assetId: raw.assetId ?? null,
     calcAlg: raw.statusCalcAlg ?? 0,
     propAlg: raw.statusPropAlg ?? 0,
     fixedStatus: raw.fixedStatus ?? 0,
@@ -131,6 +135,9 @@ function adaptZoneMember(base, raw) {
   return {
     ...base,
     zoneUIN: raw.zoneUIN ?? null,
+    // WirelessDomain (netxms 8ed882363f): the zone its access points use, -1 when an inheriting
+    // domain has no controller or controllers in different zones; null from older servers.
+    effectiveZoneUIN: raw.effectiveZoneUIN ?? null,
   }
 }
 
@@ -314,8 +321,33 @@ function adaptNode(base, raw) {
     externalGateway: raw.externalGateway === true,
     // Servers before netxms 1a2fcb6d44 send none.
     firmware: Array.isArray(raw.firmware) ? raw.firmware : [],
-    // Asked for as OBJ-24; until a server sends it the Overview reads internal metrics.
-    icmpStatistics: raw.icmpStatistics ?? null,
+    // Undefined from a server before netxms ecceb94e67 (the Overview then reads internal
+    // metrics); null when the primary address has no ICMP statistics yet.
+    icmpStatistics: raw.icmpStatistics,
+    // Hardware and agent identity (ecceb94e67); empty strings and nulls when unknown.
+    vendor: raw.vendor ?? '',
+    productName: raw.productName ?? '',
+    productCode: raw.productCode ?? '',
+    productVersion: raw.productVersion ?? '',
+    serialNumber: raw.serialNumber ?? '',
+    hypervisorType: raw.hypervisorType ?? '',
+    hypervisorInfo: raw.hypervisorInfo ?? '',
+    agentId: raw.agentId ?? null,
+    hardwareId: raw.hardwareId ?? null,
+    ospfRouterId: raw.ospfRouterId ?? null,
+    lastAgentCommTime: raw.lastAgentCommTime ?? null,
+    // `{ reason, description, rootCauseNodeId, rootCauseInterfaceId }` when a path check found
+    // the cause of the node being unreachable.
+    networkPathCheck: raw.networkPathCheck ?? null,
+    cipStateText: raw.cipStateText ?? null,
+    cipStatusText: raw.cipStatusText ?? null,
+    cipExtendedStatusText: raw.cipExtendedStatusText ?? null,
+    // 'successful', 'failed' or 'unknown'; undefined from a server before df9076064b.
+    lastConfigBackupJobStatus: raw.lastConfigBackupJobStatus,
+    lastConfigBackupJobTime: raw.lastConfigBackupJobTime ?? null,
+    lastConfigBackupJobMessage: raw.lastConfigBackupJobMessage ?? '',
+    // When the server deletes a decommissioned node; null when not decommissioned.
+    decommissionTime: raw.decommissionTime ?? null,
   }
 }
 
@@ -434,14 +466,45 @@ function adaptTemplate(base, raw) {
 }
 
 // The server returns none of these yet; `instanceDiscoveryMethod` is the name it takes on create.
+/**
+ * DCF_DISABLE_STATUS_POLL and DCF_DISABLE_CONF_POLL: named in `polling.flags` since netxms
+ * df9076064b, bits of `flags` before.
+ */
+function pollDisableFlags(raw) {
+  const named = raw.polling?.flags
+  const bits = typeof raw.flags === 'number' ? raw.flags : 0
+  return {
+    disableStatusPoll: named ? named.disableStatusPoll === true : (bits & 0x01) !== 0,
+    disableConfigurationPoll: named ? named.disableConfigurationPoll === true : (bits & 0x02) !== 0,
+  }
+}
+
+/**
+ * Status thresholds of the checks auto-bind creates: 0 the server default, 1 to 4 Warning to
+ * Critical. Null from a server before netxms df9076064b, which neither sends nor takes them, nor
+ * the poll switches and prototype settings.
+ */
+function statusThresholds(raw) {
+  return {
+    objectStatusThreshold: raw.objectStatusThreshold ?? null,
+    dciStatusThreshold: raw.dciStatusThreshold ?? null,
+  }
+}
+
+function adaptBusinessService(base, raw) {
+  return { ...base, ...statusThresholds(raw), polling: { flags: pollDisableFlags(raw) } }
+}
+
 function adaptBusinessServicePrototype(base, raw) {
   return {
     ...base,
+    ...statusThresholds(raw),
     instanceDiscovery: {
       method: raw.instanceDiscoveryMethod ?? null,
-      source: 0,
-      name: '',
-      script: '',
+      // A node; 0 for none.
+      source: raw.instanceSource ?? 0,
+      data: raw.instanceDiscoveryData ?? '',
+      filter: raw.instanceDiscoveryFilter ?? '',
     },
   }
 }
@@ -463,6 +526,28 @@ function normalizeIpAddressList(raw) {
   })
 }
 
+/**
+ * `flags` as named booleans whatever the server sent. `userFlags` are the ones a user may change,
+ * null from a server that takes no changes; PATCH sends them under `flagsPatchKey`: `flags` since
+ * netxms df9076064b, `userFlags` on the servers that sent them that way.
+ */
+function adaptInterfaceFlags(raw) {
+  const flags = namedInterfaceFlags(raw.flags)
+  const named = raw.flags && typeof raw.flags === 'object'
+  let userFlags = null
+  if (named) {
+    userFlags = Object.fromEntries(IF_USER_FLAG_NAMES.map((name) => [name, flags[name]]))
+  } else if (raw.userFlags) {
+    userFlags = { ...raw.userFlags }
+  }
+  return {
+    flags,
+    userFlags,
+    flagsPatchKey: named ? 'flags' : raw.userFlags ? 'userFlags' : null,
+    isPhysicalPort: flags.physicalPort,
+  }
+}
+
 function adaptInterface(base, raw) {
   return {
     ...base,
@@ -471,10 +556,7 @@ function adaptInterface(base, raw) {
     // NIC vendors are resolved from the MAC address OUI; null when unknown or from an older server.
     vendor: raw.vendor ?? null,
     ipAddressList: normalizeIpAddressList(raw),
-    flags: raw.flags ?? 0,
-    // The flags PATCH can change, as named booleans; null from a server that cannot.
-    userFlags: raw.userFlags ?? null,
-    isPhysicalPort: !!((raw.flags ?? 0) & 0x02),
+    ...adaptInterfaceFlags(raw),
     parentInterfaceId: raw.parentInterfaceId ?? 0,
     description: raw.description ?? '',
     ifAlias: raw.ifAlias ?? '',
@@ -551,6 +633,8 @@ function adaptByClass(base, raw) {
       return adaptNetworkMap(base, raw)
     case 'Template':
       return adaptTemplate(base, raw)
+    case 'BusinessService':
+      return adaptBusinessService(base, raw)
     case 'BusinessServiceProto':
       return adaptBusinessServicePrototype(base, raw)
     case 'Interface':

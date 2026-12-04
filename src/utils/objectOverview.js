@@ -1,4 +1,5 @@
 import { formatDateTime } from '@/utils/timeFormat'
+import { firmwareInventoryFields } from '@/utils/nodeFirmware'
 
 // GeoLocation types (legacy org.netxms.base.GeoLocation); 0 is unset.
 const GEO_MANUAL = 1
@@ -72,9 +73,10 @@ export function locationFields(object, { rack = null } = {}) {
 }
 
 /**
- * The Ping row's chips. Loss above 0 warns, total loss is an error.
+ * The Ping row's chips. Loss above 0 warns, total loss is an error. Jitter comes only with the
+ * document's statistics, not with the internal metric reads of older servers.
  *
- * @param {{ average: number|null, packetLoss: number|null }|null} statistics
+ * @param {{ average: number|null, packetLoss: number|null, jitter?: number }|null} statistics
  * @returns {Array<{ key: string, label: string, value: string, tone: 'warn'|'danger'|null }>}
  */
 export function icmpChips(statistics) {
@@ -92,7 +94,77 @@ export function icmpChips(statistics) {
       tone: loss >= 100 ? 'danger' : loss > 0 ? 'warn' : null,
     })
   }
+  if (Number.isFinite(statistics.jitter)) {
+    chips.push({ key: 'jitter', label: 'Jitter', value: `${statistics.jitter} ms`, tone: null })
+  }
   return chips
+}
+
+/**
+ * Legacy Overview "Inventory" rows of a node, in legacy's order around the console's own (Sub
+ * Type, Driver next to the node type). Empty values are left out.
+ *
+ * @param {object} node - adapted node document
+ * @returns {Array<{ key: string, label: string, value: string, monospace?: boolean }>}
+ */
+export function inventoryFields(node) {
+  const d = node ?? {}
+  return [
+    { key: 'type', label: 'Node Type', value: d.type },
+    { key: 'subType', label: 'Sub Type', value: d.subType },
+    { key: 'hypervisorType', label: 'Hypervisor Type', value: d.hypervisorType },
+    { key: 'hypervisorInfo', label: 'Hypervisor Information', value: d.hypervisorInfo },
+    { key: 'vendor', label: 'Vendor', value: d.vendor },
+    { key: 'productName', label: 'Product Name', value: d.productName },
+    { key: 'productCode', label: 'Product Code', value: d.productCode },
+    { key: 'productVersion', label: 'Product Version', value: d.productVersion },
+    { key: 'serialNumber', label: 'Serial Number', value: d.serialNumber },
+    { key: 'driverName', label: 'Driver', value: d.driverName },
+    ...firmwareInventoryFields(d.firmware),
+    { key: 'hardwareId', label: 'Hardware ID', value: d.hardwareId, monospace: true },
+    { key: 'agentVersion', label: 'Agent Version', value: d.agentVersion },
+    { key: 'agentId', label: 'Agent ID', value: d.agentId, monospace: true },
+    { key: 'platformName', label: 'Platform', value: d.platformName },
+    { key: 'sysName', label: 'System Name', value: d.sysName },
+    { key: 'sysDescription', label: 'System Description', value: d.sysDescription },
+    { key: 'sysContact', label: 'Contact', value: d.sysContact },
+    { key: 'snmpObjectId', label: 'SNMP OID', value: d.snmpObjectId, monospace: true },
+    { key: 'ospfRouterId', label: 'OSPF Router ID', value: d.ospfRouterId, monospace: true },
+  ].filter((f) => f.value)
+}
+
+const BACKUP_JOB_STATUS = { successful: 'Successful', failed: 'Failed', unknown: 'Unknown' }
+
+/**
+ * Legacy Overview "Device Backup" rows. The job rows need a server from netxms df9076064b on.
+ *
+ * @param {object} node - adapted node document
+ * @returns {Array<{ key: string, label: string, value: string, tone?: 'danger' }>}
+ */
+export function deviceBackupRows(node) {
+  if (!node) return []
+  const rows = [
+    {
+      key: 'registered',
+      label: 'Registered',
+      value: node.capabilities?.registeredForBackup ? 'Yes' : 'No',
+    },
+  ]
+  const status = node.lastConfigBackupJobStatus
+  if (status !== undefined) {
+    rows.push({
+      key: 'status',
+      label: 'Last Job Status',
+      value: BACKUP_JOB_STATUS[status] ?? BACKUP_JOB_STATUS.unknown,
+      ...(status === 'failed' ? { tone: 'danger' } : {}),
+    })
+  }
+  const time = formatDateTime(node.lastConfigBackupJobTime)
+  if (time) rows.push({ key: 'time', label: 'Last Job Time', value: time })
+  if (node.lastConfigBackupJobMessage) {
+    rows.push({ key: 'message', label: 'Failure Reason', value: node.lastConfigBackupJobMessage })
+  }
+  return rows
 }
 
 /**
@@ -119,6 +191,27 @@ export function stateRows(object, userName) {
   if (downSince) rows.push({ key: 'downSince', label: 'Down Since', value: downSince })
   const bootTime = formatDateTime(object.bootTime)
   if (bootTime) rows.push({ key: 'bootTime', label: 'Boot Time', value: bootTime })
+  const agentContact = object.capabilities?.isNativeAgent
+    ? formatDateTime(object.lastAgentCommTime)
+    : null
+  if (agentContact) {
+    rows.push({ key: 'lastAgentContact', label: 'Last Agent Contact', value: agentContact })
+  }
+  if (object.networkPathCheck?.description) {
+    rows.push({
+      key: 'networkPath',
+      label: 'Network Path Problem',
+      value: object.networkPathCheck.description,
+    })
+  }
+  // EtherNet/IP texts; the server sends them only for an EtherNet/IP device.
+  for (const [key, label] of [
+    ['cipStateText', 'Device State'],
+    ['cipStatusText', 'Device Status'],
+    ['cipExtendedStatusText', 'Extended Device Status'],
+  ]) {
+    if (object[key]) rows.push({ key, label, value: object[key] })
+  }
   return rows
 }
 

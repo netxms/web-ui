@@ -1,11 +1,26 @@
+import { formatDateTime } from '@/utils/timeFormat'
+
 /**
- * Only the full node document says; object summaries (tree rows) carry no `state`.
+ * A full node document says it in `state`; an object summary (a tree row) in `isDecommissioned`
+ * since netxms df9076064b.
  *
  * @param {object} [object]
  * @returns {boolean}
  */
 export function isDecommissioned(object) {
-  return object?.state?.decommissioned === true
+  return object?.state?.decommissioned === true || object?.isDecommissioned === true
+}
+
+/**
+ * "Scheduled for deletion by the server", with the date when the document carries it (netxms
+ * df9076064b).
+ *
+ * @param {object} [object] - adapted node document
+ * @returns {string}
+ */
+export function deletionScheduleText(object) {
+  const date = formatDateTime(object?.decommissionTime)
+  return date ? `Scheduled for deletion by the server on ${date}` : 'Scheduled for deletion by the server'
 }
 
 /**

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
 vi.mock('@/router', () => ({
@@ -15,6 +15,8 @@ const { useAuthStore } = await import('@/stores/authStore')
 const { useSshTerminalStore } = await import('@/stores/sshTerminalStore')
 const { resolveActions } = await import('@/composables/useActions')
 const { OBJECT_ACCESS_RIGHTS } = await import('@/auth/objectAccessRights')
+const { queryClient } = await import('@/queries/config')
+const { serverKeys } = await import('@/queries/useServerQueries')
 
 /** The top level must look the same for every object; new items go inside an existing slot. */
 const SKELETON_ORDER = [
@@ -375,6 +377,31 @@ describe('Organize submenu', () => {
 
   it('disappears when nothing inside it applies', () => {
     expect(topLevelIds(menuFor(TEMPLATE))).not.toContain('object.organize')
+  })
+
+  describe('Change zone', () => {
+    const changeZone = (object) =>
+      menuFor(object)
+        .find((i) => i.id === 'object.organize')
+        ?.items.find((i) => i.id === 'object.organize.changeZone')
+
+    afterEach(() => queryClient.removeQueries({ queryKey: serverKeys.info() }))
+
+    it('is offered on a node or cluster when zoning is on, and opens the dialog', () => {
+      queryClient.setQueryData(serverKeys.info(), { options: { zoningEnabled: true } })
+      expect(changeZone({ id: 70, name: 'web', class: 'Cluster', status: 1 })).toBeTruthy()
+      const events = []
+      const listener = (e) => events.push(e.detail.object.id)
+      document.addEventListener('object:changeZone', listener)
+      changeZone(NODE).command({ actionContext: { object: NODE } })
+      document.removeEventListener('object:changeZone', listener)
+      expect(events).toEqual([NODE.id])
+    })
+
+    it('is not offered when zoning is off', () => {
+      queryClient.setQueryData(serverKeys.info(), { options: { zoningEnabled: false } })
+      expect(changeZone(NODE)).toBeUndefined()
+    })
   })
 
   const organizeItems = (menu) => menu.find((i) => i.id === 'object.organize')?.items ?? []

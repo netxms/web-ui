@@ -41,6 +41,8 @@ const { data: nodeDocument, isLoading: nodeLoading } = useObject(() =>
   props.object ? String(props.object.id) : null,
 )
 const decommissioned = computed(() => isDecommissioned(nodeDocument.value))
+// Null from a server before netxms df9076064b, which does not say when.
+const deletionDate = computed(() => formatDateTime(nodeDocument.value?.decommissionTime))
 const { mutateAsync: decommissionAsync, isPending: decommissionPending } = useDecommissionNode()
 const { mutateAsync: recommissionAsync, isPending: recommissionPending } = useRecommissionNode()
 const busy = computed(() => decommissionPending.value || recommissionPending.value)
@@ -138,8 +140,11 @@ async function onRecommission() {
         Reading {{ object?.name }}...
       </p>
       <p v-else-if="decommissioned" class="decommission-hint" data-testid="decommission-scheduled">
-        <strong>{{ object?.name }}</strong> is already decommissioned and scheduled for deletion.
-        Set a new date below. An administrator cancels the deletion with the server console
+        <strong>{{ object?.name }}</strong> is already decommissioned and scheduled for deletion<template
+          v-if="deletionDate"
+        >
+          on {{ deletionDate }}</template
+        >. Set a new date below. An administrator cancels the deletion with the server console
         command <code>recommission</code>.
       </p>
       <p v-else class="decommission-hint">

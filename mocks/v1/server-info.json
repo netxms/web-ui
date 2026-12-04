@@ -8,7 +8,8 @@
   "databaseDriver": "PostgreSQL",
   "components": [
     "CORE",
-    "AI-ASSISTANT"
+    "AI-ASSISTANT",
+    "DEVBACKUP"
   ],
   "options": {
     "zoningEnabled": true,

@@ -22,13 +22,19 @@ const dataLabel = computed(
     PROTOTYPE_DISCOVERY_METHOD_OPTIONS.find((o) => o.value === props.draft.instanceDiscovery.method)
       ?.dataLabel ?? 'Discovery data',
 )
+
+// A server before netxms df9076064b sends none of these settings and takes only the method,
+// on create.
+const editable = computed(() => props.object.objectStatusThreshold != null)
 </script>
 
 <template>
-  <!-- The WebAPI takes the method only on create and returns none of these settings. -->
-  <UnderConstructionOverlay message="The server does not provide these settings yet.">
+  <component
+    :is="editable ? 'div' : UnderConstructionOverlay"
+    v-bind="editable ? {} : { message: 'Changing these settings needs a newer server.' }"
+  >
     <div class="instance-discovery-section">
-      <fieldset class="form-fieldset">
+      <fieldset class="form-fieldset" :disabled="!editable">
         <legend>Instance Discovery</legend>
         <div class="form-fields">
           <div class="form-field">
@@ -36,8 +42,9 @@ const dataLabel = computed(
               Instance discovery method
             </label>
             <Select
-              id="instance-discovery-method"
               v-model="draft.instanceDiscovery.method"
+              input-id="instance-discovery-method"
+              aria-label="Instance discovery method"
               :options="PROTOTYPE_DISCOVERY_METHOD_OPTIONS"
               option-label="label"
               option-value="value"
@@ -49,35 +56,37 @@ const dataLabel = computed(
             <ObjectPickerField
               v-model="draft.instanceDiscovery.source"
               empty-label="(none)"
-              dialog-title="Select Source Object"
+              dialog-title="Select Source Node"
+              :selectable="(o) => o.class === 'Node'"
             />
           </FormField>
 
           <div class="form-field">
-            <label class="form-label" for="instance-discovery-name">
+            <label class="form-label" for="instance-discovery-data">
               {{ dataLabel }}
             </label>
             <InputText
-              id="instance-discovery-name"
-              v-model="draft.instanceDiscovery.name"
+              id="instance-discovery-data"
+              v-model="draft.instanceDiscovery.data"
               class="form-input"
             />
           </div>
         </div>
       </fieldset>
 
-      <DetailCard title="Script" :wide="true">
+      <DetailCard title="Instance Discovery Filter Script" :wide="true">
         <div class="card-section">
           <NxslScriptEditor
-            v-model="draft.instanceDiscovery.script"
+            v-model="draft.instanceDiscovery.filter"
             placeholder="// NXSL script&#10;return true;"
             hint-key="business-service-prototype-instance-discovery"
+            :readonly="!editable"
             showCompile
           />
         </div>
       </DetailCard>
     </div>
-  </UnderConstructionOverlay>
+  </component>
 </template>
 
 <style scoped>

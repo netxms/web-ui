@@ -103,6 +103,14 @@ export function decommissionNode(id, body) {
   return post(`/v1/objects/${id}/decommission`, body)
 }
 
+/**
+ * Moves a node or a cluster (with its member nodes) to another zone; answers the updated object.
+ * 409 when the primary address is in use in that zone, or for a node that is a cluster member.
+ */
+export function changeObjectZone(id, zoneUIN) {
+  return post(`/v1/objects/${id}/change-zone`, { zoneUIN })
+}
+
 /** Cancels the pending deletion; the node stays unmanaged. 409 when not decommissioned. */
 export function recommissionNode(id) {
   return post(`/v1/objects/${id}/recommission`)

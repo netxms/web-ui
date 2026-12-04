@@ -1,18 +1,21 @@
 <script setup>
+import { computed } from 'vue'
 import Checkbox from 'primevue/checkbox'
-import Select from 'primevue/select'
 import DetailCard from '@/components/layout/DetailCard.vue'
 import NxslScriptEditor from '@/components/common/NxslScriptEditor.vue'
 import UnderConstructionOverlay from '@/components/common/UnderConstructionOverlay.vue'
-import { STATUS_THRESHOLD_OPTIONS } from '@/utils/objectUtils'
+import StatusThresholdSelect from '@/components/properties/StatusThresholdSelect.vue'
 
 /* eslint-disable vue/no-mutating-props */
-defineProps({
+const props = defineProps({
   draft: { type: Object, required: true },
   object: { type: Object, required: true },
   sectionId: { type: String, required: true },
   sectionLabel: { type: String, required: true },
 })
+
+// Null from a server before netxms df9076064b, which does not take the threshold.
+const thresholdSupported = computed(() => props.object.objectStatusThreshold != null)
 </script>
 
 <template>
@@ -37,35 +40,18 @@ defineProps({
           />
           <span>Automatically remove objects selected by filter from this business service</span>
         </label>
-        <UnderConstructionOverlay message="The server does not provide this setting yet.">
+        <div v-if="thresholdSupported" class="form-field">
+          <label class="form-label" for="object-auto-bind-status-threshold">Status Threshold</label>
+          <StatusThresholdSelect
+            v-model="draft.objectStatusThreshold"
+            input-id="object-auto-bind-status-threshold"
+            :disabled="!draft.autoBindFilters[0].autoBind"
+          />
+        </div>
+        <UnderConstructionOverlay v-else message="Changing this setting needs a newer server.">
           <div class="form-field">
-            <label class="form-label" for="object-auto-bind-status-threshold">
-              Status Threshold
-            </label>
-            <Select
-              id="object-auto-bind-status-threshold"
-              disabled
-              :options="STATUS_THRESHOLD_OPTIONS"
-              option-label="label"
-              option-value="value"
-              class="form-input"
-            >
-              <template #value="{ value }">
-                <div class="status-option">
-                  <span
-                    class="status-dot"
-                    :class="`status-dot--${STATUS_THRESHOLD_OPTIONS.find((o) => o.value === value)?.key}`"
-                  />
-                  {{ STATUS_THRESHOLD_OPTIONS.find((o) => o.value === value)?.label }}
-                </div>
-              </template>
-              <template #option="{ option }">
-                <div class="status-option">
-                  <span class="status-dot" :class="`status-dot--${option.key}`" />
-                  {{ option.label }}
-                </div>
-              </template>
-            </Select>
+            <label class="form-label" for="object-auto-bind-status-threshold">Status Threshold</label>
+            <StatusThresholdSelect input-id="object-auto-bind-status-threshold" disabled />
           </div>
         </UnderConstructionOverlay>
       </div>
@@ -107,35 +93,5 @@ defineProps({
 
 .card-section {
   padding: 0.75rem;
-}
-
-.status-option {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.status-dot {
-  display: inline-block;
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.status-dot--default {
-  background: var(--p-surface-400, #9e9e9e);
-}
-.status-dot--warning {
-  background: var(--netxms-status-warning);
-}
-.status-dot--minor {
-  background: var(--netxms-status-minor);
-}
-.status-dot--major {
-  background: var(--netxms-status-major);
-}
-.status-dot--critical {
-  background: var(--netxms-status-critical);
 }
 </style>

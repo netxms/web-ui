@@ -4,6 +4,7 @@ import { Ban, Wrench } from 'lucide-vue-next'
 import ActionOverflowButton from '@/components/actions/ActionOverflowButton.vue'
 import ObjectIcon from '@/components/objects/ObjectIcon.vue'
 import { getClassIconColor, getStatusInfo } from '@/utils/objectUtils'
+import { isDecommissioned } from '@/utils/nodeDecommission'
 import { useSidebarStore } from '@/stores/sidebarStore'
 import { useNavTarget } from '@/composables/useNavTarget'
 import { handleTreeRowKeydown } from '@/utils/treeKeyboard'
@@ -61,6 +62,7 @@ const isSelected = computed(() =>
 const rangeClass = computed(() => rangeRowClass(nodePath.value, props.rangeEdges, isSelected.value))
 const isUnmanaged = computed(() => props.node.status === 6)
 const isInMaintenance = computed(() => props.node.isInMaintenanceMode ?? false)
+const decommissioned = computed(() => isDecommissioned(props.node))
 const nodeIconColor = computed(() =>
   isUnmanaged.value ? 'var(--p-surface-400)' : getClassIconColor(props.node.class),
 )
@@ -222,7 +224,14 @@ function handleOverflowClick(event) {
       </span>
       <span class="tree-node-label"
         >{{ node.name
-        }}<span v-if="showAlias" class="tree-node-alias"> ({{ node.alias }})</span></span
+        }}<span v-if="showAlias" class="tree-node-alias"> ({{ node.alias }})</span
+        ><span
+          v-if="decommissioned"
+          v-tooltip.right="'Scheduled for deletion by the server'"
+          class="tree-node-decommissioned"
+        >
+          [Decommissioned]</span
+        ></span
       >
       <span
         v-if="showStatusDot"
@@ -348,11 +357,13 @@ function handleOverflowClick(event) {
   text-overflow: ellipsis;
 }
 
-.tree-node-alias {
+.tree-node-alias,
+.tree-node-decommissioned {
   color: var(--p-text-muted-color);
 }
 
-.tree-node-row.selected .tree-node-alias {
+.tree-node-row.selected .tree-node-alias,
+.tree-node-row.selected .tree-node-decommissioned {
   color: var(--p-primary-contrast-color);
   opacity: 0.8;
 }

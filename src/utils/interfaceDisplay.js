@@ -1,16 +1,48 @@
 // Texts as in the legacy client (`Interface.java`, `InterfaceListLabelProvider`). The server sends
 // OSPF and 802.1x states as bare codes, with no `*Text` companion.
 
-/** Interface flags (`IF_*` in include/nxcldefs.h). */
-export const IF_FLAGS = {
-  PHYSICAL_PORT: 0x00000002,
-  EXCLUDE_FROM_TOPOLOGY: 0x00000004,
-  CREATED_MANUALLY: 0x00000010,
-  INCLUDE_IN_ICMP_POLL: 0x00000040,
-  DISABLE_SNMP_STATUS_POLL: 0x00000080,
-  DISABLE_ICMP_STATUS_POLL: 0x00000100,
-  DISABLE_AGENT_STATUS_POLL: 0x00000200,
-  OSPF_INTERFACE: 0x00000400,
+/**
+ * Interface flags under the names the server sends them as booleans since netxms df9076064b,
+ * with their `IF_*` bits (include/nxcldefs.h), which older servers send as one `flags` number.
+ */
+export const IF_FLAG_BITS = {
+  syntheticMask: 0x00000001,
+  physicalPort: 0x00000002,
+  excludeFromTopology: 0x00000004,
+  loopback: 0x00000008,
+  manuallyCreated: 0x00000010,
+  peerReflection: 0x00000020,
+  includeInIcmpPoll: 0x00000040,
+  disableSnmpStatusPoll: 0x00000080,
+  disableIcmpStatusPoll: 0x00000100,
+  disableAgentStatusPoll: 0x00000200,
+  ospf: 0x00000400,
+  pseudo: 0x00000800,
+}
+
+/** The flags a user may change (`IF_USER_FLAGS_MASK`); the server keeps the others. */
+export const IF_USER_FLAG_NAMES = [
+  'excludeFromTopology',
+  'includeInIcmpPoll',
+  'disableSnmpStatusPoll',
+  'disableIcmpStatusPoll',
+  'disableAgentStatusPoll',
+]
+
+/**
+ * @param {number|Record<string, boolean>|null|undefined} flags - named booleans, or the bit mask
+ *   of an older server
+ * @returns {Record<string, boolean>} every name of IF_FLAG_BITS
+ */
+export function namedInterfaceFlags(flags) {
+  const named = flags && typeof flags === 'object' ? flags : null
+  const bits = named ? 0 : Number(flags) || 0
+  return Object.fromEntries(
+    Object.entries(IF_FLAG_BITS).map(([name, bit]) => [
+      name,
+      named ? named[name] === true : (bits & bit) !== 0,
+    ]),
+  )
 }
 
 /** Expected interface states (`IF_EXPECTED_STATE_*`). */
@@ -52,19 +84,19 @@ const DOT1X_BACKEND_STATE_TEXT = [
   'IGNORE',
 ]
 
-/** @param {{ flags?: number }} iface */
+/** @param {{ flags?: Record<string, boolean> }} iface - as adaptInterface leaves it */
 export function isPhysicalPort(iface) {
-  return ((iface?.flags ?? 0) & IF_FLAGS.PHYSICAL_PORT) !== 0
+  return iface?.flags?.physicalPort === true
 }
 
-/** @param {{ flags?: number }} iface */
+/** @param {{ flags?: Record<string, boolean> }} iface - as adaptInterface leaves it */
 export function isOspfInterface(iface) {
-  return ((iface?.flags ?? 0) & IF_FLAGS.OSPF_INTERFACE) !== 0
+  return iface?.flags?.ospf === true
 }
 
-/** @param {{ flags?: number }} iface */
+/** @param {{ flags?: Record<string, boolean> }} iface - as adaptInterface leaves it */
 export function isCreatedManually(iface) {
-  return ((iface?.flags ?? 0) & IF_FLAGS.CREATED_MANUALLY) !== 0
+  return iface?.flags?.manuallyCreated === true
 }
 
 export function ospfStateText(iface) {
@@ -171,7 +203,7 @@ export function interfacePropertiesPatch(draft, original) {
     patch.requiredPollCount = draft.requiredPollCount ?? 0
   }
   const userFlags = changedUserFlags(draft.userFlags, original?.userFlags)
-  if (userFlags) patch.userFlags = userFlags
+  if (userFlags) patch[original?.flagsPatchKey ?? 'userFlags'] = userFlags
   const mac = String(draft.macAddress ?? '').trim()
   if (isCreatedManually(original) && mac !== String(original?.macAddress ?? '').trim()) {
     patch.macAddress = mac

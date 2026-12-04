@@ -42,6 +42,7 @@ import { interfacePropertiesPatch, isValidMacAddress } from '@/utils/interfaceDi
 import { communicationPatch, isValidHostName } from '@/utils/nodeCommunication'
 import { propertyGroupPatch, rackCabinetPatch } from '@/utils/dataCenterProperties'
 import { wirelessDomainZonePatch } from '@/utils/zoneDisplay'
+import { businessServicePatch } from '@/utils/businessServiceProperties'
 import { useUpdateDataCenterGroup } from '@/queries/useDataCenterQueries'
 import { useZoningEnabled } from '@/queries/useServerQueries'
 
@@ -323,6 +324,7 @@ const { draft, isDirty, isSaving, saveError, save, cancel } = usePropertyEditor(
     }
     Object.assign(payload, rackCabinetPatch(data, details.value))
     Object.assign(payload, wirelessDomainZonePatch(data, details.value))
+    Object.assign(payload, businessServicePatch(data, details.value))
     Object.assign(payload, communicationPatch(data, details.value))
     await updateProperties({ id: data.id, payload })
     // After the patch that carries `externalGateway`: the server checks the new name for an

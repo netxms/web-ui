@@ -34,7 +34,7 @@
   "index": 2,
   "macAddress": "00:09:0f:aa:00:01",
   "ipAddressList": ["203.0.113.1/29"],
-  "flags": 0,
+  "flags": { "physicalPort": false, "manuallyCreated": false, "ospf": false, "loopback": false, "excludeFromTopology": false, "includeInIcmpPoll": false, "disableSnmpStatusPoll": false, "disableIcmpStatusPoll": false, "disableAgentStatusPoll": false },
   "description": "WAN uplink to ISP",
   "ifAlias": "WAN",
   "type": 6,

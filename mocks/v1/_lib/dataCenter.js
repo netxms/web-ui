@@ -1,6 +1,13 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { addObject, getAddedObjects, getFixtureObject, getObject, patchObject } from './objectStore.js'
+import {
+  addObject,
+  getAddedObjects,
+  getFixtureObject,
+  getObject,
+  objectsOfClass,
+  patchObject,
+} from './objectStore.js'
 
 // Server-side handlers for the data center classes (Facility, PowerDomain, CoolingZone, Room) and
 // rack room placement: rooms.cpp and object_dc_container_config.cpp in the server's webapi.
@@ -387,8 +394,13 @@ export function objectHandler(req, res) {
   if (ROUND_TRIP_CLASSES.has(object.class)) return object
   const fixture = getFixtureObject(id)
   // Asset links read back, as the asset lookups in objects/query.POST.js do; the rest of an
-  // asset keeps its fixture.
-  if (object.class !== 'Asset') return fixture
+  // asset keeps its fixture. The linked object names its asset, 0 for none (df9076064b).
+  if (object.class !== 'Asset') {
+    const asset = objectsOfClass(['Asset']).find(
+      (a) => a.linkedObjectId === id && !a.componentSerial,
+    )
+    return { ...fixture, assetId: asset?.id ?? 0 }
+  }
   return {
     ...fixture,
     linkedObjectId: object.linkedObjectId,

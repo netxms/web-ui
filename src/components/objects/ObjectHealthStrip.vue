@@ -15,7 +15,7 @@ import {
 } from '@/utils/objectUtils'
 import { formatAgeCompact, formatDurationCompact, formatDateTime } from '@/utils/timeFormat'
 import { NO_STATUS_EXPLANATION_CLASSES } from '@/actions/objectActions'
-import { isDecommissioned } from '@/utils/nodeDecommission'
+import { deletionScheduleText, isDecommissioned } from '@/utils/nodeDecommission'
 import { objectTarget, perspectiveForClass } from '@/utils/routeTargets'
 import { useNavTarget } from '@/composables/useNavTarget'
 
@@ -156,7 +156,7 @@ function explainStatus() {
 
     <div
       v-if="decommissioned"
-      v-tooltip.bottom="'Scheduled for deletion by the server'"
+      v-tooltip.bottom="deletionScheduleText(object)"
       class="strip-segment"
     >
       <Tag value="Decommissioned" severity="secondary" icon="pi pi-calendar-times" />

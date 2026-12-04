@@ -100,7 +100,27 @@ describe('useAssetLinkMutations', () => {
 })
 
 describe('useAssetLinkLookups', () => {
-  it('finds the asset of an object below the asset root', async () => {
+  const documents = (byId) => objectsApi.getObject.mockImplementation((id) => Promise.resolve(byId[id]))
+
+  it('reads the asset the object names', async () => {
+    documents({
+      502: { id: 502, class: 'Node', name: 'web-01', assetId: 851 },
+      851: { id: 851, class: 'Asset', name: 'srv-dc-02' },
+    })
+    const { fetchObjectAsset } = withSetup(useAssetLinkLookups)
+    expect(await fetchObjectAsset(502)).toEqual({ id: 851, name: 'srv-dc-02' })
+    expect(objectsApi.queryObjects).not.toHaveBeenCalled()
+  })
+
+  it('answers null when the object names no asset', async () => {
+    documents({ 502: { id: 502, class: 'Node', name: 'web-01', assetId: 0 } })
+    const { fetchObjectAsset } = withSetup(useAssetLinkLookups)
+    expect(await fetchObjectAsset(502)).toBeNull()
+    expect(objectsApi.queryObjects).not.toHaveBeenCalled()
+  })
+
+  it('finds the asset below the asset root when an older server does not say', async () => {
+    documents({ 502: { id: 502, class: 'Node', name: 'web-01' } })
     objectsApi.queryObjects.mockResolvedValue([
       { object: { id: 851, name: 'srv-dc-02', class: 'Asset' }, fields: {} },
     ])
@@ -112,7 +132,8 @@ describe('useAssetLinkLookups', () => {
     expect(query).toContain('linkedObjectId == 502')
   })
 
-  it('answers null for an object without an asset', async () => {
+  it('answers null from an older server for an object without an asset', async () => {
+    documents({ 502: { id: 502, class: 'Node', name: 'web-01' } })
     objectsApi.queryObjects.mockResolvedValue([])
     const { fetchObjectAsset } = withSetup(useAssetLinkLookups)
     expect(await fetchObjectAsset(502)).toBeNull()

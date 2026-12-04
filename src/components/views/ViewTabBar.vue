@@ -720,7 +720,6 @@ html.app-dark .view-tab-bar {
   color: var(--p-primary-color);
   background: var(--p-surface-card);
   border-color: var(--p-surface-border);
-  font-weight: 500;
 }
 
 .view-tab-icon {
@@ -731,6 +730,7 @@ html.app-dark .view-tab-bar {
   max-width: 10rem;
   overflow: hidden;
   text-overflow: ellipsis;
+  font-weight: 500;
 }
 
 .view-tab-badge {

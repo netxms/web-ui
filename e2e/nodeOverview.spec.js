@@ -72,7 +72,7 @@ test.describe('on the fixtures', () => {
     await expect(capabilities.locator('.capability-group').first()).toBeVisible()
     expect(await groups()).toEqual([
       ['Access', ['SNMP']],
-      ['Device Data', ['Entity MIB']],
+      ['Device Data', ['Config Backup', 'Entity MIB']],
     ])
 
     await capabilities.getByRole('button', { name: /Show inactive/ }).click()
@@ -90,6 +90,30 @@ test.describe('on the fixtures', () => {
     await expect(communications.locator('.port-chip', { hasText: 'Loss' })).toHaveText(/4%/)
     expect(await labels(communications)).toContain('SNMP Version')
     await expect(page.getByText('dmz-ro')).toHaveCount(0)
+  })
+
+  test("Inventory, ping jitter and Device Backup from the node's document", async ({ page }) => {
+    await page.goto('/infrastructure/522/status')
+    const inventory = await rows(card(page, 'Inventory'))
+    expect(inventory).toEqual(
+      expect.arrayContaining([
+        ['Vendor', 'Fortinet'],
+        ['Product Name', 'FortiGate-100F'],
+        ['Serial Number', 'FG100FTK21004567'],
+        ['OSPF Router ID', '10.20.0.1'],
+      ]),
+    )
+    const communications = card(page, 'Communications')
+    await expect(communications.locator('.port-chip', { hasText: 'Jitter' })).toHaveText(/3 ms/)
+
+    const backup = await rows(card(page, 'Device Backup'))
+    expect(backup).toEqual(
+      expect.arrayContaining([
+        ['Registered', 'Yes'],
+        ['Last Job Status', 'Failed'],
+        ['Failure Reason', 'SSH login refused by the device'],
+      ]),
+    )
   })
 
   test('no Ping row when the server does not collect it', async ({ page }) => {
@@ -130,11 +154,27 @@ test.describe('on the fixtures', () => {
 test.describe('on a server', () => {
   test.skip(useMocks, 'reads what the server collects')
 
-  test('the Ping row shows what the server answers for the average', async ({ page }) => {
+  test('the Ping row shows what the server answers for the average', async ({ page, server }) => {
+    const node = readTargets().node
+    const document = await server.read(`/v1/objects/${node}`)
+    if ('icmpStatistics' in document) {
+      // Since netxms ecceb94e67 the document carries them and nothing else is asked.
+      await page.goto(`/infrastructure/${node}/status`)
+      const communications = card(page, 'Communications')
+      await expect(communications).toBeVisible()
+      if (document.icmpStatistics) {
+        await expect(communications.locator('.port-chip', { hasText: 'Avg' })).toHaveText(
+          new RegExp(`${document.icmpStatistics.average} ms`),
+        )
+      } else {
+        expect(await labels(communications)).not.toContain('Ping')
+      }
+      return
+    }
     const average = page.waitForResponse(
       (r) => r.url().includes('/query-metric?') && r.url().includes('ICMP.ResponseTime.Average'),
     )
-    await page.goto(`/infrastructure/${readTargets().node}/status`)
+    await page.goto(`/infrastructure/${node}/status`)
     const response = await average
     test.info().annotations.push({ type: 'ICMP average', description: String(response.status()) })
     const communications = card(page, 'Communications')

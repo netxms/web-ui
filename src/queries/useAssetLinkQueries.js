@@ -67,6 +67,13 @@ export function useAssetLinkLookups() {
 
   /** @returns {Promise<{ id: number, name: string } | null>} */
   async function fetchObjectAsset(objectId) {
+    // Since netxms df9076064b the object names its asset (0 for none); older servers are asked.
+    const { assetId } = await fetchObject(objectId)
+    if (assetId === 0) return null
+    if (assetId) {
+      const asset = await fetchObject(assetId)
+      return { id: asset.id, name: asset.name }
+    }
     const results = await queryObjects({
       query: objectAssetQuery(objectId),
       rootObjectId: ASSET_ROOT_ID,

@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import {
   capabilityGroups,
+  deviceBackupRows,
   icmpChips,
+  inventoryFields,
   locationFields,
   postalAddressLine,
   stateRows,
@@ -176,5 +178,97 @@ describe('capabilityGroups', () => {
       ['Role', ['Bridge', 'Router']],
       ['Network', ['LLDP', 'VLANs', 'CDP']],
     ])
+  })
+})
+
+describe('icmpChips jitter', () => {
+  it('adds jitter when the document carries it', () => {
+    const chips = icmpChips({ average: 4, packetLoss: 0, jitter: 2 })
+    expect(chips.map((c) => [c.label, c.value])).toEqual([
+      ['Avg', '4 ms'],
+      ['Loss', '0%'],
+      ['Jitter', '2 ms'],
+    ])
+  })
+})
+
+describe('inventoryFields', () => {
+  it("lists the node's hardware and agent identity in legacy's order, leaving out empty ones", () => {
+    const fields = inventoryFields({
+      type: 'physical',
+      hypervisorType: '',
+      vendor: 'MikroTik',
+      productName: 'CRS328',
+      serialNumber: 'HE30A1',
+      driverName: 'MIKROTIK',
+      hardwareId: '0a1b2c',
+      agentVersion: '6.0.1',
+      agentId: '7f3e-01',
+      ospfRouterId: '10.0.0.1',
+    })
+    expect(fields.map((f) => f.label)).toEqual([
+      'Node Type',
+      'Vendor',
+      'Product Name',
+      'Serial Number',
+      'Driver',
+      'Hardware ID',
+      'Agent Version',
+      'Agent ID',
+      'OSPF Router ID',
+    ])
+    expect(fields.find((f) => f.key === 'agentId').monospace).toBe(true)
+  })
+})
+
+describe('deviceBackupRows', () => {
+  it('says whether the node is registered, and the last job when the server sends it', () => {
+    const node = {
+      capabilities: { registeredForBackup: true },
+      lastConfigBackupJobStatus: 'failed',
+      lastConfigBackupJobTime: '2026-12-03T10:00:00Z',
+      lastConfigBackupJobMessage: 'Login failed',
+    }
+    const list = deviceBackupRows(node)
+    expect(list.map((r) => r.label)).toEqual([
+      'Registered',
+      'Last Job Status',
+      'Last Job Time',
+      'Failure Reason',
+    ])
+    expect(list[0].value).toBe('Yes')
+    expect(list[1]).toMatchObject({ value: 'Failed', tone: 'danger' })
+    expect(list[3].value).toBe('Login failed')
+  })
+
+  it('shows only Registered for a server that does not send the job', () => {
+    expect(rows(deviceBackupRows({ capabilities: {} }))).toEqual([['Registered', 'No']])
+  })
+})
+
+describe('stateRows from the node document', () => {
+  it('adds last agent contact, a network path problem and EtherNet/IP texts', () => {
+    const labels = stateRows(
+      {
+        capabilities: { isNativeAgent: true },
+        lastAgentCommTime: '2026-12-03T10:00:00Z',
+        networkPathCheck: { reason: 'routerDown', description: 'Router gw-01 is down' },
+        cipStateText: 'Operational',
+        cipStatusText: 'Owned',
+        cipExtendedStatusText: null,
+      },
+      () => null,
+    ).map((r) => r.label)
+    expect(labels).toEqual([
+      'Last Agent Contact',
+      'Network Path Problem',
+      'Device State',
+      'Device Status',
+    ])
+  })
+
+  it('leaves out the agent contact of a node without the agent', () => {
+    const list = stateRows({ lastAgentCommTime: '2026-12-03T10:00:00Z', capabilities: {} }, () => null)
+    expect(list).toEqual([])
   })
 })

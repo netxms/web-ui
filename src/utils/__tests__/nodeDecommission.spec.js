@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   buildDecommissionRequest,
+  deletionScheduleText,
   isDecommissioned,
   isDecommissionFormValid,
 } from '@/utils/nodeDecommission'
@@ -9,6 +10,10 @@ describe('isDecommissioned', () => {
   it('reads state.decommissioned from the node document', () => {
     expect(isDecommissioned({ state: { decommissioned: true } })).toBe(true)
     expect(isDecommissioned({ state: { decommissioned: false } })).toBe(false)
+  })
+
+  it('reads isDecommissioned from an object summary', () => {
+    expect(isDecommissioned({ id: 1, class: 'Node', isDecommissioned: true })).toBe(true)
   })
 
   it('is false for a summary without state, and for no object', () => {
@@ -53,5 +58,19 @@ describe('isDecommissionFormValid', () => {
     expect(isDecommissionFormValid({ mode: 'date', date: new Date(now) }, now)).toBe(false)
     expect(isDecommissionFormValid({ mode: 'date', date: new Date(now - 1000) }, now)).toBe(false)
     expect(isDecommissionFormValid({ mode: 'date', date: new Date(now + 60_000) }, now)).toBe(true)
+  })
+})
+
+describe('deletionScheduleText', () => {
+  it('names the date when the document carries it', () => {
+    expect(deletionScheduleText({ decommissionTime: '2026-12-31T02:00:00Z' })).toMatch(
+      /^Scheduled for deletion by the server on \S/,
+    )
+  })
+
+  it('says only that it is scheduled from an older server', () => {
+    expect(deletionScheduleText({ decommissionTime: null })).toBe(
+      'Scheduled for deletion by the server',
+    )
   })
 })

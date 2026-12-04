@@ -27,7 +27,13 @@ export function objectZoneText(object, zoneNames) {
   const uin = object?.zoneUIN
   if (uin == null) return null
   if (object.class === 'WirelessDomain' && uin === ZONE_INHERITED) {
-    return 'Inherited from wireless controller'
+    const effective = object.effectiveZoneUIN
+    // Null from servers before netxms 8ed882363f, which do not say which zone that is.
+    if (effective == null) return 'Inherited from wireless controller'
+    if (effective === ZONE_INHERITED) {
+      return 'None: no wireless controller, or controllers in different zones'
+    }
+    return `${zoneLabel(effective, zoneNames)}, inherited from wireless controller`
   }
   return zoneLabel(uin, zoneNames)
 }
@@ -50,6 +56,20 @@ export function wirelessDomainZoneOptions(current, zoneNames) {
     { value: ZONE_INHERITED, label: INHERIT_LABEL },
     ...uins.map((uin) => ({ value: uin, label: zoneLabel(uin, zoneNames) })),
   ]
+}
+
+/**
+ * Zones a node or cluster can move to: all but its own, by UIN.
+ *
+ * @param {number|null} current - the object's `zoneUIN`
+ * @param {Map<number, string>} zoneNames
+ * @returns {Array<{ value: number, label: string }>}
+ */
+export function zoneMoveOptions(current, zoneNames) {
+  return [...(zoneNames?.keys() ?? [])]
+    .filter((uin) => Number.isFinite(uin) && uin !== current)
+    .sort((a, b) => a - b)
+    .map((uin) => ({ value: uin, label: zoneLabel(uin, zoneNames) }))
 }
 
 /**

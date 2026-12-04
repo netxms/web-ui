@@ -151,8 +151,8 @@ async function readIcmpStatistics(objectId) {
 }
 
 /**
- * ICMP response statistics of a node's primary address: the document's `icmpStatistics` when
- * the server sends it (OBJ-24), otherwise two internal metric reads.
+ * ICMP response statistics of a node's primary address: the document's `icmpStatistics` from a
+ * server that sends it (null there means none collected yet), otherwise two internal metric reads.
  *
  * @param {import('vue').MaybeRefOrGetter<object|null>} object - adapted object document
  */
@@ -162,7 +162,7 @@ export function useIcmpStatistics(object) {
     const node = toValue(object)
     return (
       node?.class === 'Node' &&
-      !fromDocument.value &&
+      node.icmpStatistics === undefined &&
       !!node.ipAddress?.address &&
       node.ipAddress.address !== '0.0.0.0' &&
       node.icmp?.statCollectionMode !== 'off'
@@ -792,6 +792,15 @@ export function useDecommissionNode() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, body }) => objectsApi.decommissionNode(id, body),
+    onSuccess: (_, { id }) => invalidateNodeLifecycle(queryClient, id),
+  })
+}
+
+/** A cluster moves its member nodes too, and subnet membership is rebuilt, so trees reload. */
+export function useChangeObjectZone() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, zoneUIN }) => objectsApi.changeObjectZone(id, zoneUIN),
     onSuccess: (_, { id }) => invalidateNodeLifecycle(queryClient, id),
   })
 }

@@ -48,6 +48,23 @@ describe('ObjectTreeNode alias display', () => {
   })
 })
 
+describe('ObjectTreeNode decommissioned node', () => {
+  beforeEach(() => {
+    pinia = createPinia()
+    setActivePinia(pinia)
+  })
+
+  it('marks a node the summary says is decommissioned, as legacy does', () => {
+    const wrapper = mountNode({ id: 512, name: 'db-replica', status: 6, isDecommissioned: true })
+    expect(wrapper.find('.tree-node-decommissioned').text()).toBe('[Decommissioned]')
+  })
+
+  it('marks nothing on other nodes', () => {
+    const wrapper = mountNode({ id: 505, name: 'web-02', status: 6, isDecommissioned: false })
+    expect(wrapper.find('.tree-node-decommissioned').exists()).toBe(false)
+  })
+})
+
 describe('ObjectTreeNode new-tab gestures', () => {
   const NODE = { id: 7, name: 'switch-01', class: 'Node', status: 0 }
   const targetFor = (node) => ({ name: 'infrastructure', params: { objectId: node.id } })

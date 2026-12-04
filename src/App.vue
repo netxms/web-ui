@@ -13,6 +13,7 @@ import { useTheme } from '@/composables/useTheme'
 import { provideObjectIcons } from '@/composables/useObjectIcons'
 import RenameObjectDialog from '@/components/objects/RenameObjectDialog.vue'
 import DecommissionNodeDialog from '@/components/objects/DecommissionNodeDialog.vue'
+import ChangeZoneDialog from '@/components/objects/ChangeZoneDialog.vue'
 import EffectiveRightsDialog from '@/components/objects/EffectiveRightsDialog.vue'
 import ScreenshotDialog from '@/components/objects/ScreenshotDialog.vue'
 import InterfaceActionDialogs from '@/components/objects/InterfaceActionDialogs.vue'
@@ -155,6 +156,14 @@ const decommissionVisible = ref(false)
 function onObjectDecommission({ detail }) {
   decommissionTarget.value = detail.object
   decommissionVisible.value = true
+}
+
+const changeZoneTarget = ref(null)
+const changeZoneVisible = ref(false)
+
+function onObjectChangeZone({ detail }) {
+  changeZoneTarget.value = detail.object
+  changeZoneVisible.value = true
 }
 
 const effectiveRightsTarget = ref(null)
@@ -302,6 +311,7 @@ async function runDeletion(objects, { removeDCI }) {
 onMounted(() => {
   document.addEventListener('object:rename', onObjectRename)
   document.addEventListener('object:decommission', onObjectDecommission)
+  document.addEventListener('object:changeZone', onObjectChangeZone)
   document.addEventListener('object:delete', onObjectDelete)
   document.addEventListener('object:effectiveRights', onObjectEffectiveRights)
   document.addEventListener('object:screenshot', onObjectScreenshot)
@@ -317,6 +327,7 @@ onMounted(() => {
 onUnmounted(() => {
   document.removeEventListener('object:rename', onObjectRename)
   document.removeEventListener('object:decommission', onObjectDecommission)
+  document.removeEventListener('object:changeZone', onObjectChangeZone)
   document.removeEventListener('object:delete', onObjectDelete)
   document.removeEventListener('object:effectiveRights', onObjectEffectiveRights)
   document.removeEventListener('object:screenshot', onObjectScreenshot)
@@ -358,6 +369,12 @@ onUnmounted(() => {
     visible
     :object="decommissionTarget"
     @update:visible="decommissionVisible = $event"
+  />
+  <ChangeZoneDialog
+    v-if="changeZoneVisible"
+    visible
+    :object="changeZoneTarget"
+    @update:visible="changeZoneVisible = $event"
   />
   <EffectiveRightsDialog
     v-if="effectiveRightsVisible"

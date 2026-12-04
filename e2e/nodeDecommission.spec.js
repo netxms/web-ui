@@ -97,6 +97,23 @@ test.describe('on the fixtures', () => {
     expect(bodies).toEqual([{ clearIpAddresses: false }])
   })
 
+  test('the dialog names the deletion date the server holds', async ({ page }) => {
+    await page.goto(`/infrastructure/${DECOMMISSIONED_NODE}/overview`)
+    await openHeaderMenu(page)
+    await menuItem(page, 'Decommission...').click()
+    await expect(dialog(page)).toContainText(/scheduled for deletion on \S/)
+  })
+
+  test('another decommissioned row is marked and offers no Manage', async ({ page }) => {
+    // db-primary, beside db-replica in db-cluster, so the tree opens on both.
+    await page.goto('/infrastructure/509/overview')
+    const row = page.locator('.tree-node-row').filter({ hasText: 'db-replica' })
+    await expect(row).toContainText('[Decommissioned]')
+    await row.click({ button: 'right' })
+    await expect(menuItem(page, 'Decommission...')).toBeVisible()
+    await expect(menuItem(page, 'Manage')).toHaveCount(0)
+  })
+
   test("the open decommissioned node's tree row hides Manage", async ({ page }) => {
     await page.goto(`/infrastructure/${DECOMMISSIONED_NODE}/overview`)
     await expect(header(page).getByText('Decommissioned')).toBeVisible()

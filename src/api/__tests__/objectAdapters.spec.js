@@ -227,6 +227,61 @@ describe('adaptObject interface fields', () => {
       peerLastUpdated: null,
       parentInterfaceId: 0,
       userFlags: null,
+      flagsPatchKey: null,
+    })
+  })
+
+  it('reads flags as named booleans, the changeable ones written back under `flags`', () => {
+    const iface = adaptObject({
+      id: 7,
+      class: 'Interface',
+      name: 'ether1',
+      flags: { physicalPort: true, ospf: true, excludeFromTopology: true, pseudo: false },
+    })
+    expect(iface.flags).toMatchObject({ physicalPort: true, ospf: true, manuallyCreated: false })
+    expect(iface.isPhysicalPort).toBe(true)
+    expect(iface.userFlags).toEqual({
+      excludeFromTopology: true,
+      includeInIcmpPoll: false,
+      disableSnmpStatusPoll: false,
+      disableIcmpStatusPoll: false,
+      disableAgentStatusPoll: false,
+    })
+    expect(iface.flagsPatchKey).toBe('flags')
+  })
+
+  it("turns an older server's bit mask into the same names, written back under `userFlags`", () => {
+    const iface = adaptObject({
+      id: 7,
+      class: 'Interface',
+      name: 'ether1',
+      flags: 0x02 | 0x10,
+      userFlags: { excludeFromTopology: false },
+    })
+    expect(iface.flags).toMatchObject({ physicalPort: true, manuallyCreated: true, ospf: false })
+    expect(iface.isPhysicalPort).toBe(true)
+    expect(iface.flagsPatchKey).toBe('userFlags')
+  })
+})
+
+describe('adaptObject business service polling', () => {
+  it('reads the poll switches from `polling.flags`', () => {
+    const service = adaptObject({
+      id: 9,
+      class: 'BusinessService',
+      polling: { flags: { disableStatusPoll: true, disableConfigurationPoll: false } },
+    })
+    expect(service.polling.flags).toEqual({
+      disableStatusPoll: true,
+      disableConfigurationPoll: false,
+    })
+  })
+
+  it("reads them from an older server's flags bits", () => {
+    const service = adaptObject({ id: 9, class: 'BusinessService', flags: 0x02 })
+    expect(service.polling.flags).toEqual({
+      disableStatusPoll: false,
+      disableConfigurationPoll: true,
     })
   })
 })

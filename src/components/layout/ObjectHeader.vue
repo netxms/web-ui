@@ -5,7 +5,7 @@ import ActionContextMenu from '@/components/actions/ActionContextMenu.vue'
 import ObjectIcon from '@/components/objects/ObjectIcon.vue'
 import { anchorEventAt } from '@/utils/menuAnchor'
 import { getStatusInfo } from '@/utils/objectUtils'
-import { isDecommissioned } from '@/utils/nodeDecommission'
+import { deletionScheduleText, isDecommissioned } from '@/utils/nodeDecommission'
 
 const props = defineProps({
   object: {
@@ -87,7 +87,7 @@ function showActionsMenu(event) {
       </span>
       <span
         v-if="decommissioned"
-        v-tooltip.bottom="'Scheduled for deletion by the server'"
+        v-tooltip.bottom="deletionScheduleText(object)"
         class="object-header-decommissioned"
       >
         <i class="pi pi-calendar-times" />

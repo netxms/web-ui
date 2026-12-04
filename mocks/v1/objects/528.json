@@ -34,7 +34,7 @@
   "index": 1,
   "macAddress": "a4:34:d9:cc:01:02",
   "ipAddressList": ["10.10.1.50/24"],
-  "flags": 0,
+  "flags": { "physicalPort": false, "manuallyCreated": false, "ospf": false, "loopback": false, "excludeFromTopology": false, "includeInIcmpPoll": false, "disableSnmpStatusPoll": false, "disableIcmpStatusPoll": false, "disableAgentStatusPoll": false },
   "description": "Wireless radio interface",
   "ifAlias": "",
   "type": 71,

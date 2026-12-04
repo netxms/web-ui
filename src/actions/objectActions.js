@@ -37,6 +37,7 @@ import { dispatchMaintenanceResult } from '@/utils/maintenanceResult'
 import { isDemoDashboardId, deleteDemoDashboard } from '@/api/demoDashboardStorage'
 import { queryClient } from '@/queries/config'
 import { objectKeys } from '@/queries/useObjectQueries'
+import { serverKeys } from '@/queries/useServerQueries'
 import {
   CONTAINER_PARENT_CLASSES,
   getCreatableClasses,
@@ -755,13 +756,14 @@ const objectActions = [
         },
       },
       {
-        // The object document does not say whether an asset is linked, so this is always
-        // offered and the dialog looks the asset up.
+        // `assetId` 0 says no asset is linked; a server before netxms df9076064b does not say
+        // (null), so the item stays and the dialog looks the asset up.
         id: 'object.organize.unlinkFromAsset',
         label: 'Unlink from asset',
         icon: 'pi pi-times-circle',
         priority: 6,
         objectClasses: ASSET_LINK_TARGET_CLASSES,
+        isApplicable: (ctx) => ctx.object.assetId !== 0,
         command: ({ actionContext }) => {
           dispatchObjectEvent('asset:unlinkFromAsset', { object: actionContext.object })
         },
@@ -793,14 +795,19 @@ const objectActions = [
         },
       },
       {
-        // Placement, not a scalar field: PATCH /objects/{id} has no zoneUIN, and the
-        // WebAPI exposes no zone-change endpoint, so this cannot live in Properties yet.
+        // A move with side effects (subnets, agent connection), not a Properties field. A
+        // cluster takes its member nodes along; the server refuses a member node on its own.
         id: 'object.organize.changeZone',
         label: 'Change zone...',
         icon: 'pi pi-map',
         priority: 9,
-        objectClasses: ['Node'],
-        command: () => notifyNotImplemented('Change zone'),
+        objectClasses: ['Node', 'Cluster'],
+        requiredObjectRight: 'MODIFY',
+        isApplicable: () =>
+          queryClient.getQueryData(serverKeys.info())?.options?.zoningEnabled === true,
+        command: ({ actionContext }) => {
+          dispatchObjectEvent('object:changeZone', { object: actionContext.object })
+        },
       },
       {
         // A manual peer link (topology placement). Single interface only, as in legacy: the

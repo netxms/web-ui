@@ -63,7 +63,7 @@ test.describe('on the fixtures', () => {
 
     await page.goto(`/infrastructure/${DOMAIN}/status`)
     await expect(rowValue(card(page, 'Identity'), 'Zone')).toHaveText(
-      'Inherited from wireless controller',
+      'Default (0), inherited from wireless controller',
     )
 
     // Back to the fixture's zone for the next run against the same dev server.
@@ -101,8 +101,11 @@ test.describe('on a server', () => {
     expect(created.zoneUIN).toBe(-1)
 
     await page.goto(`/infrastructure/${id}/status`)
+    // A domain without controllers has no effective zone; servers before 8ed882363f do not say.
     await expect(rowValue(card(page, 'Identity'), 'Zone')).toHaveText(
-      'Inherited from wireless controller',
+      'effectiveZoneUIN' in created
+        ? 'None: no wireless controller, or controllers in different zones'
+        : 'Inherited from wireless controller',
     )
 
     await page.goto(`/infrastructure/${id}/properties?section=wireless-domain-zone`)

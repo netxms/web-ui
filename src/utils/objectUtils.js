@@ -92,8 +92,9 @@ export const PROTOTYPE_DISCOVERY_METHOD_OPTIONS = [
   { value: 5, label: 'Script', dataLabel: 'Script name' },
 ]
 
+/** Business service check thresholds; 0 is the server default, as legacy's first choice. */
 export const STATUS_THRESHOLD_OPTIONS = [
-  { value: -1, label: 'Default', key: 'default' },
+  { value: 0, label: 'Default', key: 'default' },
   { value: 1, label: 'Warning', key: 'warning' },
   { value: 2, label: 'Minor', key: 'minor' },
   { value: 3, label: 'Major', key: 'major' },

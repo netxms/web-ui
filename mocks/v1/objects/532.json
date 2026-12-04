@@ -34,6 +34,7 @@
   "aiHint": "",
   "customAttributes": [],
   "zoneUIN": 100,
+  "effectiveZoneUIN": 100,
   "children": [],
   "parents": [500],
   "responsibleUsers": []
