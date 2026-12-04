@@ -1,18 +1,19 @@
 <script setup>
 /**
- * Screenshot of a node's Windows or Linux desktop, taken through the agent. Unlike the legacy
- * view the session is typed, not discovered: the WebAPI cannot read the `Agent.SessionAgents`
- * table.
+ * Screenshot of a node's Windows or Linux desktop, taken through the agent's session agent.
  */
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
+import Select from 'primevue/select'
 import ToggleSwitch from 'primevue/toggleswitch'
 import FormField from '@/components/common/FormField.vue'
 import { takeScreenshot } from '@/api/objectsApi'
+import { useUserSessions } from '@/queries/useNodeInventoryQueries'
 import { safeFilename } from '@/utils/csvExport'
+import { toSessionRow } from '@/utils/nodeInventory'
 
 const props = defineProps({
   visible: { type: Boolean, required: true },
@@ -35,6 +36,47 @@ const autoRefresh = ref(false)
 let timer = null
 /** Guards against an in-flight capture landing after a newer one, or after close. */
 let captureToken = 0
+/** The capture an opening asks for, held until the session to take is known. */
+let captureOnOpen = false
+
+// Opened from the menu, the dialog reads the node's sessions: the node document does not say
+// which desktop runs the session agent, and without one the agent refuses.
+const readsSessions = computed(() => props.visible && !props.sessionName)
+const { data: sessionsData, isError: sessionsFailed } = useUserSessions(
+  () => props.object?.id ?? null,
+  { enabled: readsSessions },
+)
+
+/** Sessions a capture can reach; null while they are read. */
+const agentSessions = computed(() => {
+  if (!readsSessions.value || sessionsFailed.value || !sessionsData.value) return null
+  return (sessionsData.value.entries ?? [])
+    .map(toSessionRow)
+    .filter((row) => row.hasSessionAgent)
+    .map((row) => ({
+      value: row.screenshotSession,
+      label: row.user ? `${row.user} (${row.screenshotSession})` : row.screenshotSession,
+    }))
+})
+
+/** A given session name, or no list to pick from: the name is typed, blank for the console. */
+const typesSession = computed(() => !!props.sessionName || sessionsFailed.value)
+const noAgentSession = computed(() => agentSessions.value?.length === 0)
+const canCapture = computed(() => typesSession.value || !!agentSessions.value?.length)
+
+function captureWhenReady() {
+  if (!captureOnOpen) return
+  if (!typesSession.value) {
+    if (!agentSessions.value) return
+    if (!agentSessions.value.some((option) => option.value === session.value)) {
+      session.value = agentSessions.value[0]?.value ?? ''
+    }
+  }
+  captureOnOpen = false
+  if (canCapture.value) capture()
+}
+
+watch([agentSessions, typesSession], captureWhenReady)
 
 function releaseImage() {
   if (imageUrl.value) {
@@ -86,9 +128,11 @@ watch(
       session.value = props.sessionName ?? ''
       errorMessage.value = null
       capturedAt.value = null
-      capture()
+      captureOnOpen = true
+      captureWhenReady()
     } else {
       // The blob URL leaks for the life of the document unless revoked.
+      captureOnOpen = false
       captureToken++
       autoRefresh.value = false
       stopTimer()
@@ -135,11 +179,25 @@ function close() {
       <div class="screenshot-controls">
         <FormField label="Session" class="session-field" group>
           <InputText
+            v-if="typesSession"
             v-model="session"
             placeholder="Console"
             size="small"
             aria-label="Session name"
             @keyup.enter="capture"
+          />
+          <Select
+            v-else
+            v-model="session"
+            :options="agentSessions ?? []"
+            option-label="label"
+            option-value="value"
+            :loading="!agentSessions"
+            :disabled="!agentSessions?.length"
+            :placeholder="agentSessions ? 'None' : 'Reading sessions...'"
+            size="small"
+            aria-label="Session"
+            @change="capture"
           />
         </FormField>
         <Button
@@ -147,6 +205,7 @@ function close() {
           icon="pi pi-camera"
           size="small"
           :loading="isCapturing"
+          :disabled="!canCapture"
           @click="capture"
         />
         <FormField label="Auto-refresh" class="auto-field" group>
@@ -156,6 +215,9 @@ function close() {
       </div>
 
       <Message v-if="errorMessage" severity="error" :closable="false">{{ errorMessage }}</Message>
+      <Message v-else-if="noAgentSession" severity="info" :closable="false">
+        No desktop session on this node runs the session agent.
+      </Message>
 
       <div class="screenshot-stage">
         <img

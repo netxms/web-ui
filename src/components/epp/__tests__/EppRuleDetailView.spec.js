@@ -407,3 +407,49 @@ describe('EppRuleDetailView Condition tab', () => {
     expect(section(wrapper, 'time').text()).toContain('Days of week')
   })
 })
+
+describe('EppRuleDetailView rule replaced by a newer copy', () => {
+  const saveButton = (wrapper) => wrapper.findAll('button').find((b) => b.text() === 'Save')
+  const FRAME = { time: 8001700, date: 0 }
+
+  async function openOnTime(rule = makeRule()) {
+    const wrapper = mountEditor(rule, ['CORE'], { section: 'time' })
+    await nextTick()
+    await nextTick()
+    return wrapper
+  }
+
+  it('keeps an edit and the open panel when the same rule arrives again unchanged', async () => {
+    const wrapper = await openOnTime()
+    expect(isOpen(wrapper, 'time')).toBe(true)
+    await wrapper.find('textarea').setValue('edited before the refetch')
+
+    await wrapper.setProps({ rule: makeRule() })
+
+    expect(isOpen(wrapper, 'time')).toBe(true)
+    expect((await saveAndGet(wrapper)).comments).toBe('edited before the refetch')
+  })
+
+  it('takes a changed copy of the same rule, and the open panels stay', async () => {
+    const wrapper = await openOnTime()
+
+    await wrapper.setProps({ rule: makeRule({ comments: 'changed on the server' }) })
+
+    expect(wrapper.find('textarea').element.value).toBe('changed on the server')
+    expect(isOpen(wrapper, 'time')).toBe(true)
+    expect(saveButton(wrapper).attributes('disabled')).toBeDefined()
+  })
+
+  it('starts over on another rule', async () => {
+    const wrapper = await openOnTime()
+
+    await wrapper.setProps({ rule: makeRule({ guid: 'rule-2' }) })
+
+    expect(isOpen(wrapper, 'time')).toBe(false)
+  })
+
+  it('opens a rule with time frames with nothing to save', () => {
+    const wrapper = mountEditor(makeRule({ timeFrames: [FRAME] }), ['CORE'])
+    expect(saveButton(wrapper).attributes('disabled')).toBeDefined()
+  })
+})

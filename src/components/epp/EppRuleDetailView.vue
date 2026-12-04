@@ -354,10 +354,15 @@ function buildForm(rule) {
   }
 }
 
-const form = ref(buildForm(props.rule))
-const formSnapshot = ref(JSON.stringify(buildForm(props.rule)))
+/** The form's content; each build gives time frames new random row keys. */
+function formContent(f) {
+  return JSON.stringify(f, (key, value) => (key === '_key' ? undefined : value))
+}
 
-const isDirty = computed(() => isNew.value || JSON.stringify(form.value) !== formSnapshot.value)
+const form = ref(buildForm(props.rule))
+const formSnapshot = ref(formContent(form.value))
+
+const isDirty = computed(() => isNew.value || formContent(form.value) !== formSnapshot.value)
 
 function makeFlag(flag) {
   return computed({
@@ -734,12 +739,16 @@ const sectionIcons = computed(() => {
   }
 })
 
+// The section hands over a new copy of the same rule whenever its chain is read again.
 watch(
   () => props.rule,
-  (rule) => {
+  (rule, previous) => {
     const f = buildForm(rule)
+    const sameRule = !!rule && rule.guid === previous?.guid
+    if (sameRule && formContent(f) === formContent(buildForm(previous))) return
     form.value = f
-    formSnapshot.value = JSON.stringify(f)
+    formSnapshot.value = formContent(f)
+    if (sameRule) return
     expandedPanels.value = computeInitialExpanded(f)
     expandedActionRows.value = new Set()
   },

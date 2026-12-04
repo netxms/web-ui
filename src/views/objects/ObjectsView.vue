@@ -36,12 +36,12 @@ import UnbindChildrenFromContainerDialog from '@/components/objects/UnbindChildr
 import MoveToContainerDialog from '@/components/objects/MoveToContainerDialog.vue'
 import MaintenanceDialog from '@/components/objects/MaintenanceDialog.vue'
 import StatusExplanationDialog from '@/components/objects/StatusExplanationDialog.vue'
-import { useContextMenu } from '@/composables/useContextMenu'
 import { useTreeDrop } from '@/composables/useTreeDrop'
 import { BIND_TO_CONTAINER_CLASSES, MOVABLE_CLASSES } from '@/actions/objectActions'
 import { canBindChild } from '@/utils/objectCreationRules'
 import { DRAG_AND_DROP_PREFERENCES } from '@/utils/treeDragDrop'
 import { useActions, extractPrimaryActions } from '@/composables/useActions'
+import { withDocumentFields } from '@/utils/objectUtils'
 import { useTemplateBinding } from '@/composables/useTemplateBinding'
 import { useActionShortcuts } from '@/composables/useActionShortcuts'
 import { useObjectDeletionNavigation } from '@/composables/useObjectDeletionNavigation'
@@ -893,7 +893,8 @@ const activeContextView = computed(
   () => shownContextViews.value.find((v) => v.id === activeView.value) ?? null,
 )
 
-const treeContextMenu = useContextMenu({ domains: ['object'] })
+/** The context of the last right click in the tree, rows as the tree has them. */
+const treeMenuClick = ref(null)
 const treeMenuRef = ref(null)
 const filterState = ref({ text: '', tokens: [] })
 
@@ -1129,23 +1130,13 @@ function handleTreeContextMenu(event, node, { selection, path, paths } = {}) {
   }
   // A right click outside a multi-selection has already collapsed the range, so the tree
   // reports no selection.
-  treeContextMenu.contextRef.value = {
-    object: withOpenObjectState(node),
+  treeMenuClick.value = {
+    object: node,
     viewContext: 'objectTree',
-    selection: selection?.map(withOpenObjectState),
+    selection,
     treeParents,
   }
   treeMenuRef.value?.show(event)
-}
-
-/**
- * Tree rows are summaries without `state`; the open object's row borrows it from the loaded
- * document, so a decommissioned node's row hides Manage as the header does.
- */
-function withOpenObjectState(object) {
-  const details = resolvedObjectDetails.value
-  if (!object || !details || String(details.id) !== String(object.id)) return object
-  return { ...object, state: details.state }
 }
 
 const contextMenuTargetObject = ref(null)
@@ -1161,6 +1152,25 @@ function handleToggleExpand(path) {
 
 // Tools for the context menu target object
 const contextMenuObjectId = computed(() => contextMenuTargetObject.value?.id ?? null)
+
+// A string, as the route's id, so the open object's cached document answers at once.
+const { data: contextMenuObjectDetails } = useObject(
+  computed(() => (contextMenuObjectId.value == null ? null : String(contextMenuObjectId.value))),
+)
+
+// Rows borrow from the clicked object's document, read on the click as its tools are, so the
+// menu offers what the header does once it arrives.
+const treeMenuContext = computed(() => {
+  const ctx = treeMenuClick.value
+  if (!ctx) return null
+  const documents = [contextMenuObjectDetails.value, resolvedObjectDetails.value]
+  return {
+    ...ctx,
+    object: withDocumentFields(ctx.object, documents),
+    selection: ctx.selection?.map((object) => withDocumentFields(object, documents)),
+  }
+})
+const { menuItems: treeMenuItems } = useActions(treeMenuContext, { domains: ['object'] })
 const { data: contextMenuToolsData, isLoading: contextMenuToolsLoading } =
   useObjectToolsForObject(contextMenuObjectId)
 const { iconByToolId: contextMenuToolIcons } = useObjectToolIcons(contextMenuToolsData)
@@ -1172,10 +1182,10 @@ useObjectIcons()?.want(() => [
 ])
 
 const treeContextMenuItems = computed(() => {
-  const items = [...treeContextMenu.menuItems.value]
+  const items = [...treeMenuItems.value]
   if (!contextMenuObjectId.value) return items
   // Server-defined tools belong to one object; a range keeps only the static children.
-  if (treeContextMenu.contextRef.value?.selection?.length > 1) return items
+  if (treeMenuClick.value?.selection?.length > 1) return items
   const toolsContent = buildToolsContent(contextMenuToolsData.value, {
     loading: contextMenuToolsLoading.value,
     onExecute: (tool) => {
@@ -1189,15 +1199,11 @@ const treeContextMenuItems = computed(() => {
   return injectToolsIntoMenu(items, toolsContent)
 })
 
-// Tree entries are summaries without `capabilities`, `platformName` and `state`; the open object's
-// document supplies them, so Tools items gated on them (screenshot, agent log, MIB Explorer) can
-// show, and a decommissioned node does not offer Manage.
+// The selection holds tree summaries; the open object's document fills in the rest.
 const headerActionContext = computed(() => {
   const ctx = selectionStore.primaryContext
-  const details = resolvedObjectDetails.value
-  if (!ctx?.object || !details || String(details.id) !== String(ctx.object.id)) return ctx
-  const { capabilities, platformName, state } = details
-  return { ...ctx, object: { ...ctx.object, capabilities, platformName, state } }
+  if (!ctx?.object) return ctx
+  return { ...ctx, object: withDocumentFields(ctx.object, [resolvedObjectDetails.value]) }
 })
 
 const { menuItems: staticMenuItems } = useActions(headerActionContext, { domains: ['object'] })

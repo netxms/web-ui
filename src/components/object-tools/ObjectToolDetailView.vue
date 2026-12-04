@@ -579,8 +579,8 @@ const dataFieldLabel = computed(() => {
                   </label>
                   <template v-if="form.flags.setupTcpTunnel">
                     <p class="card-hint">
-                      Only the desktop client can open the tunnel. The web console does not run
-                      this tool.
+                      Only the desktop client can open the tunnel, so the web console leaves this
+                      tool out of its Tools menus.
                     </p>
                     <div class="form-field">
                       <label for="t-remoteport">Remote port</label>

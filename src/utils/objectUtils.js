@@ -452,6 +452,23 @@ export function getNavItem(apiObject) {
   return { id: apiObject.id, label: config.label, icon: config.icon, route: config.route }
 }
 
+/**
+ * Object summaries (tree rows, the selection) lack `capabilities`, `platformName` and `state`,
+ * which menu items test (Take screenshot, agent log, MIB Explorer, Manage on a decommissioned
+ * node); this borrows them from a loaded document of the same object.
+ *
+ * @param {object} summary
+ * @param {Array<object|null|undefined>} documents - checked in order
+ * @returns {object} the summary itself when no document matches
+ */
+export function withDocumentFields(summary, documents) {
+  if (!summary) return summary
+  const document = documents.find((doc) => doc && String(doc.id) === String(summary.id))
+  if (!document) return summary
+  const { capabilities, platformName, state } = document
+  return { ...summary, capabilities, platformName, state }
+}
+
 const NODE_LIKE_CLASSES = new Set(['Node', 'Cluster', 'MobileDevice', 'Sensor'])
 
 export function isNodeLike(objectClass) {

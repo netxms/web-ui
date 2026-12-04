@@ -1,6 +1,7 @@
 import { computed, toValue } from 'vue'
 import { useQuery, useQueries, useMutation, useQueryClient } from '@tanstack/vue-query'
 import * as objectToolsApi from '@/api/objectToolsApi'
+import { isMenuTool } from '@/utils/toolMenuUtils'
 import { STATIC_TIER } from './config'
 
 export const objectToolKeys = {
@@ -66,8 +67,8 @@ export function useObjectToolIcons(tools) {
       listCarriesIcons.value
         ? []
         : list.value
-            // Menus never show these, so their icons are not needed.
-            .filter((tool) => tool.name && !tool.flags?.disabled && tool.type !== 'command')
+            // Menus never show the others, so their icons are not needed.
+            .filter(isMenuTool)
             .map((tool) => ({
               queryKey: objectToolKeys.detail(tool.id),
               queryFn: () => objectToolsApi.getObjectTool(tool.id),

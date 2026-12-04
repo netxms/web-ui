@@ -1,3 +1,16 @@
+import { needsDesktopClient } from '@/utils/objectToolUtils'
+
+/**
+ * Whether a tool is offered in a Tools menu. A browser can neither launch a local command nor
+ * open the local port a TCP tunnel needs; legacy's web client hides local commands too.
+ *
+ * @param {object} tool
+ * @returns {boolean}
+ */
+export function isMenuTool(tool) {
+  return !!tool?.name && !tool.flags?.disabled && tool.type !== 'command' && !needsDesktopClient(tool)
+}
+
 /**
  * Tool names use "->" as path separator and "&" as accelerator markers:
  *   "&Info->&Agent->&Loaded subagents"  ->  Info > Agent > Loaded subagents
@@ -15,8 +28,7 @@ export function buildToolMenuTree(tools, onExecute, { iconFor } = {}) {
   const root = { children: new Map() }
 
   for (const tool of tools) {
-    // The command type cannot be launched from a web browser.
-    if (!tool.name || tool.flags?.disabled || tool.type === 'command') continue
+    if (!isMenuTool(tool)) continue
 
     const segments = tool.name.split('->').map((s) => s.replace(/&/g, '').trim())
     let node = root

@@ -26,6 +26,7 @@ const chains = [
 
 const chainsData = ref(chains)
 const chainsError = ref(null)
+const chainLoading = ref(false)
 const permissions = ref({ manageEpp: true })
 
 const chainRules = {
@@ -43,8 +44,12 @@ vi.mock('@/queries/useEppQueries', () => ({
     error: chainsError,
   }),
   useEppChain: (chainId) => ({
-    data: computed(() => ({ id: chainId.value, version: 1, rules: chainRules[chainId.value] })),
-    isLoading: ref(false),
+    data: computed(() =>
+      chainLoading.value
+        ? undefined
+        : { id: chainId.value, version: 1, rules: chainRules[chainId.value] },
+    ),
+    isLoading: chainLoading,
     isFetching: ref(false),
     isError: ref(false),
     error: ref(null),
@@ -114,16 +119,17 @@ window.matchMedia =
   }))
 import EppSection from '@/views/configuration/sections/EppSection.vue'
 import EppTable from '@/components/epp/EppTable.vue'
+import EppRuleDetailView from '@/components/epp/EppRuleDetailView.vue'
 
 let pinia
 
-function mountSection() {
+function mountSection(stubs = {}) {
   return mount(EppSection, {
     global: {
       plugins: [pinia, PrimeVue, ConfirmationService, ToastService],
       directives: { tooltip: Tooltip },
       mocks: { $plural: (n, s) => `${n} ${s}` },
-      stubs: { teleport: true },
+      stubs: { teleport: true, ...stubs },
     },
   })
 }
@@ -376,5 +382,50 @@ describe('EppSection chain selection', () => {
     const wrapper = mountSection()
     await nextTick()
     expect(wrapper.findComponent(EppTable).props('error')).toEqual(chainsError.value)
+  })
+})
+
+describe('EppSection rule link', () => {
+  beforeEach(() => {
+    pinia = createPinia()
+    setActivePinia(pinia)
+    route.query = { section: 'time' }
+  })
+
+  afterEach(() => {
+    pinia._e.stop()
+    chainLoading.value = false
+    route.params = { sectionId: 'epp' }
+    route.query = {}
+  })
+
+  it('opens the editor only once the rule has loaded, not as a new rule first', async () => {
+    route.params = { sectionId: 'epp', entityId: 'r2' }
+    chainLoading.value = true
+    const wrapper = mountSection({ EppRuleDetailView: true })
+    await nextTick()
+    expect(wrapper.findComponent(EppRuleDetailView).exists()).toBe(false)
+    expect(wrapper.text()).toContain('Loading...')
+
+    chainLoading.value = false
+    await nextTick()
+    const editor = wrapper.findComponent(EppRuleDetailView)
+    expect(editor.props('rule').guid).toBe('r2')
+    expect(editor.props('section')).toBe('time')
+  })
+
+  it('says so when the chain has no such rule', async () => {
+    route.params = { sectionId: 'epp', entityId: 'gone' }
+    const wrapper = mountSection({ EppRuleDetailView: true })
+    await nextTick()
+    expect(wrapper.findComponent(EppRuleDetailView).exists()).toBe(false)
+    expect(wrapper.text()).toContain('Rule not found')
+  })
+
+  it('opens a new rule at once', async () => {
+    route.params = { sectionId: 'epp', entityId: 'new' }
+    const wrapper = mountSection({ EppRuleDetailView: true })
+    await nextTick()
+    expect(wrapper.findComponent(EppRuleDetailView).props('rule')).toBeNull()
   })
 })

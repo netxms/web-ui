@@ -167,3 +167,68 @@ describe('ActionContextMenu submenu switching', () => {
     expect(expanded('Tools')).toBe(false)
   })
 })
+
+describe('ActionContextMenu submenu placement', () => {
+  const WINDOW_HEIGHT = 600
+  let itemTop
+  let submenuHeight
+
+  beforeEach(() => {
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(WINDOW_HEIGHT)
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(() => ({
+      top: itemTop,
+      bottom: itemTop + 30,
+      left: 0,
+      right: 0,
+      width: 0,
+      height: 30,
+    }))
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function () {
+      return this.classList.contains('p-contextmenu-submenu') ? submenuHeight : 30
+    })
+  })
+
+  afterEach(() => {
+    wrapper.unmount()
+    vi.restoreAllMocks()
+  })
+
+  /** Real transitions, so the submenu's enter hook positions it. */
+  async function openTools() {
+    wrapper = mount(ActionContextMenu, {
+      props: {
+        items: [{ id: 'tools', label: 'Tools', items: [{ id: 'ssh', label: 'SSH terminal' }] }],
+      },
+      global: { plugins: [PrimeVue], stubs: { transition: false } },
+      attachTo: document.body,
+    })
+    wrapper.vm.show(openEvent())
+    await wrapper.vm.$nextTick()
+    // Earlier specs leave their portalled menus in <body>.
+    const menu = [...document.querySelectorAll('.p-contextmenu')].at(-1)
+    menu
+      .querySelector('li[role="menuitem"] .p-contextmenu-item-content')
+      .dispatchEvent(new MouseEvent('mouseenter'))
+    await wrapper.vm.$nextTick()
+    return menu.querySelector('.p-contextmenu-submenu')
+  }
+
+  it('starts level with its item when it fits below', async () => {
+    itemTop = 100
+    submenuHeight = 200
+    expect((await openTools()).style.top).toBe('0px')
+  })
+
+  it('moves up only as far as it must to fit', async () => {
+    itemTop = 500
+    submenuHeight = 200
+    // Bottom edge 4px above the window's bottom: 596 - 200 = 396.
+    expect((await openTools()).style.top).toBe('-104px')
+  })
+
+  it('never goes above the top of the window', async () => {
+    itemTop = 500
+    submenuHeight = 700
+    expect((await openTools()).style.top).toBe('-496px')
+  })
+})

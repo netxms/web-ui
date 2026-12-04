@@ -97,15 +97,20 @@ function formSnapshot(f) {
 const form = ref(buildForm(props.definition))
 const activeTab = ref('general')
 
-// Both times are seconds; the agent gives the timeout to curl, and 0 to curl as 10 s.
-const MAX_SECONDS = 86400
+// Seconds, in legacy's ranges (WebServiceGeneral.java). Checked here rather than through
+// InputNumber's `max`, which clamps on blur and would silently rewrite a stored value.
+const MAX_TIMEOUT = 300
+const MAX_RETENTION = 3600
 
-// The legacy client labels the timeout in milliseconds, so its values can be 1000 times too long.
-const timeoutHint = computed(() =>
-  (form.value.requestTimeout ?? 0) >= 1000
-    ? 'Over 16 minutes. Earlier versions of this form and the legacy client asked for milliseconds here.'
-    : '0 uses the agent default of 10 seconds.',
-)
+function rangeError(value, max) {
+  return (value ?? 0) > max ? `Must be between 0 and ${max} seconds.` : null
+}
+
+const timeoutError = computed(() => rangeError(form.value.requestTimeout, MAX_TIMEOUT))
+const retentionError = computed(() => rangeError(form.value.cacheRetentionTime, MAX_RETENTION))
+
+// The agent gives the timeout to curl, and 0 to curl as 10 s.
+const timeoutHint = computed(() => timeoutError.value ?? '0 uses the agent default of 10 seconds.')
 
 watch(
   () => props.definition,
@@ -211,7 +216,12 @@ const title = computed(() =>
 )
 
 const canSave = computed(
-  () => isDirty.value && form.value.name.trim() !== '' && form.value.url.trim() !== '',
+  () =>
+    isDirty.value &&
+    form.value.name.trim() !== '' &&
+    form.value.url.trim() !== '' &&
+    !timeoutError.value &&
+    !retentionError.value,
 )
 
 function buildPayload() {
@@ -396,26 +406,39 @@ function discard() {
                         v-model="form.requestTimeout"
                         input-id="ws-timeout"
                         :min="0"
-                        :max="MAX_SECONDS"
+                        :use-grouping="false"
+                        :invalid="!!timeoutError"
                         :pt="{ pcInputText: { root: { 'aria-describedby': 'ws-timeout-hint' } } }"
                         class="field-input"
                       />
                       <span class="unit-label">seconds</span>
                     </div>
-                    <small id="ws-timeout-hint" class="hint-text">{{ timeoutHint }}</small>
+                    <small
+                      id="ws-timeout-hint"
+                      class="hint-text"
+                      :class="{ 'hint-text--error': timeoutError }"
+                      >{{ timeoutHint }}</small
+                    >
                   </div>
                 </div>
-                <div class="detail-field">
+                <div class="detail-field" :class="{ 'detail-field--hinted': retentionError }">
                   <label for="ws-cache">Cache retention</label>
-                  <div class="input-with-unit">
-                    <InputNumber
-                      v-model="form.cacheRetentionTime"
-                      input-id="ws-cache"
-                      :min="0"
-                      :max="MAX_SECONDS"
-                      class="field-input"
-                    />
-                    <span class="unit-label">seconds</span>
+                  <div class="field-stack">
+                    <div class="input-with-unit">
+                      <InputNumber
+                        v-model="form.cacheRetentionTime"
+                        input-id="ws-cache"
+                        :min="0"
+                        :use-grouping="false"
+                        :invalid="!!retentionError"
+                        :pt="{ pcInputText: { root: { 'aria-describedby': 'ws-cache-error' } } }"
+                        class="field-input"
+                      />
+                      <span class="unit-label">seconds</span>
+                    </div>
+                    <small v-if="retentionError" id="ws-cache-error" class="hint-text hint-text--error">{{
+                      retentionError
+                    }}</small>
                   </div>
                 </div>
                 <div class="options-checkboxes">
@@ -630,6 +653,10 @@ function discard() {
 .hint-text {
   font-size: 0.75rem;
   color: var(--p-text-muted-color);
+}
+
+.hint-text--error {
+  color: var(--p-red-500);
 }
 
 .unit-label {

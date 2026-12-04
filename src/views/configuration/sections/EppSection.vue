@@ -5,6 +5,7 @@ import { useEppChainDrafts } from '@/composables/useEppChainDrafts'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
 import SelectButton from 'primevue/selectbutton'
+import Skeleton from 'primevue/skeleton'
 import { Columns2, Rows3 } from 'lucide-vue-next'
 import EppTable from '@/components/epp/EppTable.vue'
 import EppActionStrip from '@/components/epp/EppActionStrip.vue'
@@ -14,6 +15,9 @@ import { useToast } from 'primevue/usetoast'
 import SmartFilterInput from '@/components/common/SmartFilterInput.vue'
 import RefetchIndicator from '@/components/common/RefetchIndicator.vue'
 import SectionHeader from '@/components/layout/SectionHeader.vue'
+import EntityDetailHeader from '@/components/layout/EntityDetailHeader.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
+import QueryErrorState from '@/components/common/QueryErrorState.vue'
 import EntityContextMenu from '@/components/common/EntityContextMenu.vue'
 import EppRuleDetailView from '@/components/epp/EppRuleDetailView.vue'
 import EppChainTabs from '@/components/epp/EppChainTabs.vue'
@@ -127,6 +131,10 @@ const editingRule = computed(() => {
   if (!isDetailView.value || entityId.value === 'new') return null
   return localRules.value.find((r) => r.guid === entityId.value) ?? null
 })
+
+// A rule link opens before its chain has loaded; the editor waits for the rule, or it would start
+// as a new rule's form and be rebuilt (panels, edits) when the rule arrives.
+const showsRuleEditor = computed(() => entityId.value === 'new' || !!editingRule.value)
 
 // Rules, version and dirty state belong to one chain. The active chain rides in `?chain=`, so
 // the `:entityId?` rule detail keeps working and a rule URL always names its chain.
@@ -958,17 +966,42 @@ function onMenuClick({ event, rule }) {
 </script>
 
 <template>
-  <EppRuleDetailView
-    v-if="isDetailView"
-    :rule="editingRule"
-    :chains="chains"
-    :chain-id="activeChainId"
-    :call-graph="callGraph"
-    :readonly="!canEditActiveChain"
-    :section="typeof route.query.section === 'string' ? route.query.section : null"
-    @close="closeDetail"
-    @saved="onRuleSaved"
-  />
+  <div v-if="isDetailView" class="epp-rule-detail-host">
+    <EppRuleDetailView
+      v-if="showsRuleEditor"
+      :rule="editingRule"
+      :chains="chains"
+      :chain-id="activeChainId"
+      :call-graph="callGraph"
+      :readonly="!canEditActiveChain"
+      :section="typeof route.query.section === 'string' ? route.query.section : null"
+      @close="closeDetail"
+      @saved="onRuleSaved"
+    />
+
+    <template v-else-if="isLoading">
+      <EntityDetailHeader title="Loading..." @back="closeDetail" />
+      <div class="detail-loading">
+        <Skeleton height="1.5rem" width="40%" class="mb-3" />
+        <Skeleton height="1rem" width="60%" class="mb-2" />
+        <Skeleton height="1rem" width="55%" class="mb-2" />
+      </div>
+    </template>
+
+    <template v-else-if="isError">
+      <EntityDetailHeader title="Error" @back="closeDetail" />
+      <QueryErrorState :error="error" @retry="refetch" />
+    </template>
+
+    <template v-else>
+      <EntityDetailHeader title="Rule not found" @back="closeDetail" />
+      <EmptyState
+        icon="pi pi-search"
+        title="Rule not found"
+        message="This chain has no such rule. It may have been deleted."
+      />
+    </template>
+  </div>
 
   <div v-else class="epp-section">
     <SectionHeader title="Event Processing" icon="pi pi-sitemap">
@@ -1376,10 +1409,19 @@ function onMenuClick({ event, rule }) {
 </template>
 
 <style scoped>
-.epp-section {
+.epp-section,
+.epp-rule-detail-host {
   display: flex;
   flex-direction: column;
   height: 100%;
+}
+
+.epp-rule-detail-host {
+  min-height: 0;
+}
+
+.detail-loading {
+  padding: 1rem;
 }
 
 /* Chain strip and its management buttons share one row, as in the desktop editor. */

@@ -16,6 +16,12 @@ describe('buildToolMenuTree', () => {
     expect(menu[1].items[0].items[0].label).toBe('Loaded subagents')
   })
 
+  it('leaves out a URL tool that sets up a TCP tunnel, which only the desktop client can open', () => {
+    const tunnel = { id: 5, name: 'Jump host', type: 'url', flags: { setupTcpTunnel: true } }
+    const menu = buildToolMenuTree([...tools, tunnel], vi.fn())
+    expect(menu.map((item) => item.label)).toEqual(['Connect', 'Info'])
+  })
+
   it('leaves out a disabled tool', () => {
     const disabled = { id: 4, name: 'Old', type: 'action', flags: { disabled: true } }
     const menu = buildToolMenuTree([...tools, disabled], vi.fn())

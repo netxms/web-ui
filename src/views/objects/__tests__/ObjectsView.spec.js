@@ -39,6 +39,14 @@ const OBJECTS = {
     class: 'Node',
     customAttributes: [{ name: 'isFake', value: '1' }],
   },
+  // Its document; a tree row has only the summary fields.
+  110: {
+    id: 110,
+    name: 'linux-01',
+    class: 'Node',
+    capabilities: { isNativeAgent: true },
+    platformName: 'Linux-x86_64',
+  },
   300: { id: 300, name: 'DC-1', class: 'Facility' },
   301: { id: 301, name: 'Hall 1', class: 'Room' },
   302: { id: 302, name: 'UPS-A', class: 'PowerDomain' },
@@ -79,15 +87,11 @@ vi.mock('@/queries/useObjectToolQueries', () => ({
   useObjectToolIcons: () => ({ iconByToolId: ref(new Map()) }),
 }))
 const contextRefs = vi.hoisted(() => [])
-vi.mock('@/composables/useContextMenu', () => ({
-  useContextMenu: () => {
-    const contextRef = ref(null)
-    contextRefs.push(contextRef)
-    return { menuItems: ref([]), contextRef }
-  },
-}))
 vi.mock('@/composables/useActions', () => ({
-  useActions: () => ({ menuItems: ref([]) }),
+  useActions: (contextRef) => {
+    contextRefs.push(contextRef)
+    return { menuItems: ref([]) }
+  },
   extractPrimaryActions: () => [],
 }))
 vi.mock('@/composables/useTemplateBinding', () => ({ useTemplateBinding: () => ({}) }))
@@ -375,6 +379,9 @@ describe('ObjectsView - data center views', () => {
   })
 })
 
+/** The latest right click's context; only the tree menu's carries `treeParents`. */
+const treeMenuContext = () => contextRefs.map((r) => r.value).findLast((v) => v?.treeParents)
+
 describe('ObjectsView - tree context menu', () => {
   it('tells the actions which parent each row hangs under', async () => {
     const { wrapper } = await mountAt('/infrastructure/108')
@@ -387,8 +394,22 @@ describe('ObjectsView - tree context menu', () => {
         paths: ['300-301', '10'],
       })
 
-    const context = contextRefs.map((r) => r.value).find((v) => v?.viewContext === 'objectTree')
+    const context = treeMenuContext()
     expect(context.treeParents.get(301).id).toBe(300)
     expect(context.treeParents.get(10).class).toBe('ServiceRoot')
+  })
+
+  it("gives the actions the clicked row's agent and platform from its document", async () => {
+    const { wrapper } = await mountAt('/infrastructure/108')
+    const summary = { id: 110, name: 'linux-01', class: 'Node' }
+    wrapper.findComponent(ObjectSidebarTree).vm.$emit('contextmenu', new MouseEvent('contextmenu'), summary, {})
+    await flushPromises()
+
+    const context = treeMenuContext()
+    expect(context.object).toMatchObject({
+      id: 110,
+      capabilities: { isNativeAgent: true },
+      platformName: 'Linux-x86_64',
+    })
   })
 })

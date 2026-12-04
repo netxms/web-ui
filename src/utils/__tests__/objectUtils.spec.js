@@ -9,6 +9,7 @@ import {
   getClassIcon,
   getClassLabel,
   getNavItem,
+  withDocumentFields,
   PROTOTYPE_DISCOVERY_METHOD_OPTIONS,
   getDciSeriesKind,
   getReachabilityChips,
@@ -194,6 +195,42 @@ describe('getNavItem', () => {
 
   it('returns null for unknown classes', () => {
     expect(getNavItem({ id: 99, class: 'SomethingElse', name: 'Test' })).toBeNull()
+  })
+})
+
+describe('withDocumentFields', () => {
+  const summary = { id: 100, class: 'Node', name: 'linux-01', effectiveRights: { read: true } }
+  const document = {
+    id: 100,
+    class: 'Node',
+    name: 'linux-01 (renamed)',
+    capabilities: { isNativeAgent: true },
+    platformName: 'Linux-x86_64',
+    state: { isDecommissioned: false },
+  }
+
+  it("takes capabilities, platform and state from the object's document, the rest from the summary", () => {
+    expect(withDocumentFields(summary, [document])).toEqual({
+      ...summary,
+      capabilities: { isNativeAgent: true },
+      platformName: 'Linux-x86_64',
+      state: { isDecommissioned: false },
+    })
+  })
+
+  it('matches a document by id across number and string', () => {
+    expect(withDocumentFields(summary, [{ ...document, id: '100' }]).platformName).toBe('Linux-x86_64')
+  })
+
+  it("ignores another object's document and missing ones", () => {
+    expect(withDocumentFields(summary, [null, { ...document, id: 101 }])).toBe(summary)
+  })
+
+  it('uses the first document that matches', () => {
+    const older = { ...document, platformName: 'Windows-x64' }
+    expect(withDocumentFields(summary, [undefined, document, older]).platformName).toBe(
+      'Linux-x86_64',
+    )
   })
 })
 

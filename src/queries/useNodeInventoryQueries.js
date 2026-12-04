@@ -149,7 +149,10 @@ export function useServices(objectId) {
 
 /**
  * @param {import('vue').MaybeRefOrGetter<number|null>} objectId
- * @param {{ refetchInterval?: import('vue').MaybeRefOrGetter<number|false> }} [options]
+ * @param {{
+ *   refetchInterval?: import('vue').MaybeRefOrGetter<number|false>,
+ *   enabled?: import('vue').MaybeRefOrGetter<boolean>,
+ * }} [options]
  */
 export function useUserSessions(objectId, options = {}) {
   return nodeQuery(
@@ -158,6 +161,7 @@ export function useUserSessions(objectId, options = {}) {
     objectId,
     {
       ...LIVE_AGENT_OPTIONS,
+      enabled: options.enabled,
       refetchInterval: computed(() => toValue(options.refetchInterval) ?? false),
     },
   )
