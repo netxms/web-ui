@@ -4,6 +4,7 @@ import { adaptObject } from '@/api/objectAdapters'
 import { getObject, queryObjects } from '@/api/objectsApi'
 import { objectAssetQuery } from '@/utils/assetLink'
 import { assetsBySerial, componentAssetQuery } from '@/utils/nodeInventory'
+import { patchAssetLink } from './objectCaches'
 import { assetPropertyKeys } from './useAssetPropertyQueries'
 import { ASSET_ROOT_ID, nodeInventoryKeys } from './useNodeInventoryQueries'
 import { objectKeys } from './useObjectQueries'
@@ -11,7 +12,8 @@ import { objectKeys } from './useObjectQueries'
 /**
  * Link and unlink. Each refreshes the asset, its properties (a link can write its serial number
  * or MAC address), every object named in `affectedIds` (the previous partners on both sides) and
- * the component assets of every node.
+ * the component assets of every node. Tree rows and lists take the new `assetId` at once: the
+ * object menus offer the unlink by it.
  */
 export function useAssetLinkMutations() {
   const queryClient = useQueryClient()
@@ -27,14 +29,19 @@ export function useAssetLinkMutations() {
   const link = useMutation({
     /** @param {{ assetId: number, payload: object, affectedIds?: number[] }} vars */
     mutationFn: ({ assetId, payload }) => assetApi.linkAsset(assetId, payload),
-    onSuccess: (_, { assetId, payload, affectedIds = [] }) =>
-      refresh(assetId, [payload.objectId, ...affectedIds]),
+    onSuccess: (_, { assetId, payload, affectedIds = [] }) => {
+      patchAssetLink(queryClient, assetId, payload.componentSerial ? null : payload.objectId)
+      refresh(assetId, [payload.objectId, ...affectedIds])
+    },
   })
 
   const unlink = useMutation({
     /** @param {{ assetId: number, affectedIds?: number[] }} vars */
     mutationFn: ({ assetId }) => assetApi.unlinkAsset(assetId),
-    onSuccess: (_, { assetId, affectedIds = [] }) => refresh(assetId, affectedIds),
+    onSuccess: (_, { assetId, affectedIds = [] }) => {
+      patchAssetLink(queryClient, assetId, null)
+      refresh(assetId, affectedIds)
+    },
   })
 
   return { link, unlink }

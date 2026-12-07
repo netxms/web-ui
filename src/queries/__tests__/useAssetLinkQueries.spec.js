@@ -72,6 +72,42 @@ describe('useAssetLinkMutations', () => {
     expect(keys).toContainEqual(nodeInventoryKeys.componentAssetsAll())
   })
 
+  it('moves the asset in the cached tree rows at once', async () => {
+    assetApi.linkAsset.mockResolvedValue({ assetId: 851, linkedObjectId: 502, componentSerial: '' })
+    assetApi.unlinkAsset.mockResolvedValue(null)
+    const treeKey = objectKeys.subTree(2, undefined)
+    queryClient.setQueryData(treeKey, [
+      { id: 502, assetId: 0 },
+      { id: 516, assetId: 851 },
+    ])
+    const { link, unlink } = withSetup(useAssetLinkMutations)
+    const assetIds = () => queryClient.getQueryData(treeKey).map((row) => row.assetId)
+
+    await link.mutateAsync({
+      assetId: 851,
+      payload: { objectId: 502, updateIdentification: true },
+      affectedIds: [516],
+    })
+    expect(assetIds()).toEqual([851, 0])
+
+    await unlink.mutateAsync({ assetId: 851, affectedIds: [502] })
+    expect(assetIds()).toEqual([0, 0])
+  })
+
+  it('leaves the object of a component link without the asset', async () => {
+    assetApi.linkAsset.mockResolvedValue({
+      assetId: 851,
+      linkedObjectId: 502,
+      componentSerial: 'S1',
+    })
+    const treeKey = objectKeys.subTree(2, undefined)
+    queryClient.setQueryData(treeKey, [{ id: 502, assetId: 0 }])
+    const { link } = withSetup(useAssetLinkMutations)
+
+    await link.mutateAsync({ assetId: 851, payload: { objectId: 502, componentSerial: 'S1' } })
+    expect(queryClient.getQueryData(treeKey)[0].assetId).toBe(0)
+  })
+
   it('unlinks and refreshes the object the asset left', async () => {
     assetApi.unlinkAsset.mockResolvedValue(null)
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries')

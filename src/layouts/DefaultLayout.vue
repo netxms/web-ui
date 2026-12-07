@@ -11,12 +11,15 @@ import GlobalSearch from '@/components/search/GlobalSearch.vue'
 import { useLayout } from '@/composables/useLayout'
 import { useAlarmFeed } from '@/composables/useAlarmFeed'
 import { useObjectStatusSync } from '@/composables/useObjectStatusSync'
+import { useObjectChangeStream } from '@/composables/useObjectChangeStream'
 import { useRegionFocus } from '@/composables/useRegionFocus'
 import { useFilterShortcut } from '@/composables/useFilterShortcut'
 import { useModuleRuntime } from '@/modules'
 
 useAlarmFeed()
-useObjectStatusSync()
+const objectChanges = useObjectChangeStream()
+// Status changes arrive with the stream; alarm-driven rereads only stand in while it is not open.
+useObjectStatusSync({ enabled: () => !objectChanges.isOpen.value })
 useModuleRuntime()
 
 // F6 pane cycling between the layout's landmark regions. `activeRegion` is the pane F6 last

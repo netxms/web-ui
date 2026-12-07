@@ -18,8 +18,13 @@ const DEMO_GROUP = {
   ],
 }
 
+/** The server's Network Maps root object. */
+export const NETWORK_MAP_ROOT_ID = 6
+
 export function getNetworkMapTree() {
-  return getObjectSubTree(6).then((tree) => (DEMO_CONTENT_ENABLED ? [...tree, DEMO_GROUP] : tree))
+  return getObjectSubTree(NETWORK_MAP_ROOT_ID).then((tree) =>
+    DEMO_CONTENT_ENABLED ? [...tree, DEMO_GROUP] : tree,
+  )
 }
 
 /**

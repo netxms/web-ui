@@ -1,4 +1,4 @@
-import { watch, onScopeDispose } from 'vue'
+import { watch, onScopeDispose, toValue } from 'vue'
 import { useQueryClient } from '@tanstack/vue-query'
 import { getObject } from '@/api/objectsApi'
 import { useAlarms } from '@/queries/useAlarmQueries'
@@ -9,9 +9,9 @@ import {
   patchStatuses,
 } from '@/utils/objectStatusSync'
 
-// The WebAPI does not push object changes, and the object tree is cached for minutes, so
-// without this a node's status in the tree and header lags its alarms until a reload.
-// Mounted once, from DefaultLayout.
+// For when no object change stream is open (a server without one, or the socket is down): the
+// object tree is cached for minutes, so without this a node's status in the tree and header lags
+// its alarms until a reload. Mounted once, from DefaultLayout.
 
 /** Beyond this many objects to reread (a link flap), the cached lists are refetched instead. */
 export const MAX_STATUS_READS = 100
@@ -23,7 +23,12 @@ const isStatusCache = (query) =>
   query.queryKey[0] === 'objects' && STATUS_CACHES.has(query.queryKey[1])
 const isDetail = (query) => query.queryKey[0] === 'objects' && query.queryKey[1] === 'detail'
 
-export function useObjectStatusSync() {
+/**
+ * @param {object} [options]
+ * @param {import('vue').MaybeRefOrGetter<boolean>} [options.enabled] - while false, alarm lists
+ *   are not compared; the first one after it turns true is the baseline
+ */
+export function useObjectStatusSync({ enabled = true } = {}) {
   const queryClient = useQueryClient()
   const { data } = useAlarms()
   let previous = null
@@ -31,8 +36,8 @@ export function useObjectStatusSync() {
   let running = false
   let stopped = false
 
-  watch(data, (alarms) => {
-    if (!alarms) {
+  watch([data, () => toValue(enabled)], ([alarms, on]) => {
+    if (!alarms || !on) {
       previous = null
       return
     }

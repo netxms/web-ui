@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import * as alarmsApi from '@/api/alarmsApi'
 import * as objectsApi from '@/api/objectsApi'
@@ -33,11 +33,11 @@ function alarm(id, source, severity, state = 0) {
   return { id, source, severity, state }
 }
 
-async function start(initialAlarms) {
+async function start(initialAlarms, options) {
   alarmsApi.getAlarms.mockResolvedValue(initialAlarms)
   const Host = defineComponent({
     setup() {
-      useObjectStatusSync()
+      useObjectStatusSync(options)
       return () => h('div')
     },
   })
@@ -97,6 +97,20 @@ describe('useObjectStatusSync', () => {
     expect(queryClient.getQueryState(TREE_KEY).dataUpdatedAt).toBe(treeUpdatedAt)
     expect(queryClient.getQueryData(objectKeys.detail('15')).status).toBe(4)
     expect(queryClient.getQueryData(objectKeys.detail(2)).status).toBe(4)
+  })
+
+  it('compares nothing while disabled, and starts from a new baseline after', async () => {
+    queryClient.setQueryData(TREE_KEY, tree())
+    const enabled = ref(false)
+    await start([], { enabled })
+    await poll([alarm(1, 15, 4)])
+    expect(objectsApi.getObject).not.toHaveBeenCalled()
+
+    enabled.value = true
+    await settle()
+    expect(objectsApi.getObject).not.toHaveBeenCalled()
+    await poll([alarm(1, 15, 4), alarm(2, 16, 4)])
+    expect(readIds()).toEqual([10, 16])
   })
 
   it('does nothing when an alarm is only acknowledged', async () => {

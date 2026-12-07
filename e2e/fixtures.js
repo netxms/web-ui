@@ -12,6 +12,8 @@ const READ_ONLY_POSTS = [
   /^\/v1\/logout$/,
   // Saves nothing: the comment is only returned. Tool calls run with the test account's rights.
   /^\/v1\/alarms\/\d+\/ai-comment$/,
+  // A change stream for this tab: the server keeps nothing once the socket closes.
+  /^\/v1\/objects\/changes\/stream$/,
   /^\/v1\/objects\/details$/,
   /^\/v1\/objects\/query$/,
   /^\/v1\/objects\/search$/,
@@ -169,6 +171,23 @@ export const test = base.extend({
           const { id } = await post('/v1/objects', { ...fields, class: objectClass, parentId, name })
           guard.owned.add(`/v1/objects/${id}`)
           return { id, name }
+        },
+        /**
+         * Changes something this test created straight on the server, as another console would:
+         * the page sees it only through what the server tells it.
+         */
+        write: async (method, path, data) => {
+          const owned = [...guard.owned].some(
+            (item) => path === item || path.startsWith(`${item}/`),
+          )
+          expect(owned, `${method} ${path} is not on this test's items`).toBe(true)
+          const response = await context.request.fetch(`/api${path}`, {
+            method,
+            headers: authHeaders(),
+            data,
+          })
+          expect(response.ok(), `${method} ${path}: ${response.status()}`).toBe(true)
+          return response.json().catch(() => null)
         },
         /**
          * Creates a user with the server's default rights, removed after the test. The password

@@ -9,8 +9,11 @@ import {
   saveDemoDashboard,
 } from './demoDashboardStorage'
 
+/** The server's Dashboards root object. */
+export const DASHBOARD_ROOT_ID = 7
+
 export function getDashboardTree() {
-  return getObjectSubTree(7).then((tree) => {
+  return getObjectSubTree(DASHBOARD_ROOT_ID).then((tree) => {
     if (!DEMO_CONTENT_ENABLED) return tree
     const demoGroup = {
       id: DEMO_GROUP_ID,
