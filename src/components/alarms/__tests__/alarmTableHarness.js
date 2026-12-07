@@ -43,6 +43,7 @@ vi.mock('@/queries/useAlarmQueries', () => ({
   }),
   useAlarmSourceObjects: () => ({ data: sourceObjects }),
   useAlarmDci: () => ({ data: dciId }),
+  useAlarms: () => ({ data: ref([]) }),
 }))
 vi.mock('@/queries/useServerQueries', () => ({
   useServerInfo: () => ({ data: computed(() => ({ options: serverOptions.value })) }),

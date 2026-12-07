@@ -67,6 +67,13 @@ export function useRestoreDeviceConfig() {
   })
 }
 
+/** Resolves once the job has started; the job itself runs on the server afterwards. */
+export function useStartDeviceConfigBackup() {
+  return useMutation({
+    mutationFn: (objectId) => deviceConfigBackupApi.startDeviceConfigBackup(objectId),
+  })
+}
+
 /**
  * Polls every 2s until a terminal state, like the legacy client. `retry: false` so a 404 (task
  * already evicted) settles as an error the caller reports as "outcome unknown".

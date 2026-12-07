@@ -417,7 +417,7 @@ const clusterResourceOptions = computed(() => {
                   <InputNumber
                     v-model="anomaly.sensitivity"
                     :input-id="id"
-                    :min="0.1"
+                    :min="0.01"
                     :max="100"
                     :min-fraction-digits="1"
                     :max-fraction-digits="2"
@@ -459,7 +459,7 @@ const clusterResourceOptions = computed(() => {
                     v-model="anomaly.minTrainingDays"
                     :input-id="id"
                     :min="1"
-                    :max="365"
+                    :max="30"
                     suffix=" days"
                     placeholder="7"
                     :disabled="!anomaly.enabled"

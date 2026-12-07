@@ -2,7 +2,6 @@
 /**
  * Differences from legacy:
  *
- * - No "Backup Now": the legacy action is NXCP-only, the WebAPI does not expose it.
  * - The Diff tab carries an explicit "Compare with" select, defaulting to the predecessor.
  * - Line diff, not character diff (see `@/utils/textDiff`).
  *
@@ -35,11 +34,13 @@ import {
   useDeviceConfigBackups,
   useDeviceConfigBackup,
   useInvalidateDeviceConfigBackups,
+  useStartDeviceConfigBackup,
 } from '@/queries/useDeviceConfigBackupQueries'
 import { useResizeHandle } from '@/composables/useResizeHandle'
 import { useWorkingState } from '@/composables/useWorkingState'
 import { safeFilename } from '@/utils/csvExport'
 import { downloadText } from '@/utils/fileDownload'
+import { notifyAction } from '@/utils/notify'
 import { diffLines, diffStats, diffToText } from '@/utils/textDiff'
 import { formatDateTime, formatDateTimeShort } from '@/utils/timeFormat'
 
@@ -52,6 +53,7 @@ const toast = useToast()
 const objectId = computed(() => props.object.id)
 const canReadContent = computed(() => hasObjectRight(props.object, 'READ_DEVICE_CONFIG'))
 const canRestore = computed(() => hasObjectRight(props.object, 'UPLOAD_DEVICE_CONFIG'))
+const canStartBackup = computed(() => hasObjectRight(props.object, 'CONTROL'))
 
 const { data, isLoading, isFetching, isError, error, refetch } = useDeviceConfigBackups(objectId)
 
@@ -59,6 +61,24 @@ const refreshSignal = inject('viewRefreshSignal', null)
 if (refreshSignal) watch(refreshSignal, () => refetch())
 
 const invalidateBackups = useInvalidateDeviceConfigBackups()
+
+const { mutate: startBackup, isPending: isStartingBackup } = useStartDeviceConfigBackup()
+
+function backupNow() {
+  startBackup(objectId.value, {
+    onSuccess: () => notifyAction('Backup job started', 'pi pi-play'),
+    onError: (err) => {
+      // The client already toasts a refused write.
+      if (err?.status === 403) return
+      toast.add({
+        severity: 'error',
+        summary: 'Cannot start device configuration backup',
+        detail: err?.message,
+        life: 5000,
+      })
+    },
+  })
+}
 
 /**
  * Newest first, sorted here: the status column compares each row with its successor in this
@@ -398,6 +418,15 @@ const diffState = computed(() => {
       <span v-if="!isLoading" class="backup-count">
         {{ $plural(filteredRows.length, 'backup', 'backups') }}
       </span>
+      <Button
+        v-if="canStartBackup"
+        label="Backup Now"
+        icon="pi pi-play"
+        size="small"
+        class="backup-now"
+        :loading="isStartingBackup"
+        @click="backupNow"
+      />
     </div>
 
     <Message v-if="providerMessage" severity="warn" :closable="false" class="backup-notice">
@@ -635,6 +664,10 @@ const diffState = computed(() => {
 .backup-count {
   font-size: 0.8125rem;
   color: var(--p-text-muted-color);
+}
+
+.backup-now {
+  margin-inline-start: auto;
 }
 
 .backup-notice {

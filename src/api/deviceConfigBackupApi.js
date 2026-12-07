@@ -3,8 +3,7 @@ import { get, post } from './client'
 /**
  * Listing backups needs only `read` on the node; their content needs `readDeviceConfig`, and a
  * refusal is audit-logged, so the view lists first and loads content lazily. 501 (provider
- * lacks the call) and 500 (provider unavailable) are rendered inline. There is no "Backup Now"
- * endpoint; legacy does it over NXCP.
+ * lacks the call) and 500 (provider unavailable) are rendered inline.
  */
 
 /**
@@ -29,6 +28,17 @@ export function getDeviceConfigBackups(objectId) {
  */
 export function getDeviceConfigBackup(objectId, backupId) {
   return get(`/v1/objects/${objectId}/device-config-backups/${backupId}`)
+}
+
+/**
+ * Start a backup job now (202). Its outcome lands in the node's `lastConfigBackupJob*` fields and,
+ * on success, as a new or re-checked backup in the list. 409: not registered, or a job is running.
+ *
+ * @param {number} objectId - Node object id.
+ * @returns {Promise<null>}
+ */
+export function startDeviceConfigBackup(objectId) {
+  return post(`/v1/objects/${objectId}/backup-device-config`)
 }
 
 /**

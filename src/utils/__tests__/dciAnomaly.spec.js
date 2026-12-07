@@ -239,6 +239,12 @@ describe('anomalyCellInfo', () => {
     expect(
       anomalyCellInfo(value({ learning: true, trainingIssues: ['dataReadError'] })).text,
     ).toBe('Cannot learn (collected values cannot be read)')
+    expect(anomalyCellInfo(value({ learning: true, trainingIssues: ['changesOnly'] })).text).toBe(
+      'Cannot learn (only changed values are stored)',
+    )
+    expect(
+      anomalyCellInfo(value({ learning: true, trainingIssues: ['insufficientHistory'] })),
+    ).toMatchObject({ kind: 'blocked', text: 'Cannot learn (retained history is too short)' })
     expect(anomalyCellInfo(value({ learning: true }))).toMatchObject({
       kind: 'learning',
       text: 'Learning',

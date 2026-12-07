@@ -514,6 +514,20 @@ export function bindObjectChild(parentId, childId, options = {}) {
   return put(`/v1/objects/${parentId}/children/${childId}${qs ? `?${qs}` : ''}`)
 }
 
+/**
+ * From one parent to another in one call. The server checks the new parent as if the old one were
+ * gone, so a rack or cooling zone member can change rooms; a refused move leaves the object where
+ * it was. Template and cluster links cannot be moved (400).
+ *
+ * @param {number} objectId
+ * @param {{ oldParentId: number, newParentId: number }} parents
+ * @param {object} [options] - request options (`suppressForbidden`)
+ * @returns {Promise<object>} the moved object's document
+ */
+export function moveObject(objectId, { oldParentId, newParentId }, options) {
+  return post(`/v1/objects/${objectId}/move`, { oldParentId, newParentId }, options)
+}
+
 export function unbindObjectChild(parentId, childId, options = {}) {
   const query = new URLSearchParams()
   if (options.removeDci) query.set('remove-dci', 'true')

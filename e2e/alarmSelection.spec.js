@@ -141,6 +141,24 @@ test('terminating several asks first', async ({ page }) => {
   await expect.poll(() => changes.length).toBe(2)
 })
 
+test('terminating one alarm asks first when its subordinates go with it', async ({ page }) => {
+  const alarms = ALARMS.map((alarm) => (alarm.id === 3 ? { ...alarm, parentId: 2 } : alarm))
+  const changes = await serveAlarms(page, alarms)
+  await page.goto('/alarms')
+
+  await rows(page).filter({ hasText: 'Node down' }).click({ button: 'right' })
+  await menuItem(page, 'Terminate').click()
+
+  const dialog = page.getByRole('alertdialog')
+  await expect(dialog).toContainText('Terminate alarm')
+  await expect(dialog).toContainText('Node down')
+  await expect(dialog).toContainText('1 subordinate alarm will be terminated as well.')
+  expect(changes).toEqual([])
+
+  await dialog.getByRole('button', { name: 'Terminate' }).click()
+  await expect.poll(() => changes).toEqual(['terminate 2'])
+})
+
 test('the keyboard selects, extends and clears', async ({ page }) => {
   await serveAlarms(page)
   await page.goto('/alarms')

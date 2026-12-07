@@ -1,8 +1,12 @@
 import { canBindChild } from '@/utils/objectCreationRules'
 
 /**
- * There is no move endpoint: bind into the new group, then unbind from the previous parents, so a
- * failure halfway leaves the object in both places. An object whose parent list is unknown is
+ * @typedef {(payload: {childId: number, oldParentId: number, newParentId: number}) => Promise} MoveFn
+ *   the server's one-call move (`POST /v1/objects/{id}/move`)
+ */
+
+/**
+ * Into the new group, out of every previous parent. An object whose parent list is unknown is
  * reported as failed: binding it would turn the move into a copy.
  *
  * @param {object} options
@@ -11,26 +15,49 @@ import { canBindChild } from '@/utils/objectCreationRules'
  * @param {(id: number) => Promise<{parents?: number[]}>} options.fetchParents - object detail
  * @param {(payload: {parentId: number, childId: number}) => Promise} options.bind
  * @param {(payload: {parentId: number, childId: number}) => Promise} options.unbind
+ * @param {MoveFn} [options.move]
  * @returns {Promise<{succeeded: Array, failed: Array}>}
  */
-export async function moveObjectsToGroup({ objects, group, fetchParents, bind, unbind }) {
+export async function moveObjectsToGroup({ objects, group, fetchParents, bind, unbind, move }) {
   const results = await Promise.allSettled(
     objects.map(async (object) => {
       const detail = await fetchParents(object.id)
       if (!Array.isArray(detail?.parents)) {
         throw new Error('Current group membership is unknown')
       }
-      const previousParents = detail.parents.filter((id) => id !== group.id)
-      await bind({ parentId: group.id, childId: object.id })
-      await Promise.all(previousParents.map((parentId) => unbind({ parentId, childId: object.id })))
+      await bindInPlaceOf({
+        parentId: group.id,
+        childId: object.id,
+        replacedIds: detail.parents.filter((id) => id !== group.id),
+        bind,
+        unbind,
+        // Already in the group: only the other parents go, which a move cannot express.
+        move: detail.parents.includes(group.id) ? undefined : move,
+      })
     }),
   )
   return splitResults(objects, results)
 }
 
 /**
- * Bind `childId` under `parentId` and unbind it from `replacedIds`, binding first so a refused
- * bind changes nothing. The server takes one parent of some kinds only (a rack's room and
+ * The one-call move, out of the first replaced parent; false when the server has no such route
+ * (404 or 405 from a server before it), so the caller binds and unbinds instead.
+ */
+async function moveInOneCall({ move, parentId, childId, replacedIds }) {
+  if (!move || replacedIds.length === 0) return false
+  try {
+    await move({ childId, oldParentId: replacedIds[0], newParentId: parentId })
+  } catch (error) {
+    if (error?.status === 404 || error?.status === 405) return false
+    throw error
+  }
+  return true
+}
+
+/**
+ * Bind `childId` under `parentId` and unbind it from `replacedIds`. Where the server can move
+ * in one call, it does so out of the first replaced parent and changes nothing when it refuses.
+ * Otherwise binding goes first, so a refused bind changes nothing. The server takes one parent of some kinds only (a rack's room and
  * cooling zone, a power domain's facility line) and answers 409 to a second: then the old parents
  * go first, and come back when the bind still fails. Without an access list of its own an object
  * has the rights of its parents, so one left with none is out of everyone's reach, the next bind
@@ -42,11 +69,24 @@ export async function moveObjectsToGroup({ objects, group, fetchParents, bind, u
  * @param {number[]} options.replacedIds
  * @param {(payload: {parentId: number, childId: number}) => Promise} options.bind
  * @param {(payload: {parentId: number, childId: number}) => Promise} options.unbind
- * @param {(id: number) => Promise<{class: string, parents?: number[]}>} options.fetchObject
+ * @param {MoveFn} [options.move]
+ * @param {(id: number) => Promise<{class: string, parents?: number[]}>} [options.fetchObject]
  */
-export async function bindInPlaceOf({ parentId, childId, replacedIds, bind, unbind, fetchObject }) {
+export async function bindInPlaceOf({
+  parentId,
+  childId,
+  replacedIds,
+  bind,
+  unbind,
+  move,
+  fetchObject,
+}) {
   const link = (id) => bind({ parentId: id, childId })
   const unlink = (id) => unbind({ parentId: id, childId })
+  if (await moveInOneCall({ move, parentId, childId, replacedIds })) {
+    for (const id of replacedIds.slice(1)) await unlink(id)
+    return
+  }
   try {
     await link(parentId)
   } catch (error) {
@@ -97,10 +137,11 @@ async function interimParent({ parentId, childId, replacedIds, fetchObject }) {
  * @param {{id: number, name: string}} options.target - destination container
  * @param {(payload: {parentId: number, childId: number}) => Promise} options.bind
  * @param {(payload: {parentId: number, childId: number}) => Promise} options.unbind
+ * @param {MoveFn} [options.move]
  * @param {(id: number) => Promise<{class: string, parents?: number[]}>} options.fetchObject
  * @returns {Promise<{succeeded: Array, failed: Array}>}
  */
-export async function moveObjectsToContainer({ moves, target, bind, unbind, fetchObject }) {
+export async function moveObjectsToContainer({ moves, target, bind, unbind, move, fetchObject }) {
   const results = await Promise.allSettled(
     moves.map(async ({ object, sourceId }) => {
       if (sourceId === target.id) return
@@ -110,6 +151,7 @@ export async function moveObjectsToContainer({ moves, target, bind, unbind, fetc
         replacedIds: [sourceId],
         bind,
         unbind,
+        move,
         fetchObject,
       })
     }),

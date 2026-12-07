@@ -22,6 +22,7 @@ const notify = vi.fn()
 vi.mock('@/queries/useAlarmQueries', () => ({
   useAlarm: () => ({ data: alarm, isLoading: ref(false) }),
   useAlarmBulkAction: () => ({ mutateAsync: bulkAction }),
+  useAlarms: () => ({ data: ref([]) }),
 }))
 vi.mock('primevue/useconfirm', () => ({ useConfirm: () => ({ require: vi.fn() }) }))
 vi.mock('@/utils/notify', () => ({ notify: (...args) => notify(...args) }))

@@ -1,5 +1,5 @@
-// Dragging rows of the Infrastructure tree, on real drag events. The spec answers bind and unbind
-// itself and serves the tree as they left it, so the mock object store keeps its fixtures.
+// Dragging rows of the Infrastructure tree, on real drag events. The spec answers move, bind and
+// unbind itself and serves the tree as they left it, so the mock object store keeps its fixtures.
 import { test, expect } from './fixtures.js'
 import { useMocks } from './support.js'
 
@@ -32,9 +32,20 @@ function childrenOf(tree, parentId) {
   return parent.children
 }
 
-/** Answers bind and unbind, and serves the tree as they left it. Returns the calls, in order. */
-async function serveBindings(page) {
+/**
+ * Answers move, bind and unbind, and serves the tree as they left it. Returns the calls, in order.
+ * Without `move`, the move route answers 404, as on a server that predates it.
+ */
+async function serveBindings(page, { move = true } = {}) {
   const calls = []
+  await page.route(/\/api\/v1\/objects\/\d+\/move$/, (route) => {
+    if (!move) return route.fulfill({ status: 404 })
+    const request = route.request()
+    const child = Number(request.url().match(/objects\/(\d+)\/move/)[1])
+    const { oldParentId, newParentId } = request.postDataJSON()
+    calls.push({ method: 'MOVE', from: oldParentId, parent: newParentId, child })
+    return route.fulfill({ json: { id: child } })
+  })
   await page.route(/\/api\/v1\/objects\/\d+\/children\/\d+(\?.*)?$/, (route) => {
     const request = route.request()
     const [, parent, child] = request.url().match(/objects\/(\d+)\/children\/(\d+)/)
@@ -46,14 +57,18 @@ async function serveBindings(page) {
   await page.route(`**/api/v1/objects/${ROOT}/sub-tree*`, async (route) => {
     const response = await route.fetch()
     const tree = await response.json()
-    for (const { method, parent, child } of calls) {
+    const unlink = (parent, child) => {
       const list = childrenOf(tree, parent)
-      if (method === 'PUT') list.push(structuredClone(findNode(tree, child)))
-      else
-        list.splice(
-          list.findIndex((node) => node.id === child),
-          1,
-        )
+      list.splice(
+        list.findIndex((node) => node.id === child),
+        1,
+      )
+    }
+    for (const { method, from, parent, child } of calls) {
+      const node = structuredClone(findNode(tree, child))
+      if (method === 'MOVE') unlink(from, child)
+      if (method === 'DELETE') unlink(parent, child)
+      else childrenOf(tree, parent).push(node)
     }
     await route.fulfill({ response, json: tree })
   })
@@ -73,13 +88,26 @@ test('a row dropped on a container moves there, out of the one it was in', async
   await row(page, `${ALPHA}-${TABLET}`).dragTo(row(page, String(OFFICE)))
 
   await expect(page.getByText('Moved to Office')).toBeVisible()
+  expect(calls).toEqual([{ method: 'MOVE', from: ALPHA, parent: OFFICE, child: TABLET }])
+  await expect(row(page, `${ALPHA}-${TABLET}`)).toHaveCount(0)
+  await row(page, String(OFFICE)).locator('.tree-toggle').click()
+  await expect(row(page, `${OFFICE}-${TABLET}`)).toBeVisible()
+})
+
+test('on a server without the move, a drop binds there and unbinds where it was', async ({
+  page,
+}) => {
+  const calls = await serveBindings(page, { move: false })
+  await openTablet(page)
+
+  await row(page, `${ALPHA}-${TABLET}`).dragTo(row(page, String(OFFICE)))
+
+  await expect(page.getByText('Moved to Office')).toBeVisible()
   expect(calls).toEqual([
     { method: 'PUT', parent: OFFICE, child: TABLET },
     { method: 'DELETE', parent: ALPHA, child: TABLET },
   ])
   await expect(row(page, `${ALPHA}-${TABLET}`)).toHaveCount(0)
-  await row(page, String(OFFICE)).locator('.tree-toggle').click()
-  await expect(row(page, `${OFFICE}-${TABLET}`)).toBeVisible()
 })
 
 test('only a row that can take the drag lights up under it', async ({ page }) => {
@@ -135,5 +163,5 @@ test('set to Confirm in the sidebar settings, a drop asks first', async ({ page 
   await dialog.getByRole('button', { name: 'Move', exact: true }).click()
 
   await expect(page.getByText('Moved to Office')).toBeVisible()
-  expect(calls).toHaveLength(2)
+  expect(calls).toHaveLength(1)
 })

@@ -282,8 +282,15 @@ export function anomalyCellInfo(value) {
     if (issues.includes('storageDisabled')) {
       return result('blocked', 'Cannot learn (collected values are not stored)')
     }
+    if (issues.includes('changesOnly')) {
+      return result('blocked', 'Cannot learn (only changed values are stored)')
+    }
     if (issues.includes('dataReadError')) {
       return result('blocked', 'Cannot learn (collected values cannot be read)')
+    }
+    // The model is trained, but retention and training range cannot hold the days it needs.
+    if (issues.includes('insufficientHistory')) {
+      return result('blocked', 'Cannot learn (retained history is too short)')
     }
     return result('learning', 'Learning')
   }

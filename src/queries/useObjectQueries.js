@@ -1009,6 +1009,24 @@ export function useBindObjectChild() {
   })
 }
 
+export function useMoveObject() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ childId, oldParentId, newParentId }) =>
+      objectsApi.moveObject(childId, { oldParentId, newParentId }),
+    onSuccess: (_, { childId, oldParentId, newParentId }) => {
+      queryClient.invalidateQueries({ queryKey: objectKeys.detail(childId) })
+      for (const parentId of [oldParentId, newParentId]) {
+        queryClient.invalidateQueries({ queryKey: objectKeys.detail(parentId) })
+        queryClient.invalidateQueries({ queryKey: ['objects', 'children', parentId] })
+        // dataCenterKeys.floorPlan: a room lists the racks bound to it.
+        queryClient.invalidateQueries({ queryKey: ['dataCenter', 'floorPlan', parentId] })
+      }
+      queryClient.invalidateQueries({ queryKey: ['objects', 'subTree'] })
+    },
+  })
+}
+
 export function useUnbindObjectChild() {
   const queryClient = useQueryClient()
   return useMutation({

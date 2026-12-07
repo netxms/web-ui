@@ -68,6 +68,36 @@ export function alarmsAllowing(action, alarms, options) {
   )
 }
 
+/**
+ * How many alarms below `ids` in the root cause tree go with them: the server applies an action to
+ * every level of subordinates (netxms 615b2d6574). Selected alarms are not counted twice.
+ *
+ * @param {number[]} ids
+ * @param {Array<{ id: number, parentId?: number }>} [alarms] - the list `parentId` links within
+ * @returns {number}
+ */
+export function countSubordinateAlarms(ids, alarms) {
+  const children = new Map()
+  for (const alarm of alarms ?? []) {
+    if (!alarm.parentId) continue
+    if (!children.has(alarm.parentId)) children.set(alarm.parentId, [])
+    children.get(alarm.parentId).push(alarm.id)
+  }
+  const selected = new Set(ids)
+  const seen = new Set(ids)
+  const queue = [...ids]
+  let count = 0
+  for (let i = 0; i < queue.length; i++) {
+    for (const id of children.get(queue[i]) ?? []) {
+      if (seen.has(id)) continue
+      seen.add(id)
+      queue.push(id)
+      if (!selected.has(id)) count++
+    }
+  }
+  return count
+}
+
 export function getSeverity(alarm) {
   return severityConfig[normalizeSeverity(alarm.severity)] || severityConfig.normal
 }

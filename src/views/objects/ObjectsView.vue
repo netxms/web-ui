@@ -62,6 +62,7 @@ import {
   useObject,
   useObjectsByIds,
   useBindObjectChild,
+  useMoveObject,
   useUnbindObjectChild,
   objectKeys,
 } from '@/queries/useObjectQueries'
@@ -391,6 +392,7 @@ function toggleSettingsMenu(event) {
 const toast = useToast()
 const { mutateAsync: bindChildAsync } = useBindObjectChild()
 const { mutateAsync: unbindChildAsync } = useUnbindObjectChild()
+const { mutateAsync: moveChildAsync } = useMoveObject()
 
 const bindToContainerTargets = ref([])
 const bindToContainerVisible = ref(false)
@@ -520,6 +522,7 @@ async function onMoveTargetSelected({ target, moves }) {
     target,
     bind: bindChildAsync,
     unbind: unbindChildAsync,
+    move: moveChildAsync,
     fetchObject,
   })
 

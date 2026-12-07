@@ -84,8 +84,7 @@ const templateActions = [
     },
   },
   {
-    // A move is a bind to the new group plus an unbind from the old one; there is no
-    // dedicated endpoint. TemplatesView owns the picker and does both.
+    // TemplatesView owns the picker and the move (moveObjectsToGroup).
     id: 'template.moveToGroup',
     multiSelect: true,
     label: 'Move to another group...',

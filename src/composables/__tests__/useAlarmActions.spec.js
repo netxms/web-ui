@@ -125,6 +125,50 @@ describe('useAlarmActions', () => {
 
       expect(confirmRequire.mock.calls[0][0].message).toContain('Terminate 2 alarms')
     })
+
+    it('asks before terminating one alarm that takes subordinates along', async () => {
+      queryClient.setQueryData(
+        ['alarms', 'list', {}],
+        [
+          { id: 1, state: 0, parentId: 0, message: 'Router down' },
+          { id: 7, state: 0, parentId: 1 },
+          { id: 8, state: 0, parentId: 7 },
+          { id: 9, state: 0, parentId: 0 },
+        ],
+      )
+      const api = await setup()
+
+      api.run('terminate', [{ id: 1, state: 0, message: 'Router down' }])
+      await flushPromises()
+
+      const options = confirmRequire.mock.calls[0][0]
+      expect(options.message).toBe('Terminate alarm')
+      expect(options.subject).toBe('Router down')
+      expect(options.details).toEqual([
+        '2 subordinate alarms will be terminated as well.',
+        'This cannot be undone.',
+      ])
+      expect(alarmsApi.terminateAlarm).not.toHaveBeenCalled()
+    })
+
+    it('adds the subordinates to the question about several alarms', async () => {
+      queryClient.setQueryData(
+        ['alarms', 'list', {}],
+        [
+          { id: 1, state: 0, parentId: 0 },
+          { id: 2, state: 1, parentId: 0 },
+          { id: 5, state: 0, parentId: 2 },
+        ],
+      )
+      const api = await setup()
+
+      api.run('terminate', [OUTSTANDING, ACKNOWLEDGED])
+      await flushPromises()
+
+      expect(confirmRequire.mock.calls[0][0].details[0]).toBe(
+        '1 subordinate alarm will be terminated as well.',
+      )
+    })
   })
 
   describe('reporting', () => {

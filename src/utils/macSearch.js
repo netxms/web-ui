@@ -45,6 +45,8 @@ export function describeMacHit(hit) {
     switchObject: swNode,
     portObject: swIface,
     mac: hit.localMacAddress,
+    // Older servers omit it; null means the OUI is not in the server's vendor database.
+    vendor: hit.vendor || null,
     ip: formatIpAddress(hit.localIpAddress),
     switchIp: formatIpAddress(swNode?.ipAddress),
     ifIndex: hit.interfaceIndex || null,

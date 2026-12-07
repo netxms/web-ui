@@ -81,6 +81,7 @@ vi.mock('@/queries/useObjectQueries', () => ({
   useObjectsByIds: () => ({ objectsById: ref(new Map()), isFetching: ref(false) }),
   useBindObjectChild: () => ({ mutateAsync: vi.fn() }),
   useUnbindObjectChild: () => ({ mutateAsync: vi.fn() }),
+  useMoveObject: () => ({ mutateAsync: vi.fn() }),
 }))
 vi.mock('@/queries/useObjectToolQueries', () => ({
   useObjectToolsForObject: () => ({ data: ref([]), isLoading: ref(false) }),

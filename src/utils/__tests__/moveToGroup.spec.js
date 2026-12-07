@@ -286,3 +286,88 @@ describe('moveObjectsToContainer', () => {
     expect(unbind).not.toHaveBeenCalled()
   })
 })
+
+describe('the one-call move', () => {
+  const target = { id: 30, name: 'Hall B' }
+  const refusal = (status) => Object.assign(new Error('Refused'), { status })
+
+  function deps(move) {
+    return { bind: vi.fn().mockResolvedValue(undefined), unbind: vi.fn(), move }
+  }
+
+  it('moves out of the source parent without binding or unbinding', async () => {
+    const d = deps(vi.fn().mockResolvedValue({}))
+
+    const { succeeded } = await moveObjectsToContainer({
+      moves: [{ object: { id: 5, name: 'R01' }, sourceId: 20 }],
+      target,
+      ...d,
+    })
+
+    expect(d.move).toHaveBeenCalledWith({ childId: 5, oldParentId: 20, newParentId: 30 })
+    expect(d.bind).not.toHaveBeenCalled()
+    expect(d.unbind).not.toHaveBeenCalled()
+    expect(succeeded).toEqual([{ id: 5, name: 'R01' }])
+  })
+
+  it.each([404, 405])('binds and unbinds on a server without the route (%i)', async (status) => {
+    const d = deps(vi.fn().mockRejectedValue(refusal(status)))
+    d.unbind.mockResolvedValue(undefined)
+
+    const { succeeded } = await moveObjectsToContainer({
+      moves: [{ object: { id: 5, name: 'R01' }, sourceId: 20 }],
+      target,
+      ...d,
+    })
+
+    expect(d.bind).toHaveBeenCalledWith({ parentId: 30, childId: 5 })
+    expect(d.unbind).toHaveBeenCalledWith({ parentId: 20, childId: 5 })
+    expect(succeeded).toHaveLength(1)
+  })
+
+  it('reports a refused move and touches nothing else', async () => {
+    const d = deps(vi.fn().mockRejectedValue(refusal(409)))
+
+    const { failed } = await moveObjectsToContainer({
+      moves: [{ object: { id: 5, name: 'R01' }, sourceId: 20 }],
+      target,
+      ...d,
+    })
+
+    expect(d.bind).not.toHaveBeenCalled()
+    expect(d.unbind).not.toHaveBeenCalled()
+    expect(failed).toEqual([{ id: 5, name: 'R01', status: 409, message: 'Refused' }])
+  })
+
+  it('moves a template out of its first group and unbinds it from the others', async () => {
+    const d = deps(vi.fn().mockResolvedValue({}))
+    d.unbind.mockResolvedValue(undefined)
+
+    await moveObjectsToGroup({
+      objects: [{ id: 5, name: 'Template A' }],
+      group: { id: 10, name: 'Target group' },
+      fetchParents: vi.fn().mockResolvedValue({ parents: [1, 2] }),
+      ...d,
+    })
+
+    expect(d.move).toHaveBeenCalledWith({ childId: 5, oldParentId: 1, newParentId: 10 })
+    expect(d.unbind).toHaveBeenCalledTimes(1)
+    expect(d.unbind).toHaveBeenCalledWith({ parentId: 2, childId: 5 })
+    expect(d.bind).not.toHaveBeenCalled()
+  })
+
+  it('only unbinds the other groups of a template already in the target group', async () => {
+    const d = deps(vi.fn())
+    d.unbind.mockResolvedValue(undefined)
+
+    await moveObjectsToGroup({
+      objects: [{ id: 5, name: 'Template A' }],
+      group: { id: 10, name: 'Target group' },
+      fetchParents: vi.fn().mockResolvedValue({ parents: [1, 10] }),
+      ...d,
+    })
+
+    expect(d.move).not.toHaveBeenCalled()
+    expect(d.unbind).toHaveBeenCalledWith({ parentId: 1, childId: 5 })
+  })
+})

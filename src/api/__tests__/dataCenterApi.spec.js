@@ -162,7 +162,28 @@ describe('dataCenterApi demo content', () => {
     return { calls, record }
   }
   const hierarchy = () => Object.assign(new Error('violates object hierarchy rules'), { status: 409 })
+  const noMoveRoute = () => Object.assign(new Error('Not found'), { status: 404 })
   const PLACEMENT = { placed: true, x: 600, y: 0, rotation: 0 }
+
+  it('moves a rack between rooms in one call, then places it', async () => {
+    const { calls, record } = recordCalls()
+    post.mockImplementationOnce(record('POST', {}))
+    patch.mockImplementationOnce(record('PATCH', {}))
+
+    await saveFloorPlanOperation(42, {
+      kind: 'rack-arrive',
+      id: 44,
+      fromRoomIds: [50],
+      payload: PLACEMENT,
+    })
+
+    expect(calls).toEqual(['POST /v1/objects/44/move', 'PATCH /v1/objects/44/room-placement'])
+    expect(post).toHaveBeenCalledWith(
+      '/v1/objects/44/move',
+      { oldParentId: 50, newParentId: 42 },
+      { suppressForbidden: true },
+    )
+  })
 
   it('moves a rack without a room in: bound here, then placed', async () => {
     const { calls, record } = recordCalls()
@@ -182,8 +203,9 @@ describe('dataCenterApi demo content', () => {
     })
   })
 
-  it('takes a rack out of its room first when the server allows one room only', async () => {
+  it('takes a rack out of its room first on a server without the move, one room allowed', async () => {
     const { calls, record } = recordCalls()
+    post.mockImplementationOnce(record('POST', noMoveRoute()))
     const objects = {
       44: { class: 'Rack', parents: [50] },
       42: { class: 'Room', parents: [40] },
@@ -210,6 +232,7 @@ describe('dataCenterApi demo content', () => {
 
     // The facility holds the rack while it has no room: with no parent it would have no rights.
     expect(calls).toEqual([
+      'POST /v1/objects/44/move',
       'PUT /v1/objects/42/children/44',
       'PUT /v1/objects/40/children/44',
       'DELETE /v1/objects/50/children/44',
@@ -220,6 +243,18 @@ describe('dataCenterApi demo content', () => {
   })
 
   it('stops a move in when the rack cannot join the room', async () => {
+    post.mockRejectedValueOnce(Object.assign(new Error('Forbidden'), { status: 403 }))
+
+    await expect(
+      saveFloorPlanOperation(42, { kind: 'rack-arrive', id: 44, fromRoomIds: [50], payload: {} }),
+    ).rejects.toMatchObject({ status: 403 })
+    expect(put).not.toHaveBeenCalled()
+    expect(del).not.toHaveBeenCalled()
+    expect(patch).not.toHaveBeenCalled()
+  })
+
+  it('stops a move in when an older server will not bind the rack either', async () => {
+    post.mockRejectedValueOnce(noMoveRoute())
     put.mockRejectedValueOnce(Object.assign(new Error('Forbidden'), { status: 403 }))
 
     await expect(

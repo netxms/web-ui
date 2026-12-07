@@ -9,6 +9,9 @@ let secondaryState
 /** Call order distinguishes the two `useDeviceConfigBackup` calls: selected, then comparison. */
 let backupCallCount
 let selectedIdArg
+let startMutate
+const toastAdd = vi.fn()
+const notifyAction = vi.fn()
 
 vi.mock('@/queries/useDeviceConfigBackupQueries', () => ({
   useDeviceConfigBackups: () => listState,
@@ -18,13 +21,16 @@ vi.mock('@/queries/useDeviceConfigBackupQueries', () => ({
     return primaryState
   },
   useInvalidateDeviceConfigBackups: () => vi.fn(),
+  useStartDeviceConfigBackup: () => ({ mutate: startMutate, isPending: ref(false) }),
 }))
+
+vi.mock('@/utils/notify', () => ({ notifyAction: (...args) => notifyAction(...args) }))
 
 vi.mock('@/router', () => ({
   default: { resolve: () => ({ href: '/' }), push: vi.fn(), replace: vi.fn() },
 }))
 
-vi.mock('primevue/usetoast', () => ({ useToast: () => ({ add: vi.fn() }) }))
+vi.mock('primevue/usetoast', () => ({ useToast: () => ({ add: toastAdd }) }))
 
 const DeviceConfigBackupView = (await import('@/views/objects/subviews/DeviceConfigBackupView.vue'))
   .default
@@ -122,6 +128,9 @@ function tableRows(wrapper) {
 beforeEach(() => {
   clearWorkingState()
   backupCallCount = 0
+  startMutate = vi.fn()
+  toastAdd.mockClear()
+  notifyAction.mockClear()
   listState = queryState(backupFixtures())
   primaryState = queryState({
     id: 2,
@@ -223,6 +232,45 @@ describe('DeviceConfigBackupView', () => {
       'removed:hostname core-sw',
       'added:hostname core-sw-01',
     ])
+  })
+})
+
+describe('DeviceConfigBackupView Backup Now', () => {
+  function backupNowButton(wrapper) {
+    return wrapper
+      .findAllComponents({ name: 'Button' })
+      .find((button) => button.attributes('label') === 'Backup Now')
+  }
+
+  it('is offered only with the control right, as the server requires', () => {
+    expect(backupNowButton(mountView(node({ control: false })))).toBeUndefined()
+    expect(backupNowButton(mountView(node({ control: true })))).toBeDefined()
+  })
+
+  it('starts a job for the node and says it started', () => {
+    startMutate.mockImplementation((id, { onSuccess }) => onSuccess())
+    const wrapper = mountView(node({ control: true }))
+    backupNowButton(wrapper).vm.$emit('click')
+    expect(startMutate).toHaveBeenCalledWith(512, expect.any(Object))
+    expect(notifyAction).toHaveBeenCalledWith('Backup job started', 'pi pi-play')
+  })
+
+  it("shows the server's reason when the job cannot start", () => {
+    const refusal = Object.assign(new Error('Backup job already in progress'), { status: 409 })
+    startMutate.mockImplementation((id, { onError }) => onError(refusal))
+    const wrapper = mountView(node({ control: true }))
+    backupNowButton(wrapper).vm.$emit('click')
+    expect(toastAdd).toHaveBeenCalledWith(
+      expect.objectContaining({ severity: 'error', detail: 'Backup job already in progress' }),
+    )
+  })
+
+  it('leaves a refused write to the global toast', () => {
+    const refusal = Object.assign(new Error('Access denied'), { status: 403 })
+    startMutate.mockImplementation((id, { onError }) => onError(refusal))
+    const wrapper = mountView(node({ control: true }))
+    backupNowButton(wrapper).vm.$emit('click')
+    expect(toastAdd).not.toHaveBeenCalled()
   })
 })
 

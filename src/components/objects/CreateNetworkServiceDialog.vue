@@ -8,7 +8,7 @@ import { useCreateObjectDialog } from '@/composables/useCreateObjectDialog'
 import CreateDialogShell from '@/components/objects/CreateDialogShell.vue'
 import FormField from '@/components/common/FormField.vue'
 
-// Matches NetworkService.* constants in the legacy client
+// NETSRV_* in nxcldefs.h.
 const SERVICE_TYPE_OPTIONS = [
   { label: 'User-defined', value: 0 },
   { label: 'SSH', value: 1 },
@@ -18,6 +18,9 @@ const SERVICE_TYPE_OPTIONS = [
   { label: 'HTTP', value: 5 },
   { label: 'HTTPS', value: 6 },
   { label: 'Telnet', value: 7 },
+  { label: 'TLS', value: 8 },
+  { label: 'POP3S', value: 9 },
+  { label: 'SMTPS', value: 10 },
 ]
 
 const IP_PROTOCOL_OPTIONS = [

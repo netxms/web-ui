@@ -41,6 +41,12 @@ describe('describeMacHit', () => {
     expect(row.type).toBe('INDIRECT')
   })
 
+  it('carries the NIC vendor, and null where the server has none or does not send it', () => {
+    expect(describeMacHit(fullHit({ vendor: 'VMware, Inc.' })).vendor).toBe('VMware, Inc.')
+    expect(describeMacHit(fullHit({ vendor: null })).vendor).toBeNull()
+    expect(describeMacHit(fullHit()).vendor).toBeNull()
+  })
+
   it('falls back to [id] when an object summary is withheld by ACLs', () => {
     const row = describeMacHit(
       fullHit({ localNode: undefined, node: undefined, interface: undefined }),

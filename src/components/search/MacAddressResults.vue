@@ -76,6 +76,10 @@ const isForbidden = computed(() => props.error?.status === 403)
 
         <div class="mac-line-secondary">
           <span class="mac-address">{{ row.mac }}</span>
+          <template v-if="row.vendor">
+            <span class="mac-sep">·</span>
+            <span>{{ row.vendor }}</span>
+          </template>
           <span v-if="row.ip" class="mac-sep">·</span>
           <span v-if="row.ip">{{ row.ip }}</span>
           <template v-if="row.switchName">

@@ -10,6 +10,7 @@ import {
   SEVERITY_ORDER,
   alarmActionAvailability,
   alarmsAllowing,
+  countSubordinateAlarms,
 } from '../alarmDisplay'
 import { getStatusInfo } from '../objectUtils'
 
@@ -160,5 +161,30 @@ describe('alarmsAllowing', () => {
 
   it('applies strict flow', () => {
     expect(ids(alarmsAllowing('terminate', alarms, { strictFlow: true }))).toEqual([3])
+  })
+})
+
+describe('countSubordinateAlarms', () => {
+  const tree = [
+    { id: 1, parentId: 0 },
+    { id: 2, parentId: 1 },
+    { id: 3, parentId: 2 },
+    { id: 4, parentId: 1 },
+    { id: 5, parentId: 0 },
+  ]
+
+  it('counts every level below the selected alarms', () => {
+    expect(countSubordinateAlarms([1], tree)).toBe(3)
+    expect(countSubordinateAlarms([2], tree)).toBe(1)
+    expect(countSubordinateAlarms([5], tree)).toBe(0)
+  })
+
+  it('does not count a selected alarm that is also a subordinate', () => {
+    expect(countSubordinateAlarms([1, 3], tree)).toBe(2)
+  })
+
+  it('counts nothing without a list, or from a server that sends no parentId', () => {
+    expect(countSubordinateAlarms([1], undefined)).toBe(0)
+    expect(countSubordinateAlarms([1], [{ id: 1 }, { id: 2 }])).toBe(0)
   })
 })

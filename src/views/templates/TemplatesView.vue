@@ -20,6 +20,7 @@ import {
   useObjectTree,
   useObject,
   useBindObjectChild,
+  useMoveObject,
   useUnbindObjectChild,
   objectKeys,
 } from '@/queries/useObjectQueries'
@@ -121,6 +122,7 @@ function handleObjectCreate(event) {
 const toast = useToast()
 const { mutateAsync: bindChildAsync } = useBindObjectChild()
 const { mutateAsync: unbindChildAsync } = useUnbindObjectChild()
+const { mutateAsync: moveChildAsync } = useMoveObject()
 
 const moveToGroupTargets = ref([])
 const moveToGroupVisible = ref(false)
@@ -142,8 +144,7 @@ function fetchParents(objectId) {
 }
 
 /**
- * Every selected object moves, not just the right-clicked one. The bind/unbind order lives in
- * moveObjectsToGroup().
+ * Every selected object moves, not just the right-clicked one; how lives in moveObjectsToGroup().
  */
 async function onMoveGroupSelected(group) {
   const objects = moveToGroupTargets.value ?? []
@@ -155,6 +156,7 @@ async function onMoveGroupSelected(group) {
     fetchParents,
     bind: bindChildAsync,
     unbind: unbindChildAsync,
+    move: moveChildAsync,
   })
   reportMove(succeeded, failed, group)
 }
@@ -166,6 +168,7 @@ async function onTreeMove({ target, moves }) {
     target,
     bind: bindChildAsync,
     unbind: unbindChildAsync,
+    move: moveChildAsync,
     fetchObject: fetchParents,
   })
   reportMove(succeeded, failed, target)

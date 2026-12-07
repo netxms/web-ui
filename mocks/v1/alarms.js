@@ -10,6 +10,7 @@ function demoAlarm() {
   const now = new Date().toISOString()
   return {
     id: 9999,
+    parentId: 0,
     severity: 4,
     state: 0,
     source: 999,

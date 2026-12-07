@@ -1,8 +1,13 @@
 import { computed, ref } from 'vue'
 import { useConfirm } from 'primevue/useconfirm'
-import { useAlarmBulkAction } from '@/queries/useAlarmQueries'
+import { useAlarmBulkAction, useAlarms } from '@/queries/useAlarmQueries'
 import { useServerInfo } from '@/queries/useServerQueries'
-import { alarmActionAvailability, alarmsAllowing, normalizeState } from '@/utils/alarmDisplay'
+import {
+  alarmActionAvailability,
+  alarmsAllowing,
+  countSubordinateAlarms,
+  normalizeState,
+} from '@/utils/alarmDisplay'
 import { notify } from '@/utils/notify'
 
 export const ALARM_ACTIONS = {
@@ -122,6 +127,8 @@ export function useAlarmActions({ onSucceeded } = {}) {
   const confirm = useConfirm()
   const { data: serverInfo } = useServerInfo()
   const { mutateAsync } = useAlarmBulkAction()
+  // Never fetches: follows the full list the layout's alarm feed polls, which subordinates need.
+  const { data: allAlarms } = useAlarms(undefined, { enabled: false })
 
   const strictFlow = computed(() => serverInfo.value?.options?.strictAlarmStatusFlow === true)
   const timedAckEnabled = computed(() => serverInfo.value?.options?.timedAlarmAckEnabled === true)
@@ -173,12 +180,31 @@ export function useAlarmActions({ onSucceeded } = {}) {
     const targets = allowing(action, alarms)
     if (!targets.length) return undefined
 
-    // Terminating takes alarms off the list for good. One at a time stays a single click.
-    if (action === 'terminate' && targets.length > 1) {
+    // Terminating takes alarms off the list for good. One at a time stays a single click, unless
+    // it takes subordinate alarms along.
+    const subordinates =
+      action === 'terminate'
+        ? countSubordinateAlarms(
+            targets.map((alarm) => alarm.id),
+            allAlarms.value,
+          )
+        : 0
+    if (action === 'terminate' && (targets.length > 1 || subordinates > 0)) {
+      const several = targets.length > 1
       confirm.require({
         header: 'Confirm Terminate',
-        message: `Terminate ${targets.length} alarms?`,
-        details: ['This cannot be undone.'],
+        message: several ? `Terminate ${targets.length} alarms?` : 'Terminate alarm',
+        ...(several ? {} : { subject: targets[0].message }),
+        details: [
+          ...(subordinates
+            ? [
+                subordinates === 1
+                  ? '1 subordinate alarm will be terminated as well.'
+                  : `${subordinates} subordinate alarms will be terminated as well.`,
+              ]
+            : []),
+          'This cannot be undone.',
+        ],
         icon: 'pi pi-exclamation-triangle',
         acceptLabel: 'Terminate',
         rejectLabel: 'Cancel',
