@@ -5,7 +5,7 @@ import { useDciFlags } from '@/composables/useDciFlags'
 
 describe('useDciFlags', () => {
   it('maps templateOverride to DCF_TEMPLATE_OVERRIDE (0x400000), leaving other bits alone', () => {
-    // store changes only (0x40000) + MIB enum (0x100000) + an unmapped bit (0x200000)
+    // store changes only (0x40000) + MIB enum (0x100000) + instance OID column (0x200000)
     const form = reactive({ flags: 0x340000 })
     const flags = useDciFlags(form)
     expect(flags.templateOverride.value).toBe(false)
@@ -16,6 +16,14 @@ describe('useDciFlags', () => {
 
     flags.templateOverride.value = false
     expect(form.flags).toBe(0x340000)
+  })
+
+  it('maps addInstanceOidColumn to DCF_ADD_INSTANCE_OID_COLUMN (0x200000)', () => {
+    const form = reactive({ flags: 0x040000 })
+    const flags = useDciFlags(form)
+    expect(flags.addInstanceOidColumn.value).toBe(false)
+    flags.addInstanceOidColumn.value = true
+    expect(form.flags).toBe(0x240000)
   })
 
   it('treats a missing flags field as zero', () => {

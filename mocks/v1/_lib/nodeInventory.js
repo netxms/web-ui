@@ -219,7 +219,12 @@ const STARTED_AT = Date.now()
 function processTable(processes) {
   const elapsed = Date.now() - STARTED_AT + 3600000
   return {
-    columns: PROCESS_COLUMNS.map((name) => ({ name, displayName: name, dataType: 4 })),
+    columns: PROCESS_COLUMNS.map((name) => ({
+      name,
+      displayName: name,
+      dataType: 4,
+      instanceColumn: name === 'PID',
+    })),
     data: processes.map(([pid, name, user, threads, handles, share, rssMiB, cmdLine]) => {
       const busy = Math.round(elapsed * share)
       const rss = rssMiB * 1024 * 1024

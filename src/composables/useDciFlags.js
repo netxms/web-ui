@@ -23,6 +23,8 @@ const DCF_MULTIPLIERS_SHIFT = 16
 const DCF_STORE_CHANGES_ONLY = 0x040000
 const DCF_UNSUPPORTED_AS_ERROR = 0x080000
 const DCF_USE_SNMP_MIB_ENUM = 0x100000
+// Table DCIs; the server honors it for SNMP tables only.
+const DCF_ADD_INSTANCE_OID_COLUMN = 0x200000
 // Target side only: template and instance-discovery updates skip a DCI that has it, and the
 // server never copies it from a template DCI.
 export const DCF_TEMPLATE_OVERRIDE = 0x400000
@@ -72,5 +74,6 @@ export function useDciFlags(form) {
     unsupportedAsError: bitFlag(form, DCF_UNSUPPORTED_AS_ERROR),
     cacheMode: maskedValue(form, DCF_CACHE_MODE_MASK, DCF_CACHE_MODE_SHIFT),
     templateOverride: bitFlag(form, DCF_TEMPLATE_OVERRIDE),
+    addInstanceOidColumn: bitFlag(form, DCF_ADD_INSTANCE_OID_COLUMN),
   }
 }

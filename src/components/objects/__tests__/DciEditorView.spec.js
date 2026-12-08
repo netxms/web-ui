@@ -33,6 +33,7 @@ function mountEditor(type, initialTab) {
       plugins: [PrimeVue],
       stubs: {
         DciGeneralTab: true,
+        DciColumnsTab: true,
         DciProcessingTab: true,
         DciInstanceDiscoveryTab: true,
         DciPerformanceViewTab: true,
@@ -69,6 +70,23 @@ describe('DciEditorView tabs', () => {
 
     expect(tabLabels(wrapper)).toContain('Instance Discovery')
     expect(tabLabels(wrapper)).not.toContain('Performance View')
+  })
+
+  it('puts Columns after General on a table DCI only, as legacy does', async () => {
+    const table = mountEditor('table')
+    await flushPromises()
+    expect(tabLabels(table).slice(0, 3)).toEqual(['General', 'Columns', 'Processing'])
+
+    const item = mountEditor('item')
+    await flushPromises()
+    expect(tabLabels(item)).not.toContain('Columns')
+  })
+
+  it('opens the tab ?tab=columns names', async () => {
+    const wrapper = mountEditor('table', 'columns')
+    await flushPromises()
+
+    expect(activeTab(wrapper)).toBe('Columns')
   })
 
   it('opens the tab ?tab=instanceDiscovery names', async () => {

@@ -1,5 +1,5 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { reactive, ref } from 'vue'
 import PrimeVue from 'primevue/config'
 import DciGeneralTab from '../DciGeneralTab.vue'
@@ -30,6 +30,11 @@ vi.mock('@/queries/useMappingTableQueries', () => ({
 }))
 
 vi.mock('@/utils/notImplemented', () => ({ notifyNotImplemented: vi.fn() }))
+
+const { queryTable } = vi.hoisted(() => ({ queryTable: vi.fn() }))
+vi.mock('@/queries/useDciConfigQueries', () => ({
+  useQueryTable: () => ({ mutateAsync: queryTable }),
+}))
 
 const stubs = {
   DciMetricPickerDialog: true,
@@ -134,6 +139,47 @@ describe('DciGeneralTab metric picker', () => {
       description: 'CPU usage',
       dataType: 'float',
     })
+  })
+})
+
+describe('DciGeneralTab table pick', () => {
+  const pick = (wrapper, name = 'System.Processes') =>
+    wrapper.findComponent(DciMetricPickerDialog).vm.$emit('select', { name, description: name })
+
+  beforeEach(() => {
+    queryTable.mockReset()
+  })
+
+  it('fills the columns of a table DCI that has none from the picked table', async () => {
+    queryTable.mockResolvedValue({
+      table: { columns: [{ name: 'PID', displayName: 'PID', dataType: 1, instanceColumn: true }] },
+    })
+    const { form, wrapper } = mountTab({ origin: 'agent', columns: [] }, 'table')
+    pick(wrapper)
+    await flushPromises()
+    expect(queryTable).toHaveBeenCalledWith({
+      objectId: 100,
+      origin: 'agent',
+      name: 'System.Processes',
+    })
+    expect(form.columns).toMatchObject([{ name: 'PID', dataType: 'uint32', instanceColumn: true }])
+  })
+
+  it('keeps columns already defined, and an item DCI has none to fill', async () => {
+    const { wrapper } = mountTab({ origin: 'agent', columns: [{ name: 'X' }] }, 'table')
+    pick(wrapper)
+    const item = mountTab({ origin: 'internal', columns: [] }, 'item')
+    pick(item.wrapper)
+    await flushPromises()
+    expect(queryTable).not.toHaveBeenCalled()
+  })
+
+  it('stays quiet when the read fails, as legacy does', async () => {
+    queryTable.mockRejectedValue({ status: 503 })
+    const { form, wrapper } = mountTab({ origin: 'script', columns: [] }, 'table')
+    pick(wrapper, 'Tables::Disks')
+    await flushPromises()
+    expect(form.columns).toEqual([])
   })
 })
 

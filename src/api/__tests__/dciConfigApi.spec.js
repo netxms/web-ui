@@ -50,7 +50,12 @@ describe('agent origin across the rename', () => {
     expect(list.map((d) => d.origin)).toEqual(['agent', 'agent', 'snmp'])
 
     get.mockResolvedValueOnce({ id: 1, origin: 'nxagent', name: 'Agent.Version' })
-    expect(await getDciConfig(7, 1)).toEqual({ id: 1, origin: 'agent', name: 'Agent.Version' })
+    expect(await getDciConfig(7, 1)).toEqual({
+      id: 1,
+      type: 'item',
+      origin: 'agent',
+      name: 'Agent.Version',
+    })
   })
 
   it('writes the agent origin as its DS_* code, which both kinds of server accept', async () => {
@@ -123,5 +128,38 @@ describe('anomaly detection', () => {
     expect(post).toHaveBeenCalledWith(
       '/v1/objects/7/data-collection/configuration/9/regenerate-anomaly-profile',
     )
+  })
+})
+
+describe('table columns', () => {
+  it('writes columns without aggregationFunction, so the flags bits decide it', async () => {
+    patch.mockResolvedValue({})
+    const columns = [
+      { name: 'PID', dataType: 'uint32', instanceColumn: true, flags: 0x0111, aggregationFunction: 'min' },
+    ]
+    await updateDci(1, 2, { type: 'table', columns })
+    expect(patch.mock.calls[0][1].columns).toEqual([
+      { name: 'PID', dataType: 'uint32', instanceColumn: true, flags: 0x0111 },
+    ])
+  })
+
+  it('leaves a merge-patch without columns alone', async () => {
+    patch.mockResolvedValue({})
+    await updateDci(1, 2, { description: 'x' })
+    expect(patch.mock.calls[0][1]).toEqual({ description: 'x' })
+  })
+})
+
+describe('DCI type', () => {
+  it('tells a table from an item by its columns when the server leaves out type', async () => {
+    get.mockResolvedValueOnce([
+      { id: 1, origin: 'agent', thresholds: [] },
+      { id: 2, origin: 'agent', columns: [], thresholds: [] },
+    ])
+    const list = await listDciConfig(7)
+    expect(list.map((d) => d.type)).toEqual(['item', 'table'])
+
+    get.mockResolvedValueOnce({ id: 3, type: 'item', columns: [] })
+    expect((await getDciConfig(7, 3)).type).toBe('item')
   })
 })

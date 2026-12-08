@@ -103,13 +103,15 @@ export function queryBlocker({ origin, object, objectId = null }) {
 }
 
 /**
- * One sentence for a failed read, by the server's status and reason.
+ * One sentence for a failed read, by the server's status and reason. `query-table` answers with
+ * the same statuses and reasons as `query-metric`.
  *
  * @param {{ status?: number, message?: string, data?: { reason?: string } }} error
  * @param {{ origin: string, object: object|null, objectId?: number|null }} target
+ * @param {{ table?: boolean }} [options] - a table was read, not a metric
  * @returns {string}
  */
-export function queryErrorText(error, { origin, object, objectId = null }) {
+export function queryErrorText(error, { origin, object, objectId = null }, { table = false } = {}) {
   const reason = error?.data?.reason
   const name = objectName(object, objectId)
   switch (error?.status) {
@@ -123,7 +125,9 @@ export function queryErrorText(error, { origin, object, objectId = null }) {
     case 403:
       return `You need the ${rightLabel(queryRightFor(origin))} right on ${name}.`
     case 404:
-      if (reason === 'Metric is not supported') return 'The source does not support this metric.'
+      if (reason === 'Metric is not supported') {
+        return `The source does not support this ${table ? 'table' : 'metric'}.`
+      }
       if (reason === 'No such instance') return 'No such instance.'
       if (!reason) return `${name} no longer exists.`
       break
@@ -132,5 +136,9 @@ export function queryErrorText(error, { origin, object, objectId = null }) {
     case 503:
       return 'Cannot communicate with the data source.'
   }
-  return reason ?? error?.message ?? 'The value could not be read.'
+  return (
+    reason ??
+    error?.message ??
+    (table ? 'The table could not be read.' : 'The value could not be read.')
+  )
 }

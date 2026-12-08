@@ -12,6 +12,7 @@ import TabPanel from 'primevue/tabpanel'
 import EntityDetailHeader from '@/components/layout/EntityDetailHeader.vue'
 import DciSourceBanner from './DciSourceBanner.vue'
 import DciGeneralTab from './tabs/DciGeneralTab.vue'
+import DciColumnsTab from './tabs/DciColumnsTab.vue'
 import DciProcessingTab from './tabs/DciProcessingTab.vue'
 import DciInstanceDiscoveryTab from './tabs/DciInstanceDiscoveryTab.vue'
 import DciPerformanceViewTab from './tabs/DciPerformanceViewTab.vue'
@@ -30,6 +31,7 @@ const props = defineProps({
 
 const VALID_TABS = new Set([
   'general',
+  'columns',
   'processing',
   'instanceDiscovery',
   'performance',
@@ -169,9 +171,11 @@ function discard() {
 
 const dciType = computed(() => form.value.type ?? 'item')
 
-// A deep link to the Performance tab may land on a table DCI, which has none.
-watch(dciType, (type) => {
+// A deep link to the Performance or Columns tab may land on a DCI of the other type; the type
+// is known once the configuration has loaded.
+watch([dciType, configData], ([type]) => {
   if (activeTab.value === 'performance' && type !== 'item') activeTab.value = 'general'
+  if (activeTab.value === 'columns' && type !== 'table') activeTab.value = 'general'
 })
 </script>
 
@@ -231,6 +235,7 @@ watch(dciType, (type) => {
     <Tabs v-else v-model:value="activeTab" class="editor-tabs">
       <TabList>
         <Tab value="general">General</Tab>
+        <Tab v-if="dciType === 'table'" value="columns">Columns</Tab>
         <Tab value="processing">Processing</Tab>
         <Tab value="instanceDiscovery">Instance Discovery</Tab>
         <Tab v-if="dciType === 'item'" value="performance">Performance View</Tab>
@@ -247,6 +252,9 @@ watch(dciType, (type) => {
             :object-id="objectId"
             :owner-object="ownerObject"
           />
+        </TabPanel>
+        <TabPanel v-if="dciType === 'table'" value="columns">
+          <DciColumnsTab :form="form" :object-id="objectId" :owner-object="ownerObject" />
         </TabPanel>
         <TabPanel value="processing">
           <DciProcessingTab

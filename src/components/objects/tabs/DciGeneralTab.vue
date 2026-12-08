@@ -17,6 +17,8 @@ import { labelForRight } from '@/auth/systemRights'
 import { notifyNotImplemented } from '@/utils/notImplemented'
 import { dciDataTypeForMibType } from '@/utils/snmpOid'
 import { isQueryableOrigin } from '@/utils/dciQuery'
+import { columnsFromTableData } from '@/utils/dciTableColumns'
+import { useQueryTable } from '@/queries/useDciConfigQueries'
 import FormField from '@/components/common/FormField.vue'
 
 /* eslint-disable vue/no-mutating-props */
@@ -208,10 +210,31 @@ const snmpOverrides = computed(
   () => !!props.form.snmpPort || !!props.form.snmpVersion || !!props.form.snmpAgentName?.trim(),
 )
 
+const { mutateAsync: readTable } = useQueryTable()
+
+/**
+ * Legacy fills the columns of a picked agent, internal or script table without asking; here only
+ * an empty list is filled. A failed read stays quiet, as there.
+ */
+async function fillColumns(name) {
+  const origin = props.form.origin
+  if (!['agent', 'internal', 'script'].includes(origin) || props.form.columns?.length) return
+  try {
+    const result = await readTable({ objectId: pickerObjectId.value, origin, name })
+    const columns = columnsFromTableData(result?.table)
+    if (columns.length && !props.form.columns?.length && props.form.name === name) {
+      props.form.columns = columns
+    }
+  } catch {
+    // Query... on the Columns tab says why.
+  }
+}
+
 function onMetricPicked({ name, description, dataType }) {
   props.form.name = name
   props.form.description = description
   if (!isTable.value && dataType) props.form.dataType = dataType
+  if (isTable.value) fillColumns(name)
 }
 
 function onOidPicked(oid, mibNode) {

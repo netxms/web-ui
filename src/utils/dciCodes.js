@@ -72,6 +72,14 @@ export function dciOriginName(origin) {
 }
 
 /**
+ * @param {number|string} [dataType]
+ * @returns {string|number|undefined} an unknown code as given
+ */
+export function dciDataTypeName(dataType) {
+  return typeof dataType === 'number' ? (DATA_TYPE_NAMES[dataType] ?? dataType) : dataType
+}
+
+/**
  * @param {number|string} [origin]
  * @returns {number|string|undefined} an unknown name as given
  */

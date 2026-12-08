@@ -65,6 +65,13 @@ export function useQueryMetricValue() {
   })
 }
 
+/** Query... on a table DCI's Columns tab: one read of the whole table, for its columns. */
+export function useQueryTable() {
+  return useMutation({
+    mutationFn: ({ objectId, origin, name }) => objectsApi.queryTable(objectId, origin, name),
+  })
+}
+
 /**
  * @param {import('vue').MaybeRefOrGetter} objectId
  * @param {{ enabled?: import('vue').MaybeRefOrGetter<boolean> }} [options]

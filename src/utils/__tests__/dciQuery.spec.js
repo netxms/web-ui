@@ -127,6 +127,13 @@ describe('queryErrorText', () => {
     expect(queryErrorText(apiError(404), target)).toBe('web-01 no longer exists.')
   })
 
+  it('says table where a table was read', () => {
+    expect(
+      queryErrorText(apiError(404, 'Metric is not supported'), target, { table: true }),
+    ).toBe('The source does not support this table.')
+    expect(queryErrorText({}, target, { table: true })).toBe('The table could not be read.')
+  })
+
   it('explains an origin the object cannot answer', () => {
     expect(
       queryErrorText(apiError(400, 'Origin is not supported for this object'), {

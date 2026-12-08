@@ -4,17 +4,41 @@ import { serializeAnomalyDetection } from '@/utils/dciAnomaly'
 
 const base = (objectId) => `/v1/objects/${objectId}/data-collection/configuration`
 
-/** A DCI configuration as read: `origin` by its current name, whatever the server calls it. */
+/**
+ * A DCI configuration as read: `origin` by its current name, whatever the server calls it, and
+ * `type`, which the server leaves out of the document; only a table's has `columns`.
+ */
 function adaptDciConfig(config) {
-  return config?.origin == null ? config : { ...config, origin: dciOriginName(config.origin) }
+  if (config == null || typeof config !== 'object') return config
+  const adapted = {
+    ...config,
+    type: config.type ?? (Array.isArray(config.columns) ? 'table' : 'item'),
+  }
+  if (config.origin != null) adapted.origin = dciOriginName(config.origin)
+  return adapted
 }
 
 /**
- * A DCI configuration (or merge-patch) as written; see `dciOriginForWrite` and
- * `serializeAnomalyDetection`.
+ * The server names a column's `aggregationFunction` from the wrong code table and applies the
+ * name over `flags`, whose bits are right; without the name the flags decide.
+ */
+function serializeTableColumns(columns) {
+  return columns.map((column) => {
+    const written = { ...column }
+    delete written.aggregationFunction
+    return written
+  })
+}
+
+/**
+ * A DCI configuration (or merge-patch) as written; see `dciOriginForWrite`,
+ * `serializeAnomalyDetection` and `serializeTableColumns`.
  */
 function serializeDciConfig(data) {
-  const written = serializeAnomalyDetection(data)
+  let written = serializeAnomalyDetection(data)
+  if (Array.isArray(written?.columns)) {
+    written = { ...written, columns: serializeTableColumns(written.columns) }
+  }
   return written?.origin == null
     ? written
     : { ...written, origin: dciOriginForWrite(written.origin) }
