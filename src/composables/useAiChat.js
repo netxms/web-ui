@@ -26,7 +26,7 @@ function chatErrorMessage(e, fallback) {
 }
 
 const WELCOME_MESSAGE =
-  "Hello! I'm Iris, your AI assistant. I can help you with setting up your monitoring " +
+  "Hello! I'm your AI assistant. I can help you with setting up your monitoring " +
   'environment, day-to-day operations, and analyzing problems. Feel free to ask any questions!'
 
 function welcomeMessage() {
