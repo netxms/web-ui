@@ -17,6 +17,7 @@ import { prefs } from '@/utils/appStorage'
 import { renderCommentsMarkdown } from '@/utils/commentsUtils'
 import { objectTarget } from '@/utils/routeTargets'
 import { formatAgeCompact, formatDateTime } from '@/utils/timeFormat'
+import '@/assets/styles/ai-markdown.css'
 
 /**
  * One AI message in full. The list response already carries the text, so opening one costs no
@@ -155,8 +156,6 @@ const promptHeading = computed(() => {
     </template>
   </RecordPanel>
 </template>
-
-<style src="@/assets/styles/ai-markdown.css" />
 
 <style scoped>
 .message-gone {

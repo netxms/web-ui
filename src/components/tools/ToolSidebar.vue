@@ -9,6 +9,7 @@ import { useWorkingState } from '@/composables/useWorkingState'
 import { isPlainLeftClick, resolveHref } from '@/utils/navigation'
 import { toolTarget } from '@/utils/routeTargets'
 import { groupToolsByFamily } from '@/views/tools/toolRegistry'
+import '@/assets/styles/sidebar-menu.css'
 
 /** Keep structurally identical to the Logs sidebar (shared `sidebar-menu.css`). */
 const props = defineProps({
@@ -84,5 +85,3 @@ const families = computed(() => {
     </nav>
   </div>
 </template>
-
-<style src="@/assets/styles/sidebar-menu.css" />

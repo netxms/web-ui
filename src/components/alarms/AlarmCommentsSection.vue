@@ -14,6 +14,7 @@ import {
   useUpdateAlarmComment,
   useDeleteAlarmComment,
 } from '@/queries/useAlarmQueries'
+import '@/assets/styles/ai-markdown.css'
 
 // Async: only the comment dialog needs CodeMirror, not every alarm details view.
 const MarkdownCommentEditor = defineAsyncComponent(
@@ -298,5 +299,3 @@ function formatDate(value) {
   height: min(30rem, 60vh);
 }
 </style>
-
-<style src="@/assets/styles/ai-markdown.css" />

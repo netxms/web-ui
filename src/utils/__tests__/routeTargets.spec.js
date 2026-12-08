@@ -212,6 +212,10 @@ describe('tool targets', () => {
 })
 
 describe('configTarget', () => {
+  it('targets the overview without a section', () => {
+    expect(configTarget()).toEqual({ name: 'configuration-overview' })
+  })
+
   it('builds a section target', () => {
     expect(configTarget('users-groups')).toEqual({
       name: 'configuration',

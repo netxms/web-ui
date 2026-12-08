@@ -2,7 +2,6 @@
 import { describe, it, expect } from 'vitest'
 import {
   menuGroups,
-  DEFAULT_SECTION,
   visibleGroups,
   hiddenSections,
   isSectionPermitted,
@@ -33,9 +32,11 @@ describe('section rights metadata', () => {
     expect(bad).toEqual([])
   })
 
-  it('leaves the default section readable by every account', () => {
-    // The /configuration redirect targets it; a gated default would bounce low-privilege users.
-    expect(requiredRightForSection(DEFAULT_SECTION)).toBeNull()
+  it('gives every section a one-line description for the overview', () => {
+    const bad = allSections
+      .filter((s) => typeof s.description !== 'string' || !s.description.endsWith('.'))
+      .map((s) => s.id)
+    expect(bad).toEqual([])
   })
 
   it('returns null for an unknown section id', () => {
@@ -180,7 +181,7 @@ describe('section component metadata', () => {
   it('reports no component for any section today, including AI Assistant', () => {
     expect(allSections.filter((s) => s.requiredComponent)).toEqual([])
     expect(requiredComponentForSection('ai-assistant')).toBeNull()
-    expect(requiredComponentForSection(DEFAULT_SECTION)).toBeNull()
+    expect(requiredComponentForSection('object-tools')).toBeNull()
     expect(requiredComponentForSection('no-such-section')).toBeNull()
   })
 })

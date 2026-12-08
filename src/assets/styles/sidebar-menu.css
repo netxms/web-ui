@@ -1,6 +1,9 @@
 /* Shared list-of-things sidebar used by the catalog perspectives. The root element carries
    .sidebar-menu and everything else nests under it, so this file can be imported unscoped
-   without leaking. */
+   without leaking.
+   Import it from the component's script, not with `<style src>`: plugin-vue compiles a shared
+   src file with the block settings of whichever importer it saw last, so one importer that
+   places or scopes the block differently breaks it for all. */
 
 .sidebar-menu {
   display: flex;
@@ -25,19 +28,20 @@
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--p-text-muted-color);
-  padding: 0.375rem 0.5rem 0.25rem;
+  padding: 0.5rem 0.75rem 0.25rem;
 }
 
 .sidebar-menu .menu-item {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.375rem 0.5rem;
-  border-radius: 4px;
+  padding: 0.4rem 0.75rem;
+  border-radius: 0.25rem;
   cursor: pointer;
   color: var(--p-text-color);
   text-decoration: none;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
+  transition: background-color 0.15s;
 }
 
 .sidebar-menu .menu-item:hover {
@@ -47,7 +51,7 @@
 .sidebar-menu .menu-item.active {
   background: var(--p-highlight-background);
   color: var(--p-highlight-color);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 /* Listed but not built yet. */
@@ -56,14 +60,10 @@
 }
 
 .sidebar-menu .menu-item-icon {
-  font-size: 0.8125rem;
-  width: 1rem;
+  font-size: 0.875rem;
+  width: 1.25rem;
   text-align: center;
-  color: var(--p-text-muted-color);
-}
-
-.sidebar-menu .menu-item.active .menu-item-icon {
-  color: inherit;
+  flex-shrink: 0;
 }
 
 .sidebar-menu .menu-item-label {

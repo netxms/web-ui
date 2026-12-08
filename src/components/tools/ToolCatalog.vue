@@ -6,6 +6,7 @@ import SmartFilterInput from '@/components/common/SmartFilterInput.vue'
 import { toolTarget } from '@/utils/routeTargets'
 import { groupToolsByFamily } from '@/views/tools/toolRegistry'
 import { useWorkingState } from '@/composables/useWorkingState'
+import '@/assets/styles/catalog-page.css'
 
 const props = defineProps({
   tools: { type: Array, default: () => [] },
@@ -28,7 +29,7 @@ const families = computed(() => groupToolsByFamily(matching.value))
 </script>
 
 <template>
-  <div class="tool-catalog">
+  <div class="catalog-page">
     <header class="catalog-header">
       <div class="catalog-heading">
         <h1 class="catalog-title">Tools</h1>
@@ -58,134 +59,18 @@ const families = computed(() => groupToolsByFamily(matching.value))
             v-for="tool in family.tools"
             :key="tool.id"
             :to="toolTarget(tool.id)"
-            class="tool-card"
-            :class="{ 'tool-card--planned': !tool.component }"
+            class="catalog-card"
+            :class="{ 'catalog-card--planned': !tool.component }"
           >
-            <div class="tool-card-head">
-              <i :class="[tool.icon, 'tool-card-icon']" />
-              <span class="tool-card-title">{{ tool.label }}</span>
-              <span v-if="!tool.component" class="tool-card-chip">Planned</span>
+            <div class="catalog-card-head">
+              <i :class="[tool.icon, 'catalog-card-icon']" />
+              <span class="catalog-card-title">{{ tool.label }}</span>
+              <span v-if="!tool.component" class="catalog-card-chip">Planned</span>
             </div>
-            <p class="tool-card-description">{{ tool.description }}</p>
+            <p class="catalog-card-description">{{ tool.description }}</p>
           </AppLink>
         </div>
       </section>
     </template>
   </div>
 </template>
-
-<style scoped>
-.tool-catalog {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  padding-bottom: 1.5rem;
-}
-
-.catalog-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-
-.catalog-title {
-  margin: 0;
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: var(--p-text-color);
-}
-
-.catalog-subtitle {
-  margin: 0.25rem 0 0;
-  font-size: 0.875rem;
-  color: var(--p-text-muted-color);
-}
-
-.catalog-search {
-  width: 20rem;
-  max-width: 100%;
-}
-
-.catalog-family {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.family-title {
-  margin: 0;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--p-text-muted-color);
-}
-
-.catalog-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
-  gap: 0.75rem;
-}
-
-.tool-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding: 0.875rem 1rem;
-  border: 1px solid var(--p-surface-border);
-  border-radius: 6px;
-  background: var(--p-surface-card);
-  color: inherit;
-  text-decoration: none;
-  transition:
-    border-color 0.15s,
-    box-shadow 0.15s,
-    transform 0.15s;
-}
-
-.tool-card:hover {
-  border-color: var(--p-primary-color);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 8%);
-  transform: translateY(-1px);
-}
-
-.tool-card--planned {
-  opacity: 0.6;
-}
-
-.tool-card-head {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.tool-card-icon {
-  color: var(--p-primary-color);
-  font-size: 0.9375rem;
-}
-
-.tool-card-title {
-  font-weight: 600;
-  font-size: 0.9375rem;
-  color: var(--p-text-color);
-}
-
-.tool-card-chip {
-  margin-left: auto;
-  padding: 0.0625rem 0.375rem;
-  border-radius: 999px;
-  background: var(--p-surface-ground);
-  border: 1px solid var(--p-surface-border);
-  font-size: 0.6875rem;
-  color: var(--p-text-muted-color);
-}
-
-.tool-card-description {
-  margin: 0;
-  font-size: 0.8125rem;
-  line-height: 1.45;
-  color: var(--p-text-muted-color);
-}
-</style>

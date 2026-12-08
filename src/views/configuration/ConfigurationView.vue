@@ -1,20 +1,15 @@
 <script setup>
-import { ref, computed, defineAsyncComponent } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import SidebarHeader from '@/components/layout/SidebarHeader.vue'
-import SidebarFilter from '@/components/layout/SidebarFilter.vue'
+import { computed, defineAsyncComponent } from 'vue'
+import { useRoute } from 'vue-router'
+import ConfigurationCatalog from '@/components/configuration/ConfigurationCatalog.vue'
+import ConfigurationSidebar from '@/components/configuration/ConfigurationSidebar.vue'
 import RestrictedState from '@/components/common/RestrictedState.vue'
-import RestrictedDisclosure from '@/components/common/RestrictedDisclosure.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import { usePermissions } from '@/composables/usePermissions'
 import { useServerComponents } from '@/composables/useServerComponents'
 import { labelForComponent } from '@/config/serverComponents'
 import { useEppChains } from '@/queries/useEppQueries'
-import { configTarget } from '@/utils/routeTargets'
-import { useNavTarget } from '@/composables/useNavTarget'
-import { useWorkingState } from '@/composables/useWorkingState'
 import {
-  DEFAULT_SECTION,
   visibleGroups,
   hiddenSections,
   isSectionPermitted,
@@ -24,16 +19,15 @@ import {
   getSectionLabel,
 } from './configSections'
 
+/**
+ *   /configuration              overview of every section the account may read, no sidebar
+ *   /configuration/:sectionId   the section, with the section list in the sidebar
+ */
 const route = useRoute()
-const router = useRouter()
 const { can } = usePermissions()
 const { components } = useServerComponents()
 
-const filterState = ref({ text: '', tokens: [] })
-
-useWorkingState('tree', { view: { filterState } })
-
-const activeSection = computed(() => route.params.sectionId || DEFAULT_SECTION)
+const activeSection = computed(() => route.params.sectionId || null)
 
 // Event Processing is also readable through a per-chain access list, which only the server can
 // resolve; only accounts lacking the right ask.
@@ -69,24 +63,10 @@ const activeSectionRight = computed(() => {
   return (Array.isArray(required) ? required[0] : required) ?? ''
 })
 
-// Permission filtering first, so the text filter can never surface a forbidden section.
-const filteredMenuGroups = computed(() => {
-  const permitted = visibleGroups(can.value, runtimeGates.value, components.value)
-  if (!filterState.value.text) return permitted
-  const search = filterState.value.text.toLowerCase()
-  return permitted
-    .map((group) => ({
-      ...group,
-      items: group.items.filter((item) => item.label.toLowerCase().includes(search)),
-    }))
-    .filter((group) => group.items.length > 0)
-})
-
-const { navBindings } = useNavTarget()
-
-function navigateToSection(sectionId) {
-  router.push(configTarget(sectionId))
-}
+// Permission filtering first, so a text filter can never surface a forbidden section.
+const permittedGroups = computed(() =>
+  visibleGroups(can.value, runtimeGates.value, components.value),
+)
 
 const sectionComponents = {
   'object-tools': defineAsyncComponent(() => import('./sections/ObjectToolsSection.vue')),
@@ -133,41 +113,30 @@ const sectionComponents = {
 
 const fallbackComponent = defineAsyncComponent(() => import('./sections/ComingSoonSection.vue'))
 
+const catalogGroups = computed(() =>
+  permittedGroups.value.map((group) => ({
+    ...group,
+    items: group.items.map((item) => ({ ...item, planned: !sectionComponents[item.id] })),
+  })),
+)
+
 const activeSectionComponent = computed(
   () => sectionComponents[activeSection.value] || fallbackComponent,
 )
 </script>
 
 <template>
-  <Teleport defer to="#sidebar-content">
-    <div class="config-sidebar">
-      <SidebarHeader title="Configuration" />
-      <SidebarFilter v-model="filterState" placeholder="Filter sections..." />
-
-      <nav class="config-menu">
-        <div v-for="group in filteredMenuGroups" :key="group.label" class="menu-group">
-          <div class="menu-group-label">{{ group.label }}</div>
-          <div
-            v-for="item in group.items"
-            :key="item.id"
-            class="menu-item"
-            :class="{ active: activeSection === item.id }"
-            :data-tour="`config-section-${item.id}`"
-            role="link"
-            :aria-current="activeSection === item.id ? 'page' : undefined"
-            v-bind="navBindings(configTarget(item.id), () => navigateToSection(item.id))"
-          >
-            <i :class="item.icon" class="menu-item-icon" />
-            <span class="menu-item-label">{{ item.label }}</span>
-          </div>
-        </div>
-      </nav>
-
-      <RestrictedDisclosure :items="hidden" noun="section" />
-    </div>
+  <Teleport v-if="activeSection" defer to="#sidebar-content">
+    <ConfigurationSidebar
+      :groups="permittedGroups"
+      :hidden="hidden"
+      :active-section="activeSection"
+    />
   </Teleport>
 
-  <div class="configuration-view">
+  <ConfigurationCatalog v-if="!activeSection" :groups="catalogGroups" :hidden="hidden" />
+
+  <div v-else class="configuration-view">
     <!-- Availability first: no grant of rights fixes a missing component. -->
     <EmptyState
       v-if="missingComponent"
@@ -191,66 +160,5 @@ const activeSectionComponent = computed(
   flex-direction: column;
   height: calc(100% + 1rem);
   margin: -1rem;
-}
-
-.config-sidebar {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  margin: -0.75rem;
-}
-
-.config-menu {
-  flex: 1;
-  overflow-y: auto;
-  padding: 0.5rem;
-}
-
-.menu-group {
-  margin-bottom: 0.5rem;
-}
-
-.menu-group-label {
-  font-size: 0.6875rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--p-text-muted-color);
-  padding: 0.5rem 0.75rem 0.25rem;
-}
-
-.menu-item {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.4rem 0.75rem;
-  border-radius: 0.25rem;
-  cursor: pointer;
-  font-size: 0.8125rem;
-  color: var(--p-text-color);
-  transition: background-color 0.15s;
-}
-
-.menu-item:hover {
-  background: var(--p-surface-hover);
-}
-
-.menu-item.active {
-  background: var(--p-highlight-background);
-  color: var(--p-highlight-color);
-  font-weight: 500;
-}
-
-.menu-item-icon {
-  font-size: 0.875rem;
-  width: 1.25rem;
-  text-align: center;
-  flex-shrink: 0;
-}
-
-.menu-item-label {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 </style>

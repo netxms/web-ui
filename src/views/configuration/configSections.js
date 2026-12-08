@@ -11,8 +11,6 @@
  * back. No section uses it today.
  */
 
-export const DEFAULT_SECTION = 'object-tools'
-
 export const menuGroups = [
   {
     label: 'System',
@@ -22,6 +20,7 @@ export const menuGroups = [
       {
         id: 'ai-assistant',
         label: 'AI Assistant',
+        description: 'Operators, scheduled tasks, skills, memory and prompts of the AI assistant.',
         icon: 'pi pi-microchip',
         requiredRight: ['useAiAssistant', 'manageAiSkills'],
       },
@@ -29,30 +28,35 @@ export const menuGroups = [
       {
         id: 'server-config',
         label: 'Server Configuration',
+        description: 'Server configuration variables, grouped by area.',
         icon: 'pi pi-sliders-h',
         requiredRight: 'configureServer',
       },
       {
         id: 'ssh-keys',
         label: 'SSH Keys',
+        description: 'Key pairs the server uses to sign in to devices over SSH.',
         icon: 'pi pi-key',
         requiredRight: 'sshKeyConfiguration',
       },
       {
         id: 'two-factor-auth',
         label: 'Two-Factor Auth',
+        description: 'Methods users can enroll in for a second sign-in factor.',
         icon: 'pi pi-shield',
         requiredRight: 'manage2faMethods',
       },
       {
         id: 'users-groups',
         label: 'Users & Groups',
+        description: 'Accounts, groups and their system rights.',
         icon: 'pi pi-users',
         requiredRight: 'manageUsers',
       },
       {
         id: 'web-service-definitions',
         label: 'Web Service Definitions',
+        description: 'Requests the server sends to external web services to collect data.',
         icon: 'pi pi-globe',
         requiredRight: 'webServiceDefinitions',
       },
@@ -65,41 +69,52 @@ export const menuGroups = [
       {
         id: 'asset-management-schema',
         label: 'Asset Management Schema',
+        description: 'Attributes that describe hardware and other assets.',
         icon: 'pi pi-database',
         requiredRight: 'amAttributeManage',
       },
       {
         id: 'dci-summary-tables',
         label: 'DCI Summary Tables',
+        description: 'Tables that show the same data collection items across many objects.',
         icon: 'pi pi-table',
         requiredRight: 'manageSummaryTbls',
       },
       {
         id: 'geographical-areas',
         label: 'Geographical Areas',
+        description: "Areas a device's reported location is checked against.",
         icon: 'pi pi-map',
         requiredRight: 'manageGeoAreas',
       },
       {
         id: 'image-library',
         label: 'Image Library',
+        description: 'Images for map backgrounds, object icons and dashboards.',
         icon: 'pi pi-images',
         requiredRight: 'manageImageLib',
       },
       {
         id: 'object-categories',
         label: 'Object Categories',
+        description: 'Categories that give objects their own icons on maps.',
         icon: 'pi pi-th-large',
         requiredRight: 'objectCategories',
       },
       {
         id: 'object-queries',
         label: 'Object Queries',
+        description: 'Saved queries that select objects with a script.',
         icon: 'pi pi-search',
         requiredRight: 'manageObjectQueries',
       },
       // The list is ACL-filtered per user; MANAGE_TOOLS only gates create/update/delete.
-      { id: 'object-tools', label: 'Object Tools', icon: 'pi pi-wrench' },
+      {
+        id: 'object-tools',
+        label: 'Object Tools',
+        description: 'Commands, URLs and reports users can run on an object.',
+        icon: 'pi pi-wrench',
+      },
     ],
   },
   {
@@ -109,6 +124,7 @@ export const menuGroups = [
       {
         id: 'actions',
         label: 'Actions',
+        description: 'Commands, messages and scripts that event processing rules can run.',
         icon: 'pi pi-bolt',
         requiredRight: ['manageActions', 'manageEpp'],
       },
@@ -116,18 +132,21 @@ export const menuGroups = [
       {
         id: 'alarm-categories',
         label: 'Alarm Categories',
+        description: 'Categories that group alarms and decide who may see them.',
         icon: 'pi pi-tag',
         requiredRight: 'manageEpp',
       },
       {
         id: 'chat-bots',
         label: 'Chat Bots',
+        description: 'Bots that connect the server to chat platforms.',
         icon: 'pi pi-comments',
         requiredRight: 'configureServer',
       },
       {
         id: 'event-forwarders',
         label: 'Event Forwarders',
+        description: 'Send events on to external systems through forwarder drivers.',
         icon: 'pi pi-share-alt',
         requiredRight: 'configureServer',
       },
@@ -136,6 +155,7 @@ export const menuGroups = [
       {
         id: 'epp',
         label: 'Event Processing',
+        description: 'Rules that decide which events raise alarms, run actions and notify people.',
         icon: 'pi pi-sitemap',
         requiredRight: 'manageEpp',
         runtimeRight: 'eppChainAccess',
@@ -144,12 +164,14 @@ export const menuGroups = [
       {
         id: 'event-templates',
         label: 'Event Templates',
+        description: 'Every event the server knows, with its severity and message.',
         icon: 'pi pi-bell',
         requiredRight: ['viewEventDb', 'editEventDb', 'manageEpp'],
       },
       {
         id: 'log-parsers',
         label: 'Log Parsers',
+        description: 'Rules that turn syslog, Windows event and OpenTelemetry records into events.',
         icon: 'pi pi-file-edit',
         requiredRight: 'configureServer',
       },
@@ -157,18 +179,21 @@ export const menuGroups = [
       {
         id: 'mapping-tables',
         label: 'Mapping Tables',
+        description: 'Key-value tables that scripts and thresholds can look up.',
         icon: 'pi pi-arrow-right-arrow-left',
         requiredRight: 'manageMappingTbls',
       },
       {
         id: 'notification-channels',
         label: 'Notification Channels',
+        description: 'Ways to send notifications: email, SMS, chat and more.',
         icon: 'pi pi-megaphone',
         requiredRight: 'configureServer',
       },
       {
         id: 'persistent-storage',
         label: 'Persistent Storage',
+        description: 'Values that scripts keep between runs and server restarts.',
         icon: 'pi pi-database',
         requiredRight: 'persistentStorage',
       },
@@ -176,12 +201,14 @@ export const menuGroups = [
       {
         id: 'scheduled-tasks',
         label: 'Scheduled Tasks',
+        description: 'Tasks the server runs at a set time or on a schedule.',
         icon: 'pi pi-clock',
         requiredRight: ['allScheduledTasks', 'userScheduledTasks', 'ownScheduledTasks'],
       },
       {
         id: 'script-library',
         label: 'Script Library',
+        description: 'Shared scripts that other scripts, rules and thresholds can call.',
         icon: 'pi pi-code',
         requiredRight: 'manageScripts',
       },
@@ -194,25 +221,29 @@ export const menuGroups = [
       {
         id: 'agent-tunnels',
         label: 'Agent Tunnels',
+        description: 'Agents connected through a tunnel, bound to a node or waiting.',
         icon: 'pi pi-arrows-h',
         requiredRight: 'manageAgentTunnels',
       },
-      // Network Discovery and SNMP Config still render ComingSoonSection.
+      // No WebAPI endpoint yet: both render ComingSoonSection.
       {
-        id: 'network-discovery',
-        label: 'Network Discovery',
-        icon: 'pi pi-globe',
+        id: 'network-credentials',
+        label: 'Network Credentials',
+        description: 'SNMP and SSH credentials, agent secrets and ports the server tries, by zone.',
+        icon: 'pi pi-id-card',
         requiredRight: 'configureServer',
       },
       {
-        id: 'snmp-config',
-        label: 'SNMP Config',
-        icon: 'pi pi-cog',
+        id: 'network-discovery',
+        label: 'Network Discovery',
+        description: 'Where and how the server looks for new devices.',
+        icon: 'pi pi-globe',
         requiredRight: 'configureServer',
       },
       {
         id: 'snmp-trap-mappings',
         label: 'SNMP Traps',
+        description: 'How incoming SNMP traps become events.',
         icon: 'pi pi-inbox',
         requiredRight: 'configureTrap',
       },

@@ -12,6 +12,7 @@ import {
   toolDisplayName,
   secondsLeft,
 } from '@/utils/aiChatDisplay'
+import '@/assets/styles/ai-markdown.css'
 
 const props = defineProps({
   /** @type {import('vue').PropType<Array<{ id: number, role: string, content: string }>>} */
@@ -328,5 +329,3 @@ function answer(payload) {
   font-variant-numeric: tabular-nums;
 }
 </style>
-
-<style src="@/assets/styles/ai-markdown.css" />

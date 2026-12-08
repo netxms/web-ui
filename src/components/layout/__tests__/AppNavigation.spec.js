@@ -31,10 +31,17 @@ vi.mock('@/stores/navigationStore', () => ({
 }))
 
 // Where the user last *left* each perspective.
-const lastPaths = { '/infrastructure': '/infrastructure/1', '/logs': '/logs/EventLog?t=1h' }
+const lastPaths = {
+  '/infrastructure': '/infrastructure/1',
+  '/logs': '/logs/EventLog?t=1h',
+  '/alarms': '/alarms/locked',
+}
 vi.mock('@/stores/perspectiveStore', () => ({
   usePerspectiveStore: () => ({ getLastPath: (root) => lastPaths[root] ?? null }),
 }))
+
+const can = ref({})
+vi.mock('@/composables/usePermissions', () => ({ usePermissions: () => ({ can }) }))
 
 vi.mock('@/composables/useVerticalOverflow', () => ({
   useVerticalOverflow: () => ({
@@ -72,6 +79,8 @@ async function mountAt(path) {
     routes: [
       { path: '/infrastructure/:objectId?', component: Page },
       { path: '/logs/:logName?', component: Page },
+      { path: '/alarms', component: Page },
+      { path: '/alarms/locked', component: Page, meta: { requiredRight: 'viewAlarms' } },
     ],
   })
   router.push(path)
@@ -94,6 +103,7 @@ beforeEach(() => {
   alarmCount.value = 0
   worstSeverity.value = null
   isNavCollapsed.value = false
+  can.value = {}
 })
 
 describe('AppNavigation', () => {
@@ -167,5 +177,24 @@ describe('AppNavigation', () => {
     await flushPromises()
 
     expect(router.currentRoute.value.fullPath).toBe('/logs/EventLog?t=1h')
+  })
+
+  it('opens the perspective root when the account may no longer open the remembered place', async () => {
+    const wrapper = await mountAt('/logs')
+
+    await railItem(wrapper, 'Alarms').trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.fullPath).toBe('/alarms')
+  })
+
+  it('opens the remembered place while the account may open it', async () => {
+    can.value = { viewAlarms: true }
+    const wrapper = await mountAt('/logs')
+
+    await railItem(wrapper, 'Alarms').trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.fullPath).toBe('/alarms/locked')
   })
 })

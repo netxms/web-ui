@@ -6,7 +6,9 @@ import { ChevronDown, ChevronUp, FlaskConical } from 'lucide-vue-next'
 import { useAiMessageAttention } from '@/composables/useAiMessageAttention'
 import { useAlarmAttention } from '@/composables/useAlarmAttention'
 import { useLayout } from '@/composables/useLayout'
+import { usePermissions } from '@/composables/usePermissions'
 import { useVerticalOverflow } from '@/composables/useVerticalOverflow'
+import { canOpenRoute } from '@/router/routeAccess'
 import { useNavigationStore } from '@/stores/navigationStore'
 import { usePerspectiveStore } from '@/stores/perspectiveStore'
 import { severityConfig, severityLabels } from '@/utils/alarmDisplay'
@@ -17,6 +19,7 @@ const route = useRoute()
 const { isNavCollapsed } = useLayout()
 const navigationStore = useNavigationStore()
 const perspectiveStore = usePerspectiveStore()
+const { can } = usePermissions()
 
 // Dev-only entries (UI lab); stripped from production builds.
 const devSection = import.meta.env.DEV
@@ -53,8 +56,10 @@ function navigate(event, item) {
   event.preventDefault()
   // Already there: the remembered path would jump away from the current location.
   if (isActive(item)) return
+  // A remembered place can outlive the account's rights to it (it may come from an earlier
+  // session); the perspective's root then shows what is left.
   const saved = perspectiveStore.getLastPath(item.route)
-  router.push(saved || item.route)
+  router.push(saved && canOpenRoute(router.resolve(saved), can.value) ? saved : item.route)
 }
 
 function hrefFor(item) {

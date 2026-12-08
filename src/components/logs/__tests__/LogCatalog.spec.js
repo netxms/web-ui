@@ -38,7 +38,7 @@ describe('LogCatalog', () => {
 
   it('renders one card per log, grouped by family, with the server description', async () => {
     const wrapper = await mountCatalog()
-    expect(wrapper.findAll('.log-card')).toHaveLength(4)
+    expect(wrapper.findAll('.catalog-card')).toHaveLength(4)
     expect(wrapper.findAll('.family-title').map((n) => n.text())).toEqual([
       'Events and Alerts',
       'Audit and Changes',
@@ -49,7 +49,7 @@ describe('LogCatalog', () => {
 
   it('makes every card a real anchor, so ctrl+click opens a new tab', async () => {
     const wrapper = await mountCatalog()
-    const hrefs = wrapper.findAll('.log-card').map((card) => card.attributes('href'))
+    const hrefs = wrapper.findAll('.catalog-card').map((card) => card.attributes('href'))
     expect(hrefs).toContain('/logs/syslog')
     expect(hrefs.every(Boolean)).toBe(true)
   })
@@ -67,7 +67,7 @@ describe('LogCatalog', () => {
 
   it('renders placeholders rather than an empty state while loading', async () => {
     const wrapper = await mountCatalog({ logs: [], loading: true })
-    expect(wrapper.findAll('.log-card--skeleton').length).toBeGreaterThan(0)
+    expect(wrapper.findAll('.catalog-card--skeleton').length).toBeGreaterThan(0)
     expect(wrapper.text()).not.toContain('No logs available')
   })
 })

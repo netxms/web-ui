@@ -84,7 +84,7 @@ export const ONBOARDING_STEPS = [
     description:
       'A node that answers no SNMP community and no agent secret stays a name on a list.',
     group: 'setup',
-    // Not Configuration → SNMP Config: that section is still a Coming Soon placeholder.
+    // Not Configuration → Network Credentials: that section is still a Coming Soon placeholder.
     action: {
       label: 'Communication',
       icon: 'pi pi-wifi',

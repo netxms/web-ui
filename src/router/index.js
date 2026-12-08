@@ -1,7 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { requiredRightForTool } from '@/views/tools/toolRegistry'
-import { DEFAULT_SECTION, requiredRightForSection } from '@/views/configuration/configSections'
+import { requiredRightForSection } from '@/views/configuration/configSections'
 import { setRouteTitle } from '@/utils/pageTitle'
+import { requiredRightsOf } from '@/router/routeAccess'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -132,9 +133,11 @@ const router = createRouter({
           },
         },
         {
-          // DEFAULT_SECTION is readable by any authenticated user.
+          // The overview gets the full width; a selected section gets the section list.
           path: 'configuration',
-          redirect: `/configuration/${DEFAULT_SECTION}`,
+          name: 'configuration-overview',
+          component: () => import('@/views/configuration/ConfigurationView.vue'),
+          meta: { title: 'Configuration', sidebar: false },
         },
         {
           path: 'configuration/:sectionId/:entityId?',
@@ -186,16 +189,18 @@ const PERSPECTIVE_ROOTS = [
   '/business-services',
 ]
 
-router.afterEach(async (to, from) => {
+router.afterEach(async (to, from, failure) => {
   setRouteTitle(to.meta.title)
 
+  const { usePerspectiveStore } = await import('@/stores/perspectiveStore')
+  const perspectiveStore = usePerspectiveStore()
   for (const root of PERSPECTIVE_ROOTS) {
     if (from.path.startsWith(root) && !to.path.startsWith(root)) {
-      const { usePerspectiveStore } = await import('@/stores/perspectiveStore')
-      usePerspectiveStore().savePath(root, from.fullPath)
+      perspectiveStore.savePath(root, from.fullPath)
       break
     }
   }
+  if (!failure) perspectiveStore.noteCatalogItem(to)
 })
 
 router.beforeEach(async (to) => {
@@ -211,14 +216,12 @@ router.beforeEach(async (to) => {
     return { name: 'home' }
   }
 
-  const requiredRight =
-    typeof to.meta.requiredRight === 'function' ? to.meta.requiredRight(to) : to.meta.requiredRight
+  // Any one suffices: several server handlers accept alternatives.
+  const keys = requiredRightsOf(to)
 
-  if (requiredRight) {
+  if (keys) {
     const { usePermissions } = await import('@/composables/usePermissions')
     const { can } = usePermissions()
-    // Any one suffices: several server handlers accept alternatives.
-    const keys = Array.isArray(requiredRight) ? requiredRight : [requiredRight]
     if (!keys.some((key) => can.value[key])) {
       return { name: 'forbidden', query: { right: keys[0], from: to.fullPath } }
     }

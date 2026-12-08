@@ -200,12 +200,13 @@ export function objectQueryTarget(query) {
 }
 
 /**
- * @param {string} sectionId
+ * @param {string} [sectionId] - omit for the overview of every section
  * @param {object} [options]
  * @param {string|number} [options.entityId]
  * @param {string} [options.tab] - carried as `?tab=`
  */
 export function configTarget(sectionId, { entityId, tab } = {}) {
+  if (!sectionId) return { name: 'configuration-overview' }
   return {
     name: 'configuration',
     params: { sectionId, ...(entityId != null ? { entityId } : {}) },

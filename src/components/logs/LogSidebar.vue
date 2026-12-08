@@ -9,6 +9,7 @@ import { useNavTarget } from '@/composables/useNavTarget'
 import { useWorkingState } from '@/composables/useWorkingState'
 import { isPlainLeftClick, resolveHref } from '@/utils/navigation'
 import { logTarget } from '@/utils/routeTargets'
+import '@/assets/styles/sidebar-menu.css'
 
 const props = defineProps({
   logs: { type: Array, default: () => [] },
@@ -86,5 +87,3 @@ const families = computed(() => {
     </nav>
   </div>
 </template>
-
-<style src="@/assets/styles/sidebar-menu.css" />

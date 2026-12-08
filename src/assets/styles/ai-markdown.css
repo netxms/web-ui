@@ -1,4 +1,7 @@
-/* Compact rendered markdown, for text inside cards and chat bubbles. */
+/* Compact rendered markdown, for text inside cards and chat bubbles.
+   Import it from the component's script, not with `<style src>`: plugin-vue compiles a shared
+   src file with the block settings of whichever importer it saw last, so one importer that
+   places or scopes the block differently breaks it for all. */
 
 .ai-markdown p {
   margin: 0 0 0.5em;
