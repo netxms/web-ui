@@ -43,6 +43,7 @@ import { communicationPatch, isValidHostName } from '@/utils/nodeCommunication'
 import { propertyGroupPatch, rackCabinetPatch } from '@/utils/dataCenterProperties'
 import { wirelessDomainZonePatch } from '@/utils/zoneDisplay'
 import { businessServicePatch } from '@/utils/businessServiceProperties'
+import { GONE_TEXT, objectGoneReason } from '@/utils/objectGone'
 import { useUpdateDataCenterGroup } from '@/queries/useDataCenterQueries'
 import { useZoningEnabled } from '@/queries/useServerQueries'
 
@@ -59,6 +60,8 @@ const router = useRouter()
 
 const objectId = computed(() => props.object?.id)
 const { data: currentObject, isError, error, refetch } = useObject(objectId)
+// Deleted, or no longer readable, while open: the sections keep the last copy, nothing saves.
+const gone = computed(() => objectGoneReason(currentObject.value, error.value))
 
 const objectClass = computed(() => (currentObject.value ?? props.object)?.class)
 const { data: agentConfig } = useObjectAgentConfig(
@@ -194,10 +197,14 @@ const activeSection = computed(() => {
 
 const currentSectionMeta = computed(() => sections.value.find((s) => s.id === activeSection.value))
 
+// One wrapper per import function: the section list is rebuilt whenever the object is re-read
+// (a change made elsewhere), and a new wrapper would remount the section, closing what is open.
+const sectionWrappers = new Map()
 const activeSectionComponent = computed(() => {
-  const meta = currentSectionMeta.value
-  if (!meta?.component) return null
-  return defineAsyncComponent(meta.component)
+  const load = currentSectionMeta.value?.component
+  if (!load) return null
+  if (!sectionWrappers.has(load)) sectionWrappers.set(load, defineAsyncComponent(load))
+  return sectionWrappers.get(load)
 })
 
 const { mutateAsync: updateProperties } = useUpdateObjectProperties()
@@ -596,7 +603,7 @@ async function saveAndClose() {
 
       <div class="properties-form">
         <QueryErrorState
-          v-if="isError"
+          v-if="isError && !gone"
           :error="error"
           class="properties-load-error"
           :message="
@@ -630,6 +637,9 @@ async function saveAndClose() {
           <div class="footer-status">
             <span v-if="isDirty" class="dirty-indicator">Unsaved changes</span>
             <span v-if="saveError" class="save-error">{{ saveError }}</span>
+            <span v-if="gone" class="save-error"
+              >{{ GONE_TEXT[gone] }} Changes cannot be saved.</span
+            >
           </div>
           <div class="footer-actions">
             <Button
@@ -646,14 +656,14 @@ async function saveAndClose() {
                 severity="secondary"
                 outlined
                 size="small"
-                :disabled="!isDirty"
+                :disabled="!isDirty || !!gone"
                 :loading="isSaving"
                 @click="save"
               />
               <Button
                 label="Save & Close"
                 size="small"
-                :disabled="!isDirty"
+                :disabled="!isDirty || !!gone"
                 :loading="isSaving"
                 @click="saveAndClose"
               />
@@ -662,7 +672,7 @@ async function saveAndClose() {
               v-else
               label="Save"
               size="small"
-              :disabled="!isDirty"
+              :disabled="!isDirty || !!gone"
               :loading="isSaving"
               @click="save"
             />

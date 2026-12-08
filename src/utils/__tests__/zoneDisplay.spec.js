@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   ZONE_INHERITED,
-  objectZoneText,
+  objectZone,
   zoneMoveOptions,
   wirelessDomainZoneOptions,
   wirelessDomainZonePatch,
@@ -26,32 +26,49 @@ describe('zoneLabel', () => {
   })
 })
 
-describe('objectZoneText', () => {
+describe('objectZone', () => {
+  const DMZ = { id: 520, class: 'Zone', uin: 100, name: 'DMZ' }
+  const DEFAULT = { id: 4, class: 'Zone', uin: 0, name: 'Default' }
+  const BY_UIN = new Map([
+    [100, DMZ],
+    [0, DEFAULT],
+  ])
+
   it("says a wireless domain inherits its controller's zone", () => {
-    expect(objectZoneText({ class: 'WirelessDomain', zoneUIN: ZONE_INHERITED }, ZONES)).toBe(
-      'Inherited from wireless controller',
-    )
-    expect(objectZoneText({ class: 'WirelessDomain', zoneUIN: 100 }, ZONES)).toBe('DMZ (100)')
+    expect(objectZone({ class: 'WirelessDomain', zoneUIN: ZONE_INHERITED }, BY_UIN)).toEqual({
+      text: 'Inherited from wireless controller',
+    })
+    expect(objectZone({ class: 'WirelessDomain', zoneUIN: 100 }, BY_UIN)).toEqual({
+      uin: 100,
+      zone: DMZ,
+    })
   })
 
   it('names the zone an inheriting domain takes from its controllers', () => {
     const domain = { class: 'WirelessDomain', zoneUIN: ZONE_INHERITED }
-    expect(objectZoneText({ ...domain, effectiveZoneUIN: 100 }, ZONES)).toBe(
-      'DMZ (100), inherited from wireless controller',
-    )
-    expect(objectZoneText({ ...domain, effectiveZoneUIN: ZONE_INHERITED }, ZONES)).toBe(
-      'None: no wireless controller, or controllers in different zones',
-    )
+    expect(objectZone({ ...domain, effectiveZoneUIN: 100 }, BY_UIN)).toEqual({
+      uin: 100,
+      zone: DMZ,
+      after: ', inherited from wireless controller',
+    })
+    expect(objectZone({ ...domain, effectiveZoneUIN: ZONE_INHERITED }, BY_UIN)).toEqual({
+      text: 'None: no wireless controller, or controllers in different zones',
+    })
   })
 
   it('shows zone 0 like any other', () => {
-    expect(objectZoneText({ class: 'Node', zoneUIN: 0 }, ZONES)).toBe('Default (0)')
+    expect(objectZone({ class: 'Node', zoneUIN: 0 }, BY_UIN)).toEqual({ uin: 0, zone: DEFAULT })
+  })
+
+  it('keeps the UIN of a zone the list lacks', () => {
+    expect(objectZone({ class: 'Node', zoneUIN: 7 }, BY_UIN)).toEqual({ uin: 7, zone: null })
+    expect(objectZone({ class: 'Node', zoneUIN: 7 }, undefined)).toEqual({ uin: 7, zone: null })
   })
 
   it('is null without a zone on the document', () => {
-    expect(objectZoneText({ class: 'WirelessDomain', zoneUIN: null }, ZONES)).toBeNull()
-    expect(objectZoneText({ class: 'Container' }, ZONES)).toBeNull()
-    expect(objectZoneText(null, ZONES)).toBeNull()
+    expect(objectZone({ class: 'WirelessDomain', zoneUIN: null }, BY_UIN)).toBeNull()
+    expect(objectZone({ class: 'Container' }, BY_UIN)).toBeNull()
+    expect(objectZone(null, BY_UIN)).toBeNull()
   })
 })
 

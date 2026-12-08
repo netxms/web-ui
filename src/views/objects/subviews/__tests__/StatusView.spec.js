@@ -19,7 +19,7 @@ vi.mock('@/queries/useObjectQueries', () => ({
     icmpArgs.push(object)
     return { statistics: ref(null), isLoading: ref(false) }
   },
-  useZoneNames: () => ref(new Map()),
+  useZones: () => ref([]),
 }))
 vi.mock('@/queries/useServerQueries', () => ({ useZoningEnabled: () => ref(false) }))
 vi.mock('@/queries/useObjectCategoryQueries', () => ({

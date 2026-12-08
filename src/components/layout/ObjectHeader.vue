@@ -1,10 +1,15 @@
 <script setup>
 import Button from 'primevue/button'
+import Message from 'primevue/message'
 import { ref, computed } from 'vue'
 import ActionContextMenu from '@/components/actions/ActionContextMenu.vue'
 import ObjectIcon from '@/components/objects/ObjectIcon.vue'
+import { useNavTarget } from '@/composables/useNavTarget'
+import { useObject } from '@/queries/useObjectQueries'
 import { anchorEventAt } from '@/utils/menuAnchor'
 import { getStatusInfo } from '@/utils/objectUtils'
+import { GONE_TEXT, objectGoneReason } from '@/utils/objectGone'
+import { objectTarget } from '@/utils/routeTargets'
 import { deletionScheduleText, isDecommissioned } from '@/utils/nodeDecommission'
 
 const props = defineProps({
@@ -39,6 +44,14 @@ const statusLabel = computed(() => {
 const isInMaintenance = computed(() => props.object?.isInMaintenanceMode ?? false)
 const decommissioned = computed(() => isDecommissioned(props.object))
 
+// Deleted or no longer readable while on screen: the views keep the last copy read, as a last
+// look, and the header's actions go off.
+const { data: document, error } = useObject(() => props.object?.id)
+const gone = computed(() => objectGoneReason(document.value, error.value))
+const { data: parent } = useObject(() => (gone.value ? document.value?.parents?.[0] : null))
+const parentTarget = computed(() => (parent.value ? objectTarget(parent.value) : null))
+const { linkBindings } = useNavTarget()
+
 // PrimeVue ContextMenu positions from pointer coordinates, so anchor it to the button.
 function showBelow(menuRef, event) {
   menuRef.value?.show(anchorEventAt(event.currentTarget, event))
@@ -60,72 +73,98 @@ function showActionsMenu(event) {
 </script>
 
 <template>
-  <div v-if="object" class="object-header">
-    <div class="object-header-info">
-      <ObjectIcon
-        v-if="object.class"
-        :object="object"
-        :size="16"
-        :inactive="object.status === 6"
-        class="object-header-icon"
-      />
-      <span class="object-header-name">{{ object.name }}</span>
-      <span
-        v-if="statusInfo"
-        class="object-header-status"
-        :style="{ background: statusInfo.bgColor, color: statusInfo.textColor }"
-      >
-        {{ statusLabel }}
-      </span>
-      <span
-        v-if="isInMaintenance"
-        v-tooltip.bottom="'Object is in maintenance mode'"
-        class="object-header-maintenance"
-      >
-        <i class="pi pi-wrench" />
-        Maintenance
-      </span>
-      <span
-        v-if="decommissioned"
-        v-tooltip.bottom="deletionScheduleText(object)"
-        class="object-header-decommissioned"
-      >
-        <i class="pi pi-calendar-times" />
-        Decommissioned
-      </span>
-    </div>
+  <template v-if="object">
+    <div class="object-header">
+      <div class="object-header-info">
+        <ObjectIcon
+          v-if="object.class"
+          :object="object"
+          :size="16"
+          :inactive="object.status === 6"
+          class="object-header-icon"
+        />
+        <span class="object-header-name">{{ object.name }}</span>
+        <span v-if="gone" class="object-header-gone">
+          <i :class="gone === 'deleted' ? 'pi pi-trash' : 'pi pi-lock'" />
+          {{ gone === 'deleted' ? 'Deleted' : 'No access' }}
+        </span>
+        <span
+          v-else-if="statusInfo"
+          class="object-header-status"
+          :style="{ background: statusInfo.bgColor, color: statusInfo.textColor }"
+        >
+          {{ statusLabel }}
+        </span>
+        <span
+          v-if="isInMaintenance"
+          v-tooltip.bottom="'Object is in maintenance mode'"
+          class="object-header-maintenance"
+        >
+          <i class="pi pi-wrench" />
+          Maintenance
+        </span>
+        <span
+          v-if="decommissioned"
+          v-tooltip.bottom="deletionScheduleText(object)"
+          class="object-header-decommissioned"
+        >
+          <i class="pi pi-calendar-times" />
+          Decommissioned
+        </span>
+      </div>
 
-    <div class="object-header-actions">
-      <Button
-        v-for="action in actions"
-        :key="action.id"
-        v-tooltip.bottom="action.label"
-        :icon="action.icon"
-        :disabled="action.disabled"
-        :aria-haspopup="action.items?.length ? 'true' : undefined"
-        :aria-label="action.label"
-        text
-        severity="secondary"
-        size="small"
-        @click="handleActionClick(action, $event)"
-      />
-      <ActionContextMenu ref="promotedMenu" :items="promotedMenuItems" />
+      <div class="object-header-actions">
+        <Button
+          v-for="action in actions"
+          :key="action.id"
+          v-tooltip.bottom="action.label"
+          :icon="action.icon"
+          :disabled="!!gone || action.disabled"
+          :aria-haspopup="action.items?.length ? 'true' : undefined"
+          :aria-label="action.label"
+          text
+          severity="secondary"
+          size="small"
+          @click="handleActionClick(action, $event)"
+        />
+        <ActionContextMenu ref="promotedMenu" :items="promotedMenuItems" />
 
-      <Button
-        v-if="toolsMenuItems.length > 0"
-        label="Actions"
-        icon="pi pi-chevron-down"
-        icon-pos="right"
-        text
-        severity="secondary"
-        size="small"
-        class="object-header-actions-button"
-        aria-haspopup="true"
-        @click="showActionsMenu"
-      />
-      <ActionContextMenu ref="actionsMenu" :items="toolsMenuItems" />
+        <Button
+          v-if="toolsMenuItems.length > 0"
+          label="Actions"
+          icon="pi pi-chevron-down"
+          icon-pos="right"
+          text
+          severity="secondary"
+          size="small"
+          class="object-header-actions-button"
+          aria-haspopup="true"
+          :disabled="!!gone"
+          @click="showActionsMenu"
+        />
+        <ActionContextMenu ref="actionsMenu" :items="toolsMenuItems" />
+      </div>
     </div>
-  </div>
+    <Message v-if="gone" severity="warn" :closable="false" class="object-gone-banner">
+      <div class="object-gone-content">
+        <span>
+          {{ GONE_TEXT[gone] }} What you see is the last copy the console read, and nothing here
+          can be changed.
+        </span>
+        <Button
+          v-if="parentTarget"
+          as="a"
+          v-bind="linkBindings(parentTarget)"
+          :label="`Go to ${parent.name}`"
+          icon="pi pi-arrow-right"
+          icon-pos="right"
+          size="small"
+          severity="secondary"
+          outlined
+        />
+      </div>
+    </Message>
+  </template>
   <div v-else class="object-header object-header-empty">
     <span class="object-header-placeholder">Select an object to view details</span>
   </div>
@@ -205,6 +244,31 @@ function showActionsMenu(event) {
   flex-shrink: 0;
   background: color-mix(in srgb, var(--p-text-muted-color) 16%, transparent);
   color: var(--p-text-color);
+}
+
+.object-header-gone {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.25rem;
+  flex-shrink: 0;
+  background: color-mix(in srgb, var(--p-text-muted-color) 16%, transparent);
+  color: var(--p-text-color);
+}
+
+.object-gone-banner {
+  flex-shrink: 0;
+  margin: 0.5rem 1rem 0;
+}
+
+.object-gone-content {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
 }
 
 .object-header-actions {

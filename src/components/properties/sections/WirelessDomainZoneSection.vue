@@ -18,12 +18,9 @@ const zoneNames = useZoneNames()
 const options = computed(() => wirelessDomainZoneOptions(props.object.zoneUIN, zoneNames.value))
 
 const HINT =
-  'IP addresses of access points in this domain belong to the selected zone. Nodes with the ' +
-  'same addresses in that zone are considered duplicates of the access points. Select a zone ' +
-  'explicitly if the access points are reported by a wireless controller bridge or are located ' +
-  "in a zone other than the controller's. Duplicates found on the domain's configuration poll " +
-  'are deleted while the server variable Objects.AccessPoints.DeleteDuplicateNodes is on (the ' +
-  'default); otherwise they are reported with SYS_AP_DUPLICATE_NODE.'
+  "Nodes in this zone with an access point's IP address count as its duplicates and are " +
+  "deleted, by default, on the domain's next configuration poll. Pick a zone if the access " +
+  "points sit behind a controller bridge or in a zone other than the controller's."
 </script>
 
 <template>

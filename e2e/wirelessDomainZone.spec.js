@@ -52,7 +52,7 @@ test.describe('on the fixtures', () => {
     await page.goto(`/infrastructure/${DOMAIN}/properties?section=wireless-domain-zone`)
     await expect(page.locator('legend', { hasText: 'Access Points' })).toBeVisible()
     await expect(zoneSelect(page)).toHaveText('DMZ (100)')
-    await expect(page.getByText(/considered duplicates of the access points/)).toBeVisible()
+    await expect(page.getByText(/count as its duplicates and are deleted/)).toBeVisible()
 
     await zoneSelect(page).click()
     await expect(page.getByRole('option')).toHaveText([INHERIT, 'Default (0)', 'DMZ (100)'])
@@ -76,7 +76,12 @@ test.describe('on the fixtures', () => {
 
   test('nodes, subnets and zones name their zone', async ({ page }) => {
     await page.goto('/infrastructure/522/status')
-    await expect(rowValue(card(page, 'Communications'), 'Zone')).toHaveText('DMZ (100)')
+    const zone = rowValue(card(page, 'Communications'), 'Zone')
+    await expect(zone).toHaveText('DMZ (100)')
+    await expect(zone.getByRole('link', { name: 'DMZ' })).toHaveAttribute(
+      'href',
+      '/infrastructure/520',
+    )
 
     await page.goto('/infrastructure/505/status')
     await expect(rowValue(card(page, 'Communications'), 'Zone')).toHaveText('Default (0)')

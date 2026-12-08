@@ -1,27 +1,36 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import PrimeVue from 'primevue/config'
 
 const OBJECT = { id: 292, name: 'SNMP Nodes', class: 'Container', inheritAccessRights: true }
 let current = OBJECT
 const documentRef = ref(null)
+const errorRef = ref(null)
 
 const updateProperties = vi.fn()
 const updateGroup = vi.fn()
 const updatePolling = vi.fn()
 const confirmRequire = vi.fn()
 
-const SectionStub = { name: 'SectionStub', props: ['draft'], render: () => null }
+let sectionMounts = 0
+const SectionStub = {
+  name: 'SectionStub',
+  props: ['draft'],
+  mounted: () => sectionMounts++,
+  render: () => null,
+}
+// One import function per section, as in the registry.
+const loadSection = () => Promise.resolve(SectionStub)
 
 vi.mock('@/queries/useObjectQueries', () => {
   const mutation = () => ({ mutateAsync: vi.fn() })
   return {
     useObject: () => ({
       data: documentRef,
-      isError: ref(false),
-      error: ref(null),
+      isError: computed(() => errorRef.value != null),
+      error: errorRef,
       refetch: vi.fn(),
     }),
     useObjectAgentConfig: () => ({ data: ref(null) }),
@@ -57,7 +66,7 @@ vi.mock('@/api/demoDashboardStorage', () => ({ isDemoDashboardId: () => false })
 vi.mock('@/queries/useServerQueries', () => ({ useZoningEnabled: () => ref(true) }))
 vi.mock('@/config/propertySections', () => ({
   getSectionsForClass: () => [
-    { id: 'general', label: 'General', component: () => Promise.resolve(SectionStub) },
+    { id: 'general', label: 'General', component: loadSection },
   ],
 }))
 vi.mock('@/composables/useUnsavedChangesGuard', () => ({ useUnsavedChangesGuard: () => {} }))
@@ -98,6 +107,8 @@ async function edit(wrapper, changes) {
 
 beforeEach(() => {
   current = OBJECT
+  sectionMounts = 0
+  errorRef.value = null
   updateProperties.mockReset()
   updateGroup.mockReset()
   updatePolling.mockReset()
@@ -300,6 +311,46 @@ describe('PropertiesView before the document loads', () => {
     expect(wrapper.findComponent(SectionStub).props('draft').instanceDiscovery).toEqual(
       DOCUMENT.instanceDiscovery,
     )
+  })
+})
+
+describe('PropertiesView when the object is re-read', () => {
+  it('keeps the section mounted and the edit in progress', async () => {
+    const wrapper = await mountView()
+    await edit(wrapper, { alias: 'draft' })
+    expect(sectionMounts).toBe(1)
+
+    documentRef.value = { ...OBJECT, status: 2 }
+    await flushPromises()
+
+    expect(sectionMounts).toBe(1)
+    expect(wrapper.findComponent(SectionStub).props('draft').alias).toBe('draft')
+  })
+})
+
+describe('PropertiesView when the object is deleted while open', () => {
+  it('keeps the section, says why, and saves nothing', async () => {
+    const wrapper = await mountView()
+    await edit(wrapper, { alias: 'draft' })
+
+    errorRef.value = { status: 404, message: 'Object not found' }
+    await flushPromises()
+
+    expect(wrapper.findComponent(SectionStub).props('draft').alias).toBe('draft')
+    expect(wrapper.find('.footer-status').text()).toContain(
+      'This object was deleted. Changes cannot be saved.',
+    )
+    expect(wrapper.findComponent({ name: 'QueryErrorState' }).exists()).toBe(false)
+    expect(button(wrapper, 'Save').attributes('disabled')).toBeDefined()
+  })
+
+  it('still reports any other failure to refresh', async () => {
+    const wrapper = await mountView()
+    errorRef.value = { status: 500, message: 'Internal error' }
+    await flushPromises()
+
+    expect(wrapper.findComponent({ name: 'QueryErrorState' }).exists()).toBe(true)
+    expect(wrapper.find('.footer-status').text()).not.toContain('Changes cannot be saved')
   })
 })
 

@@ -62,6 +62,7 @@ const columns = [
   { id: 'node', field: 'ownerName', label: 'Node', sortable: true, width: 220 },
   { id: 'interface', field: 'ifaceName', label: 'Interface', sortable: true, width: 110 },
   { id: 'mac', field: 'mac', label: 'MAC', sortable: true, width: 150 },
+  { id: 'vendor', field: 'vendor', label: 'NIC vendor', sortable: true, width: 180 },
   { id: 'ip', field: 'ip', label: 'IP', sortable: true, width: 120 },
   { id: 'switch', field: 'switchName', label: 'Switch', sortable: true, width: 220 },
   { id: 'switchIp', field: 'switchIp', label: 'Switch IP', sortable: true, width: 120 },
@@ -82,6 +83,7 @@ const COPY_FIELDS = [
   'ownerName',
   'ifaceName',
   'mac',
+  'vendor',
   'ip',
   'switchName',
   'switchIp',
@@ -208,6 +210,8 @@ function onRowContextMenu({ event, row }) {
           >{{ row.portName }}</AppLink
         >
         <span v-else-if="col.id === 'mac'" class="cell-mac">{{ row.mac ?? 'n/a' }}</span>
+        <!-- Blank when unknown, as legacy: the OUI is missing from the server's database. -->
+        <span v-else-if="col.id === 'vendor'">{{ row.vendor }}</span>
         <MacTypeBadge v-else-if="col.id === 'type'" :type="row.type" />
         <span v-else>{{ row[col.field] ?? 'n/a' }}</span>
       </template>

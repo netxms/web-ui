@@ -32,6 +32,8 @@
 .form-field__hint {
   font-size: 0.75rem;
   color: var(--p-text-muted-color);
+  /* A readable line length when the field spans a wide panel. */
+  max-width: 65ch;
 }
 
 .form-field__error {

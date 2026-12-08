@@ -16,26 +16,28 @@ export function zoneLabel(uin, zoneNames) {
 }
 
 /**
- * Overview text of an object's zone; null when the document carries none (a class without a
- * zone, or a server too old to send it).
+ * An object's zone on Overview: the zone's UIN and object (null when the list lacks it: deleted, or
+ * not readable) with text to follow it, or only `text` where no zone applies. Null when the
+ * document carries none (a class without a zone, or a server too old to send it).
  *
  * @param {object} object - adapted object
- * @param {Map<number, string>} zoneNames
- * @returns {string|null}
+ * @param {Map<number, object>} zonesByUin - zone objects
+ * @returns {{ uin?: number, zone?: object|null, after?: string, text?: string } | null}
  */
-export function objectZoneText(object, zoneNames) {
+export function objectZone(object, zonesByUin) {
   const uin = object?.zoneUIN
   if (uin == null) return null
+  const zone = (value) => ({ uin: value, zone: zonesByUin?.get(value) ?? null })
   if (object.class === 'WirelessDomain' && uin === ZONE_INHERITED) {
     const effective = object.effectiveZoneUIN
     // Null from servers before netxms 8ed882363f, which do not say which zone that is.
-    if (effective == null) return 'Inherited from wireless controller'
+    if (effective == null) return { text: 'Inherited from wireless controller' }
     if (effective === ZONE_INHERITED) {
-      return 'None: no wireless controller, or controllers in different zones'
+      return { text: 'None: no wireless controller, or controllers in different zones' }
     }
-    return `${zoneLabel(effective, zoneNames)}, inherited from wireless controller`
+    return { ...zone(effective), after: ', inherited from wireless controller' }
   }
-  return zoneLabel(uin, zoneNames)
+  return zone(uin)
 }
 
 /**

@@ -6,10 +6,11 @@ import Button from 'primevue/button'
 import Skeleton from 'primevue/skeleton'
 import InfoCard from '@/components/objects/InfoCard.vue'
 import ObjectHealthStrip from '@/components/objects/ObjectHealthStrip.vue'
+import ZoneValue from '@/components/objects/ZoneValue.vue'
 import RefetchIndicator from '@/components/common/RefetchIndicator.vue'
 import QueryErrorState from '@/components/common/QueryErrorState.vue'
 import AppLink from '@/components/common/AppLink.vue'
-import { useIcmpStatistics, useObject, useZoneNames } from '@/queries/useObjectQueries'
+import { useIcmpStatistics, useObject, useZones } from '@/queries/useObjectQueries'
 import { useZoningEnabled } from '@/queries/useServerQueries'
 import { useObjectCategories } from '@/queries/useObjectCategoryQueries'
 import {
@@ -30,7 +31,7 @@ import {
 import { useServerComponents } from '@/composables/useServerComponents'
 import { SERVER_COMPONENTS } from '@/config/serverComponents'
 import { objectTarget } from '@/utils/routeTargets'
-import { objectZoneText } from '@/utils/zoneDisplay'
+import { objectZone } from '@/utils/zoneDisplay'
 
 const props = defineProps({
   object: {
@@ -89,12 +90,13 @@ const portEntries = computed(() =>
 // As legacy: only with zoning on, zone 0 included. Node-like objects show it in Communications,
 // a subnet or wireless domain in Identity.
 const zoningEnabled = useZoningEnabled()
-const zoneNames = useZoneNames({ enabled: zoningEnabled })
-const zoneText = computed(() =>
-  zoningEnabled.value ? objectZoneText(details.value, zoneNames.value) : null,
-)
-const identityZone = computed(() => (isNode.value ? null : zoneText.value))
-const communicationsZone = computed(() => (isNode.value ? zoneText.value : null))
+const zones = useZones({ enabled: zoningEnabled })
+const zone = computed(() => {
+  if (!zoningEnabled.value) return null
+  return objectZone(details.value, new Map(zones.value.map((z) => [z.uin, z])))
+})
+const identityZone = computed(() => (isNode.value ? null : zone.value))
+const communicationsZone = computed(() => (isNode.value ? zone.value : null))
 const ownZoneUin = computed(() =>
   details.value?.class === 'Zone' ? (details.value.uin ?? null) : null,
 )
@@ -220,7 +222,7 @@ function copyGuid() {
             </div>
             <div v-if="identityZone" class="info-row">
               <dt>Zone</dt>
-              <dd>{{ identityZone }}</dd>
+              <dd><ZoneValue :value="identityZone" /></dd>
             </div>
             <div v-if="ownZoneUin != null" class="info-row">
               <dt>Zone UIN</dt>
@@ -289,7 +291,7 @@ function copyGuid() {
             </div>
             <div v-if="communicationsZone" class="info-row">
               <dt>Zone</dt>
-              <dd>{{ communicationsZone }}</dd>
+              <dd><ZoneValue :value="communicationsZone" /></dd>
             </div>
             <div v-if="portEntries.length" class="info-row">
               <dt>Ports</dt>
