@@ -334,7 +334,12 @@ const exportItems = computed(() => {
           v-if="model.render.legend !== 'none'"
           class="options-panel__row options-panel__row--labelled"
         >
-          <label class="options-panel__inline-label" for="chart-opt-legendpos">Position</label>
+          <label
+            id="chart-opt-legendpos-label"
+            class="options-panel__inline-label"
+            for="chart-opt-legendpos"
+            >Position</label
+          >
           <Select
             input-id="chart-opt-legendpos"
             :model-value="model.render.legend"

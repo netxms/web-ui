@@ -2,6 +2,7 @@
   "id": 530,
   "guid": "a1b2c3d4-e5f6-7890-4567-901234567890",
   "class": "Sensor",
+  "polling": { "flags": { "disableStatusPoll": false, "disableConfigurationPoll": false } },
   "webServiceProxy": 0,
   "modbus": {
     "unitId": 255

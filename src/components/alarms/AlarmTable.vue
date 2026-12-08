@@ -178,11 +178,11 @@ const store = useAlarmTableStore()
 
 // For narrow containers; the column picker does not apply.
 const COMPACT_COLUMNS = [
-  { id: 'severity', field: 'severity', label: 'Sev', sortable: true, width: 40 },
+  { id: 'severity', field: 'severity', label: 'Sev', sortable: true, width: 56 },
   { id: 'state', field: 'state', label: '', sortable: true, width: 36 },
   { id: 'source', field: 'source', label: 'Source', sortable: true, width: 120 },
   { id: 'message', field: 'message', label: 'Message', width: 300 },
-  { id: 'lastChangeTime', field: 'lastChangeTime', label: 'Time', sortable: true, width: 100 },
+  { id: 'lastChangeTime', field: 'lastChangeTime', label: 'Time', sortable: true, width: 120 },
   { id: 'actions', field: null, label: '', width: 36 },
 ]
 

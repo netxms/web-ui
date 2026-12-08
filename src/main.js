@@ -12,6 +12,7 @@ import { closeOnlyTopDialogOnEscape } from '@/utils/dialogEscape'
 import App from './App.vue'
 import router from './router'
 import { queryClientOptions } from '@/queries/config'
+import { PRIMEVUE_PT } from '@/utils/primevuePassThrough'
 
 import 'primeicons/primeicons.css'
 import '@/assets/styles/main.css'
@@ -39,6 +40,7 @@ app.use(PrimeVue, {
       darkModeSelector: '.app-dark',
     },
   },
+  pt: PRIMEVUE_PT,
 })
 app.use(AppConfirmationService)
 app.use(ToastService)

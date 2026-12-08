@@ -24,14 +24,10 @@ describe('businessServicePatch', () => {
     expect(businessServicePatch(clone(PROTOTYPE), PROTOTYPE)).toEqual({})
   })
 
-  it('sends a changed threshold and only the poll switch that changed', () => {
+  it('sends a changed threshold', () => {
     const draft = clone(SERVICE)
     draft.objectStatusThreshold = 4
-    draft.polling.flags.disableConfigurationPoll = true
-    expect(businessServicePatch(draft, SERVICE)).toEqual({
-      objectStatusThreshold: 4,
-      polling: { flags: { disableConfigurationPoll: true } },
-    })
+    expect(businessServicePatch(draft, SERVICE)).toEqual({ objectStatusThreshold: 4 })
   })
 
   it("sends a prototype's instance discovery fields under the server's names", () => {

@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import Popover from 'primevue/popover'
 import ToggleSwitch from 'primevue/toggleswitch'
 import AppLink from '@/components/common/AppLink.vue'
+import ChangePasswordDialog from '@/components/users/ChangePasswordDialog.vue'
 import { preferencesTarget } from '@/utils/routeTargets'
 import { useAuthStore } from '@/stores/authStore'
 import { useTheme } from '@/composables/useTheme'
@@ -24,6 +25,14 @@ defineExpose({ toggle })
 const username = computed(() => authStore.user?.username ?? '')
 
 const avatarInitial = computed(() => username.value.charAt(0).toUpperCase() || '?')
+
+// Any account may change its own password; legacy has it in the user menu too.
+const passwordDialogVisible = ref(false)
+
+function changePassword() {
+  pop.value?.hide()
+  passwordDialogVisible.value = true
+}
 
 function signOut() {
   pop.value?.hide()
@@ -80,6 +89,15 @@ function signOut() {
           <span class="profile-row-label">Preferences</span>
           <i class="pi pi-angle-right profile-row-chevron" />
         </AppLink>
+        <button
+          v-if="authStore.user?.id != null"
+          type="button"
+          class="profile-row"
+          @click="changePassword"
+        >
+          <i class="pi pi-key profile-row-icon" />
+          <span class="profile-row-label">Change password</span>
+        </button>
         <button type="button" class="profile-row" @click="signOut">
           <i class="pi pi-sign-out profile-row-icon" />
           <span class="profile-row-label">Sign out</span>
@@ -87,6 +105,11 @@ function signOut() {
       </div>
     </div>
   </Popover>
+  <ChangePasswordDialog
+    v-if="authStore.user?.id != null"
+    v-model:visible="passwordDialogVisible"
+    :user-id="authStore.user.id"
+  />
 </template>
 
 <style scoped>

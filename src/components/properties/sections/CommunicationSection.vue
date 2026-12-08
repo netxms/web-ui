@@ -224,10 +224,6 @@ function onToggleSnmpTrap(enabled) {
 
             <div class="flags-grid">
               <label class="flag-row">
-                <Checkbox v-model="draft.agent.forceEncryption" :binary="true" />
-                <span class="flag-label">Force encryption</span>
-              </label>
-              <label class="flag-row">
                 <Checkbox v-model="draft.agent.tunnelOnly" :binary="true" />
                 <span class="flag-label">Agent connections through tunnel only</span>
               </label>

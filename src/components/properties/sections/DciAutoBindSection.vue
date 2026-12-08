@@ -39,7 +39,12 @@ const thresholdSupported = computed(() => props.object.dciStatusThreshold != nul
           <span>Automatically remove DCI selected by filter from this business service</span>
         </label>
         <div v-if="thresholdSupported" class="form-field">
-          <label class="form-label" for="dci-auto-bind-status-threshold">Status Threshold</label>
+          <label
+            id="dci-auto-bind-status-threshold-label"
+            class="form-label"
+            for="dci-auto-bind-status-threshold"
+            >Status Threshold</label
+          >
           <StatusThresholdSelect
             v-model="draft.dciStatusThreshold"
             input-id="dci-auto-bind-status-threshold"
@@ -48,7 +53,12 @@ const thresholdSupported = computed(() => props.object.dciStatusThreshold != nul
         </div>
         <UnderConstructionOverlay v-else message="Changing this setting needs a newer server.">
           <div class="form-field">
-            <label class="form-label" for="dci-auto-bind-status-threshold">Status Threshold</label>
+            <label
+              id="dci-auto-bind-status-threshold-label"
+              class="form-label"
+              for="dci-auto-bind-status-threshold"
+              >Status Threshold</label
+            >
             <StatusThresholdSelect input-id="dci-auto-bind-status-threshold" disabled />
           </div>
         </UnderConstructionOverlay>

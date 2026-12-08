@@ -85,6 +85,15 @@ describe('CommunicationSection', () => {
     expect(legends(wrapper)).toEqual(['General'])
   })
 
+  it('has no "Force encryption" switch: agent connections are always encrypted', () => {
+    const { wrapper } = mountSection(
+      { class: 'Node', primaryName: '10.0.0.1' },
+      { added: { agent: { port: 4700, proxy: 0, forceEncryption: false, tunnelOnly: false } } },
+    )
+    expect(wrapper.text()).toContain('Agent connections through tunnel only')
+    expect(wrapper.text()).not.toContain('Force encryption')
+  })
+
   it('shows Agent and SNMP as loading until their requests answer', () => {
     const { wrapper } = mountSection({ class: 'Node', primaryName: '10.0.0.1' })
     expect(legends(wrapper)).toEqual(['General', 'Agent', 'SNMP'])

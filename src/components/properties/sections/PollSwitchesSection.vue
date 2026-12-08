@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import Checkbox from 'primevue/checkbox'
 import UnderConstructionOverlay from '@/components/common/UnderConstructionOverlay.vue'
+import { pollSwitchesOf } from '@/utils/pollSwitches'
 
 /* eslint-disable vue/no-mutating-props */
 const props = defineProps({
@@ -11,33 +12,33 @@ const props = defineProps({
   sectionLabel: { type: String, required: true },
 })
 
-const FLAGS = [
-  { name: 'disableStatusPoll', label: 'Disable status polling' },
-  { name: 'disableConfigurationPoll', label: 'Disable configuration polling' },
-]
+const switches = computed(() => pollSwitchesOf(props.object))
 
-// The switches are writable from netxms df9076064b on, the version that sends the thresholds.
-const editable = computed(() => props.object.objectStatusThreshold != null)
+// A business service's switches are writable from netxms df9076064b on, the version that sends
+// the thresholds. Other classes get the section only from a server that names their switches.
+const editable = computed(
+  () => props.object.class !== 'BusinessService' || props.object.objectStatusThreshold != null,
+)
 </script>
 
 <template>
-  <div class="business-service-polling-section">
+  <div class="poll-switches-section">
     <fieldset class="form-fieldset">
       <legend>Polling</legend>
       <div v-if="editable" class="form-fields">
-        <div v-for="flag in FLAGS" :key="flag.name" class="flag-row">
+        <div v-for="flag in switches" :key="flag.name" class="flag-row">
           <Checkbox
             v-model="draft.polling.flags[flag.name]"
-            :input-id="`bs-poll-${flag.name}`"
+            :input-id="`poll-switch-${flag.name}`"
             binary
           />
-          <label :for="`bs-poll-${flag.name}`">{{ flag.label }}</label>
+          <label :for="`poll-switch-${flag.name}`">{{ flag.label }}</label>
         </div>
       </div>
       <UnderConstructionOverlay v-else message="Changing these options needs a newer server.">
         <div class="form-fields">
-          <label v-for="flag in FLAGS" :key="flag.name" class="flag-row">
-            <Checkbox :model-value="object.polling?.flags?.[flag.name] === true" binary disabled />
+          <label v-for="flag in switches" :key="flag.name" class="flag-row">
+            <Checkbox :model-value="object.polling.flags[flag.name] === true" binary disabled />
             <span>{{ flag.label }}</span>
           </label>
         </div>
@@ -47,7 +48,7 @@ const editable = computed(() => props.object.objectStatusThreshold != null)
 </template>
 
 <style scoped>
-.business-service-polling-section {
+.poll-switches-section {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;

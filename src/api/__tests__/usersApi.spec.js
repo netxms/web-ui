@@ -9,7 +9,7 @@ vi.mock('../client', () => ({
 }))
 
 const client = await import('../client')
-const { getUserDirectory } = await import('../usersApi')
+const { getUserDirectory, setPassword } = await import('../usersApi')
 
 function httpError(status) {
   return Object.assign(new Error(`HTTP ${status}`), { status })
@@ -70,5 +70,25 @@ describe('getUserDirectory', () => {
 
     await expect(getUserDirectory()).rejects.toMatchObject({ status: 500 })
     expect(client.get).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('setPassword', () => {
+  it('sends an empty current password: the server needs the field for your own account', async () => {
+    await setPassword(7, 'n3w', '')
+    expect(client.post).toHaveBeenCalledWith(
+      '/v1/users/7/password',
+      { newPassword: 'n3w', oldPassword: '' },
+      { suppressForbidden: true },
+    )
+  })
+
+  it('leaves the current password out of an administrative reset', async () => {
+    await setPassword(9, 'n3w')
+    expect(client.post).toHaveBeenCalledWith(
+      '/v1/users/9/password',
+      { newPassword: 'n3w' },
+      undefined,
+    )
   })
 })

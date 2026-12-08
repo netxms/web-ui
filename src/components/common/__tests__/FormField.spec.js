@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
+import PrimeVue from 'primevue/config'
+import Select from 'primevue/select'
 import FormField from '@/components/common/FormField.vue'
+import { PRIMEVUE_PT } from '@/utils/primevuePassThrough'
 
 // Bare-input components take `id`, wrapper-rooted ones take `inputId`.
 function mountField(props = {}, slot = '<input :id="params.id" />') {
@@ -112,5 +115,37 @@ describe('FormField', () => {
       expect(error.text()).toBe('Too large')
       expect(error.attributes('role')).toBe('alert')
     })
+  })
+})
+
+describe('FormField with a Select', () => {
+  // PrimeVue's Select binds a matchMedia listener on mount; jsdom does not provide one.
+  window.matchMedia =
+    window.matchMedia ??
+    (() => ({
+      matches: false,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+    }))
+
+  it('names the dropdown by its label, not by the value it shows', () => {
+    const form = mount(
+      {
+        components: { FormField, Select },
+        template: `
+          <FormField label="Origin" v-slot="{ id }">
+            <Select :input-id="id" model-value="Agent" :options="['Agent', 'SNMP']" />
+          </FormField>`,
+      },
+      { attachTo: document.body, global: { plugins: [[PrimeVue, { pt: PRIMEVUE_PT }]] } },
+    )
+
+    const combobox = form.get('[role="combobox"]')
+    const labelledBy = combobox.attributes('aria-labelledby')
+    expect(labelledBy).toBeTruthy()
+    expect(document.getElementById(labelledBy)?.textContent.trim()).toBe('Origin')
+    form.unmount()
   })
 })

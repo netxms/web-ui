@@ -62,8 +62,8 @@ describe('communication section visibility', () => {
     },
   )
 
-  it('keeps polling on a Cluster', () => {
-    expect(ids('Cluster')).toEqual(expect.arrayContaining(['polling', 'auto-bind']))
+  it('keeps auto-bind on a Cluster', () => {
+    expect(ids('Cluster')).toContain('auto-bind')
   })
 })
 
@@ -97,8 +97,38 @@ describe('business service prototype sections', () => {
   })
 
   it('offers Polling on business services only, as legacy does', () => {
-    expect(ids('BusinessService')).toContain('business-service-polling')
-    expect(ids('BusinessServiceProto')).not.toContain('business-service-polling')
+    expect(ids('BusinessService')).toContain('poll-switches')
+    expect(ids('BusinessServiceProto')).not.toContain('poll-switches')
+  })
+})
+
+describe('Polling on data collection targets other than a node', () => {
+  const sectionIds = (objectClass, flags) =>
+    getSectionsForClass(objectClass, { object: { polling: { flags } } }).map((s) => s.id)
+
+  it.each(['Sensor', 'Cluster'])(
+    'gives a %s its poll switches, not the node Polling and Expected Capabilities pages',
+    (objectClass) => {
+      const list = sectionIds(objectClass, { disableStatusPoll: false, disableConfigurationPoll: false })
+      expect(list).toContain('poll-switches')
+      expect(list).not.toContain('polling')
+      expect(list).not.toContain('expected-capabilities')
+    },
+  )
+
+  it('gives an access point its configuration poll switch', () => {
+    expect(sectionIds('AccessPoint', { disableConfigurationPoll: false })).toContain('poll-switches')
+  })
+
+  it('gives a mobile device no Polling page: it takes no polls', () => {
+    const list = sectionIds('MobileDevice', {})
+    expect(list).not.toContain('poll-switches')
+    expect(list).not.toContain('polling')
+    expect(list).not.toContain('expected-capabilities')
+  })
+
+  it('leaves the switches out for a server that does not name them', () => {
+    expect(sectionIds('Sensor', {})).not.toContain('poll-switches')
   })
 })
 

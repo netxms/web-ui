@@ -4,7 +4,7 @@ import { mount } from '@vue/test-utils'
 import PrimeVue from 'primevue/config'
 import ObjectAutoBindSection from '../ObjectAutoBindSection.vue'
 import DciAutoBindSection from '../DciAutoBindSection.vue'
-import BusinessServicePollingSection from '../BusinessServicePollingSection.vue'
+import PollSwitchesSection from '../PollSwitchesSection.vue'
 import InstanceDiscoverySection from '../InstanceDiscoverySection.vue'
 
 // PrimeVue's Select binds a matchMedia listener on mount; jsdom does not provide one.
@@ -92,9 +92,9 @@ describe('business service Polling page', () => {
     ['configuration', { disableStatusPoll: false, disableConfigurationPoll: true }, [false, true]],
   ])('shows the %s poll switch read-only', (_name, flags, expected) => {
     const { wrapper } = mountSection(
-      BusinessServicePollingSection,
+      PollSwitchesSection,
       { ...SERVICE, polling: { flags } },
-      'business-service-polling',
+      'poll-switches',
     )
 
     const inputs = checkboxes(wrapper)
@@ -106,9 +106,9 @@ describe('business service Polling page', () => {
   it('edits the poll switches on a server that takes them', async () => {
     const service = { ...SERVICE, objectStatusThreshold: 0, dciStatusThreshold: 0 }
     const { wrapper, draft } = mountSection(
-      BusinessServicePollingSection,
+      PollSwitchesSection,
       service,
-      'business-service-polling',
+      'poll-switches',
     )
     expect(wrapper.text()).not.toContain('Under construction')
     await checkboxes(wrapper)[1].setValue(true)

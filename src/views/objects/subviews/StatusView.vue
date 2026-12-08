@@ -467,6 +467,15 @@ function copyGuid() {
   word-break: break-word;
 }
 
+/* :deep: links sit inside child components (ZoneValue), and must outrank AppLink's inherit. */
+.info-row dd :deep(a) {
+  color: var(--p-primary-color);
+}
+
+.info-row dd :deep(a:hover) {
+  text-decoration: underline;
+}
+
 .monospace {
   font-family: var(--font-mono);
   font-size: 0.8125rem;

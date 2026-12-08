@@ -38,7 +38,11 @@ const editable = computed(() => props.object.objectStatusThreshold != null)
         <legend>Instance Discovery</legend>
         <div class="form-fields">
           <div class="form-field">
-            <label class="form-label" for="instance-discovery-method">
+            <label
+              id="instance-discovery-method-label"
+              class="form-label"
+              for="instance-discovery-method"
+            >
               Instance discovery method
             </label>
             <Select

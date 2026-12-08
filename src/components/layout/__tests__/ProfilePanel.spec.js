@@ -19,9 +19,14 @@ function mountPanel() {
   return mount(ProfilePanel, {
     global: {
       stubs: {
-        Popover: { template: '<div><slot /></div>' },
+        Popover: { template: '<div><slot /></div>', methods: { hide() {}, toggle() {} } },
         Button: true,
         RouterLink: true,
+        ChangePasswordDialog: {
+          name: 'ChangePasswordDialog',
+          props: ['visible', 'userId'],
+          template: '<div class="password-dialog-stub" />',
+        },
       },
       mocks: { $router: { push() {} } },
     },
@@ -43,5 +48,18 @@ describe('ProfilePanel identity block', () => {
   it('falls back to a placeholder when no user is loaded', () => {
     user.value = null
     expect(mountPanel().text()).toContain('?')
+  })
+})
+
+describe('ProfilePanel password change', () => {
+  it('opens Change Password for the signed-in account, whatever its rights', async () => {
+    user.value = { id: 12, username: 'operator' }
+    const wrapper = mountPanel()
+    const dialog = () => wrapper.findComponent({ name: 'ChangePasswordDialog' })
+    expect(dialog().props('visible')).toBe(false)
+
+    await wrapper.findAll('button').find((b) => b.text() === 'Change password').trigger('click')
+    expect(dialog().props('visible')).toBe(true)
+    expect(dialog().props('userId')).toBe(12)
   })
 })

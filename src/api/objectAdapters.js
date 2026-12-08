@@ -15,6 +15,7 @@ import {
 import { MAP_FLAGS, parseMapFlags } from '@/utils/networkMapAdapters'
 import { PROPERTY_GROUPS, adaptPropertyGroup } from '@/utils/dataCenterProperties'
 import { IF_USER_FLAG_NAMES, namedInterfaceFlags } from '@/utils/interfaceDisplay'
+import { POLL_SWITCHES } from '@/utils/pollSwitches'
 
 const NULL_GUID = '00000000-0000-0000-0000-000000000000'
 function guid(v) {
@@ -491,6 +492,19 @@ function statusThresholds(raw) {
   }
 }
 
+/**
+ * A data collection target other than a Node: the poll switches its document names (only the poll
+ * types it accepts, none for a mobile device), not the node polling group.
+ */
+function namedPollSwitches(raw) {
+  const named = raw.polling?.flags ?? {}
+  const flags = {}
+  for (const { name } of POLL_SWITCHES) {
+    if (name in named) flags[name] = named[name] === true
+  }
+  return { flags }
+}
+
 function adaptBusinessService(base, raw) {
   return { ...base, ...statusThresholds(raw), polling: { flags: pollDisableFlags(raw) } }
 }
@@ -617,11 +631,11 @@ function adaptByClass(base, raw) {
     case 'Node':
       return adaptNode(base, raw)
     case 'Sensor':
-      return adaptSensor(base, raw)
+      return { ...adaptSensor(base, raw), polling: namedPollSwitches(raw) }
     case 'Cluster':
     case 'MobileDevice':
     case 'AccessPoint':
-      return adaptNodeLike(base, raw)
+      return { ...adaptNodeLike(base, raw), polling: namedPollSwitches(raw) }
     case 'Chassis':
       return adaptChassis(base, raw)
     case 'Rack':

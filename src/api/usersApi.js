@@ -68,10 +68,18 @@ export function deleteUser(userId) {
   return del(`/v1/users/${userId}`)
 }
 
+/**
+ * `oldPassword`: required by the server on your own account, empty string included. There a 403
+ * means a wrong current password, which the dialog says itself.
+ */
 export function setPassword(userId, newPassword, oldPassword) {
   const body = { newPassword }
-  if (oldPassword) body.oldPassword = oldPassword
-  return post(`/v1/users/${userId}/password`, body)
+  if (oldPassword != null) body.oldPassword = oldPassword
+  return post(
+    `/v1/users/${userId}/password`,
+    body,
+    oldPassword != null ? { suppressForbidden: true } : undefined,
+  )
 }
 
 export function getUserGroups() {

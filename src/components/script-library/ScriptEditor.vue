@@ -7,6 +7,7 @@ import InputText from 'primevue/inputtext'
 import Popover from 'primevue/popover'
 import Skeleton from 'primevue/skeleton'
 import { useToast } from 'primevue/usetoast'
+import QueryErrorState from '@/components/common/QueryErrorState.vue'
 import { useNxslLanguage } from '@/composables/useNxslLanguage'
 import { useCodeMirrorTheme } from '@/composables/useCodeMirrorTheme'
 import { useCodeMirrorErrorLine } from '@/composables/useCodeMirrorErrorLine'
@@ -19,7 +20,13 @@ const props = defineProps({
 
 const toast = useToast()
 
-const { data: scriptData, isLoading } = useScript(computed(() => props.scriptId))
+const {
+  data: scriptData,
+  isLoading,
+  isError,
+  error,
+  refetch,
+} = useScript(computed(() => props.scriptId))
 
 const form = ref({ name: '', code: '' })
 const initialized = ref(false)
@@ -151,131 +158,146 @@ function toggleTips(event) {
 
 <template>
   <div class="script-editor">
-    <div class="editor-header">
-      <div class="editor-header-left">
-        <InputText
-          v-if="!isLoading"
-          v-model="form.name"
-          class="name-input"
-          size="small"
-          placeholder="Script name"
-        />
-        <Skeleton v-else width="14rem" height="1.75rem" />
-      </div>
-      <div class="editor-header-actions">
-        <Button
-          v-tooltip.bottom="'NXSL quick reference'"
-          aria-label="NXSL quick reference"
-          icon="pi pi-question-circle"
-          size="small"
-          severity="secondary"
-          text
-          rounded
-          @click="toggleTips"
-        />
-        <Button
-          label="Compile"
-          icon="pi pi-check-circle"
-          size="small"
-          severity="secondary"
-          :disabled="isLoading || !form.code || isCompiling"
-          :loading="isCompiling"
-          @click="compile"
-        />
-        <Button
-          label="Save"
-          icon="pi pi-save"
-          size="small"
-          :disabled="!isDirty || isSaving"
-          :loading="isSaving"
-          @click="save"
-        />
-      </div>
-    </div>
-
-    <Transition name="diag-fade">
-      <div v-if="compileResult" class="compile-diagnostics">
-        <div v-if="!compileResult.success" class="diag-error">
-          <i class="pi pi-times-circle diag-icon" />
-          <span>{{ compileResult.error?.message }}</span>
+    <!-- No editor without the script: saving what was typed into an empty one would overwrite it.
+         Once loaded, a failed refresh leaves the open editor alone. -->
+    <QueryErrorState
+      v-if="isError && !initialized"
+      :error="error"
+      class="script-error"
+      @retry="refetch"
+    />
+    <template v-else>
+      <div class="editor-header">
+        <div class="editor-header-left">
+          <InputText
+            v-if="!isLoading"
+            v-model="form.name"
+            class="name-input"
+            size="small"
+            placeholder="Script name"
+          />
+          <Skeleton v-else width="14rem" height="1.75rem" />
         </div>
-        <template v-if="compileResult.warnings?.length">
-          <div v-for="(w, i) in compileResult.warnings" :key="i" class="diag-warning">
-            <i class="pi pi-exclamation-triangle diag-icon" />
-            <span>Line {{ w.lineNumber }}: {{ w.message }}</span>
-          </div>
-        </template>
-      </div>
-    </Transition>
-
-    <div class="editor-body">
-      <div v-if="isLoading" class="editor-skeleton">
-        <Skeleton v-for="i in 10" :key="i" height="1rem" class="code-skeleton-line" />
-      </div>
-      <Codemirror
-        v-else
-        v-model="form.code"
-        :extensions="cmExtensions"
-        :tab-size="2"
-        placeholder="Enter NXSL script..."
-        class="codemirror-wrapper"
-        @ready="handleCmReady"
-      />
-    </div>
-
-    <Popover ref="tipsPopover">
-      <div class="tips-content">
-        <div class="tips-section">
-          <div class="tips-title">Variables</div>
-          <div class="tips-table">
-            <div class="tip-row"><code>$varName</code><span>local variable</span></div>
-            <div class="tip-row"><code>$1, $2, ...</code><span>script arguments</span></div>
-            <div class="tip-row"><code>$ARGS</code><span>all arguments as array</span></div>
-            <div class="tip-row"><code>$node</code><span>current node object</span></div>
-          </div>
+        <div class="editor-header-actions">
+          <Button
+            v-tooltip.bottom="'NXSL quick reference'"
+            aria-label="NXSL quick reference"
+            icon="pi pi-question-circle"
+            size="small"
+            severity="secondary"
+            text
+            rounded
+            @click="toggleTips"
+          />
+          <Button
+            label="Compile"
+            icon="pi pi-check-circle"
+            size="small"
+            severity="secondary"
+            :disabled="isLoading || !form.code || isCompiling"
+            :loading="isCompiling"
+            @click="compile"
+          />
+          <Button
+            label="Save"
+            icon="pi pi-save"
+            size="small"
+            :disabled="!isDirty || isSaving"
+            :loading="isSaving"
+            @click="save"
+          />
         </div>
-        <div class="tips-section">
-          <div class="tips-title">Common Functions</div>
-          <div class="tips-table">
-            <div class="tip-row"><code>print(text)</code><span>write to output</span></div>
-            <div class="tip-row">
-              <code>trace(level, text)</code><span>write to server log</span>
+      </div>
+
+      <Transition name="diag-fade">
+        <div v-if="compileResult" class="compile-diagnostics">
+          <div v-if="!compileResult.success" class="diag-error">
+            <i class="pi pi-times-circle diag-icon" />
+            <span>{{ compileResult.error?.message }}</span>
+          </div>
+          <template v-if="compileResult.warnings?.length">
+            <div v-for="(w, i) in compileResult.warnings" :key="i" class="diag-warning">
+              <i class="pi pi-exclamation-triangle diag-icon" />
+              <span>Line {{ w.lineNumber }}: {{ w.message }}</span>
             </div>
-            <div class="tip-row"><code>format(fmt, ...)</code><span>printf-style string</span></div>
-            <div class="tip-row"><code>trim / length / substr</code><span>string ops</span></div>
-            <div class="tip-row"><code>split / join</code><span>array ↔ string</span></div>
-            <div class="tip-row"><code>upper / lower</code><span>case conversion</span></div>
-            <div class="tip-row">
-              <code>toInt / toReal / toString</code><span>type conversion</span>
-            </div>
-            <div class="tip-row"><code>isNull(v) / typeOf(v)</code><span>type checks</span></div>
-          </div>
+          </template>
         </div>
-        <div class="tips-section">
-          <div class="tips-title">Operators</div>
-          <div class="tips-table">
-            <div class="tip-row"><code>..</code><span>string concatenation</span></div>
-            <div class="tip-row"><code>=~</code><span>regex match</span></div>
-            <div class="tip-row"><code>?.</code><span>safe navigation</span></div>
-            <div class="tip-row"><code>and / or / not</code><span>logical operators</span></div>
-          </div>
+      </Transition>
+
+      <div class="editor-body">
+        <div v-if="isLoading" class="editor-skeleton">
+          <Skeleton v-for="i in 10" :key="i" height="1rem" class="code-skeleton-line" />
         </div>
-        <div class="tips-section">
-          <div class="tips-title">Editor Shortcuts</div>
-          <div class="tips-table">
-            <div class="tip-row"><code>Ctrl+/</code><span>toggle line comment</span></div>
-            <div class="tip-row"><code>Ctrl+F</code><span>find</span></div>
-            <div class="tip-row"><code>Ctrl+H</code><span>find & replace</span></div>
-            <div class="tip-row"><code>Tab / Shift+Tab</code><span>indent / unindent</span></div>
-            <div class="tip-row"><code>Ctrl+Z / Ctrl+Y</code><span>undo / redo</span></div>
-          </div>
-        </div>
+        <Codemirror
+          v-else
+          v-model="form.code"
+          :extensions="cmExtensions"
+          :tab-size="2"
+          placeholder="Enter NXSL script..."
+          class="codemirror-wrapper"
+          @ready="handleCmReady"
+        />
       </div>
-    </Popover>
+
+      <Popover ref="tipsPopover">
+        <div class="tips-content">
+          <div class="tips-section">
+            <div class="tips-title">Variables</div>
+            <div class="tips-table">
+              <div class="tip-row"><code>$varName</code><span>local variable</span></div>
+              <div class="tip-row"><code>$1, $2, ...</code><span>script arguments</span></div>
+              <div class="tip-row"><code>$ARGS</code><span>all arguments as array</span></div>
+              <div class="tip-row"><code>$node</code><span>current node object</span></div>
+            </div>
+          </div>
+          <div class="tips-section">
+            <div class="tips-title">Common Functions</div>
+            <div class="tips-table">
+              <div class="tip-row"><code>print(text)</code><span>write to output</span></div>
+              <div class="tip-row">
+                <code>trace(level, text)</code><span>write to server log</span>
+              </div>
+              <div class="tip-row"><code>format(fmt, ...)</code><span>printf-style string</span></div>
+              <div class="tip-row"><code>trim / length / substr</code><span>string ops</span></div>
+              <div class="tip-row"><code>split / join</code><span>array ↔ string</span></div>
+              <div class="tip-row"><code>upper / lower</code><span>case conversion</span></div>
+              <div class="tip-row">
+                <code>toInt / toReal / toString</code><span>type conversion</span>
+              </div>
+              <div class="tip-row"><code>isNull(v) / typeOf(v)</code><span>type checks</span></div>
+            </div>
+          </div>
+          <div class="tips-section">
+            <div class="tips-title">Operators</div>
+            <div class="tips-table">
+              <div class="tip-row"><code>..</code><span>string concatenation</span></div>
+              <div class="tip-row"><code>=~</code><span>regex match</span></div>
+              <div class="tip-row"><code>?.</code><span>safe navigation</span></div>
+              <div class="tip-row"><code>and / or / not</code><span>logical operators</span></div>
+            </div>
+          </div>
+          <div class="tips-section">
+            <div class="tips-title">Editor Shortcuts</div>
+            <div class="tips-table">
+              <div class="tip-row"><code>Ctrl+/</code><span>toggle line comment</span></div>
+              <div class="tip-row"><code>Ctrl+F</code><span>find</span></div>
+              <div class="tip-row"><code>Ctrl+H</code><span>find & replace</span></div>
+              <div class="tip-row"><code>Tab / Shift+Tab</code><span>indent / unindent</span></div>
+              <div class="tip-row"><code>Ctrl+Z / Ctrl+Y</code><span>undo / redo</span></div>
+            </div>
+          </div>
+        </div>
+      </Popover>
+    </template>
   </div>
 </template>
 
 <style scoped>
+.script-error {
+  justify-content: center;
+  padding: 4rem 2rem;
+}
+
 .script-editor {
   display: flex;
   flex-direction: column;

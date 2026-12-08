@@ -1465,6 +1465,8 @@ function sourceDciTarget(row) {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
+  /* Shrinks to the cell, so the text's own ellipsis applies. */
+  max-width: 100%;
   min-width: 0;
 }
 

@@ -286,6 +286,21 @@ describe('adaptObject business service polling', () => {
   })
 })
 
+describe('adaptObject poll switches of other data collection targets', () => {
+  it('keeps only the switches the document names, as the server sends them', () => {
+    const ap = adaptObject({
+      id: 12,
+      class: 'AccessPoint',
+      polling: { flags: { disableConfigurationPoll: true } },
+    })
+    expect(ap.polling).toEqual({ flags: { disableConfigurationPoll: true } })
+  })
+
+  it('has none for a mobile device, which takes no polls', () => {
+    expect(adaptObject({ id: 13, class: 'MobileDevice' }).polling).toEqual({ flags: {} })
+  })
+})
+
 describe('adaptObject context view fields', () => {
   it('reads the dashboard object-context flags', () => {
     const dashboard = adaptObject({

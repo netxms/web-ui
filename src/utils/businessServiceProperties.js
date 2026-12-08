@@ -1,9 +1,7 @@
-const POLL_FLAGS = ['disableStatusPoll', 'disableConfigurationPoll']
-
 /**
  * The business service and prototype fields of the object PATCH that changed: check status
- * thresholds, a service's poll switches, a prototype's instance discovery. Nothing for a server
- * before netxms df9076064b, which sends none of them (null thresholds) and would ignore them.
+ * thresholds, a prototype's instance discovery. Nothing for a server before netxms df9076064b,
+ * which sends none of them (null thresholds) and would ignore them.
  *
  * @param {object} draft - edited copy of the adapted object
  * @param {object} orig - the adapted object as loaded
@@ -17,15 +15,6 @@ export function businessServicePatch(draft, orig) {
 
   for (const key of ['objectStatusThreshold', 'dciStatusThreshold']) {
     if (draft[key] !== orig[key]) patch[key] = draft[key]
-  }
-
-  if (isService) {
-    const flags = {}
-    for (const key of POLL_FLAGS) {
-      const value = draft.polling?.flags?.[key] === true
-      if (value !== (orig.polling?.flags?.[key] === true)) flags[key] = value
-    }
-    if (Object.keys(flags).length) patch.polling = { flags }
   }
 
   if (isPrototype) {

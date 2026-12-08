@@ -41,7 +41,12 @@ const thresholdSupported = computed(() => props.object.objectStatusThreshold != 
           <span>Automatically remove objects selected by filter from this business service</span>
         </label>
         <div v-if="thresholdSupported" class="form-field">
-          <label class="form-label" for="object-auto-bind-status-threshold">Status Threshold</label>
+          <label
+            id="object-auto-bind-status-threshold-label"
+            class="form-label"
+            for="object-auto-bind-status-threshold"
+            >Status Threshold</label
+          >
           <StatusThresholdSelect
             v-model="draft.objectStatusThreshold"
             input-id="object-auto-bind-status-threshold"
@@ -50,7 +55,12 @@ const thresholdSupported = computed(() => props.object.objectStatusThreshold != 
         </div>
         <UnderConstructionOverlay v-else message="Changing this setting needs a newer server.">
           <div class="form-field">
-            <label class="form-label" for="object-auto-bind-status-threshold">Status Threshold</label>
+            <label
+              id="object-auto-bind-status-threshold-label"
+              class="form-label"
+              for="object-auto-bind-status-threshold"
+              >Status Threshold</label
+            >
             <StatusThresholdSelect input-id="object-auto-bind-status-threshold" disabled />
           </div>
         </UnderConstructionOverlay>

@@ -2,6 +2,7 @@
   "id": 501,
   "guid": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
   "class": "Cluster",
+  "polling": { "flags": { "disableStatusPoll": false, "disableConfigurationPoll": false } },
   "timestamp": "2026-02-15T08:00:00Z",
   "name": "web-cluster",
   "alias": "",

@@ -43,6 +43,7 @@ import { communicationPatch, isValidHostName } from '@/utils/nodeCommunication'
 import { propertyGroupPatch, rackCabinetPatch } from '@/utils/dataCenterProperties'
 import { wirelessDomainZonePatch } from '@/utils/zoneDisplay'
 import { businessServicePatch } from '@/utils/businessServiceProperties'
+import { pollSwitchesPatch } from '@/utils/pollSwitches'
 import { GONE_TEXT, objectGoneReason } from '@/utils/objectGone'
 import { useUpdateDataCenterGroup } from '@/queries/useDataCenterQueries'
 import { useZoningEnabled } from '@/queries/useServerQueries'
@@ -334,6 +335,7 @@ const { draft, isDirty, isSaving, saveError, save, cancel } = usePropertyEditor(
     Object.assign(payload, rackCabinetPatch(data, details.value))
     Object.assign(payload, wirelessDomainZonePatch(data, details.value))
     Object.assign(payload, businessServicePatch(data, details.value))
+    if (data.class !== 'Node') Object.assign(payload, pollSwitchesPatch(data, details.value))
     Object.assign(payload, communicationPatch(data, details.value))
     await updateProperties({ id: data.id, payload })
     // After the patch that carries `externalGateway`: the server checks the new name for an
@@ -440,10 +442,9 @@ const { draft, isDirty, isSaving, saveError, save, cancel } = usePropertyEditor(
       })
     }
 
-    // A business service's poll switches went out with the object PATCH; this group's route
-    // takes a Node only.
+    // The other classes' poll switches went out with the object PATCH; this route takes a Node only.
     if (
-      data.class !== 'BusinessService' &&
+      data.class === 'Node' &&
       JSON.stringify(pick(data, ['polling'])) !== JSON.stringify(pick(orig ?? {}, ['polling']))
     ) {
       await updatePolling({ id: data.id, payload: data.polling })
@@ -456,7 +457,6 @@ const { draft, isDirty, isSaving, saveError, save, cancel } = usePropertyEditor(
       for (const key of [
         'port',
         'proxy',
-        'forceEncryption',
         'tunnelOnly',
         'cacheMode',
         'compressionMode',

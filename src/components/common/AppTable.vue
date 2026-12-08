@@ -1120,6 +1120,8 @@ function onHeaderPointerDown(event, col) {
   font-weight: 600;
   text-align: left;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   user-select: none;
   transition:
     background 0.15s,
@@ -1212,6 +1214,7 @@ function onHeaderPointerDown(event, col) {
   vertical-align: middle;
   white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .app-table > :deep(tbody > tr:hover > td) {

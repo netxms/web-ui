@@ -378,6 +378,26 @@ describe('PropertiesView polling', () => {
     expect(wrapper.find('.save-error').exists()).toBe(false)
   })
 
+  it("puts a sensor's poll switches on the object PATCH, not the node polling group", async () => {
+    current = {
+      id: 530,
+      name: 'Temp probe',
+      class: 'Sensor',
+      polling: { flags: { disableStatusPoll: false, disableConfigurationPoll: false } },
+    }
+    const wrapper = await mountView()
+    wrapper.findComponent(SectionStub).props('draft').polling.flags.disableStatusPoll = true
+    await flushPromises()
+
+    await button(wrapper, 'Save').trigger('click')
+    await flushPromises()
+
+    expect(updateProperties.mock.calls[0][0].payload.polling).toEqual({
+      flags: { disableStatusPoll: true },
+    })
+    expect(updatePolling).not.toHaveBeenCalled()
+  })
+
   it("sends a node's polling group through its own PATCH", async () => {
     current = {
       id: 501,

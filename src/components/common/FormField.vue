@@ -37,6 +37,7 @@ const props = defineProps({
 
 const id = useId()
 const messageId = computed(() => `${id}-message`)
+// Always set: the Select pass-through (`utils/primevuePassThrough.js`) points at it.
 const labelId = computed(() => `${id}-label`)
 
 /** Undefined when there is no message, so the control is not left pointing at nothing. */
@@ -57,7 +58,7 @@ const describedBy = computed(() => (props.error || props.hint ? messageId.value 
     <component
       :is="group ? 'span' : 'label'"
       v-if="label"
-      :id="group ? labelId : undefined"
+      :id="labelId"
       :for="group ? undefined : id"
       class="form-field__label form-label"
     >

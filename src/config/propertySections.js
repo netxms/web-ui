@@ -1,3 +1,5 @@
+import { pollSwitchesOf } from '@/utils/pollSwitches'
+
 const sectionComponents = {
   general: () => import('@/components/properties/sections/GeneralSection.vue'),
   'access-rights': () => import('@/components/properties/sections/AccessControlSection.vue'),
@@ -16,8 +18,7 @@ const sectionComponents = {
   communication: () => import('@/components/properties/sections/CommunicationSection.vue'),
   polling: () => import('@/components/properties/sections/PollingSection.vue'),
   'interface-polling': () => import('@/components/properties/sections/InterfacePollingSection.vue'),
-  'business-service-polling': () =>
-    import('@/components/properties/sections/BusinessServicePollingSection.vue'),
+  'poll-switches': () => import('@/components/properties/sections/PollSwitchesSection.vue'),
   'object-auto-bind': () => import('@/components/properties/sections/ObjectAutoBindSection.vue'),
   'dci-auto-bind': () => import('@/components/properties/sections/DciAutoBindSection.vue'),
   'instance-discovery': () =>
@@ -115,7 +116,7 @@ const AUTO_APPLY_RULES_SECTION = {
 }
 
 const BUSINESS_SERVICE_POLLING_SECTION = {
-  id: 'business-service-polling',
+  id: 'poll-switches',
   label: 'Polling',
   icon: 'pi pi-sync',
   group: 'Advanced',
@@ -312,6 +313,16 @@ const NODE_SECTIONS = [
   },
 ]
 
+// Legacy shows its Polling page on these too. The WebAPI takes only the status and configuration
+// poll switches for them, those of the poll types the class accepts (a mobile device: none).
+const POLL_SWITCHES_SECTION = {
+  id: 'poll-switches',
+  label: 'Polling',
+  icon: 'pi pi-sync',
+  group: 'Network',
+  isVisible: ({ object }) => pollSwitchesOf(object).length > 0,
+}
+
 // Its own id: the Node section of the same name edits a different document.
 const INTERFACE_POLLING_SECTION = {
   id: 'interface-polling',
@@ -320,8 +331,7 @@ const INTERFACE_POLLING_SECTION = {
   group: 'Network',
 }
 
-// The server rejects physicalPlacement for any class but Node and Chassis (400), so this is not
-// part of NODE_SECTIONS, which MobileDevice, Sensor and Cluster reuse.
+// The server rejects physicalPlacement for any class but Node and Chassis (400).
 const PLACEMENT_SECTION = {
   id: 'rack-chassis',
   label: 'Rack / Chassis',
@@ -329,10 +339,7 @@ const PLACEMENT_SECTION = {
   group: 'Network',
 }
 
-const CLUSTER_SECTIONS = [
-  ...NODE_SECTIONS.filter((s) => s !== COMMUNICATION_SECTION),
-  AUTO_BIND_SECTION,
-]
+const CLUSTER_SECTIONS = [POLL_SWITCHES_SECTION, AUTO_BIND_SECTION]
 
 const NETWORK_MAP_GROUP_SECTIONS = COMMON_SECTIONS.filter(
   (s) => s.id !== 'location' && s.id !== 'dashboards-maps',
@@ -416,9 +423,9 @@ const CLASS_EXTRA_SECTIONS = {
   Interface: [INTERFACE_POLLING_SECTION],
   Container: CONTAINER_SECTIONS,
   Cluster: CLUSTER_SECTIONS,
-  MobileDevice: NODE_SECTIONS,
-  Sensor: NODE_SECTIONS,
-  AccessPoint: [COMMUNICATION_SECTION],
+  MobileDevice: [COMMUNICATION_SECTION],
+  Sensor: [COMMUNICATION_SECTION, POLL_SWITCHES_SECTION],
+  AccessPoint: [COMMUNICATION_SECTION, POLL_SWITCHES_SECTION],
   NetworkMap: [AUTO_BIND_SECTION],
   Collector: [COMMUNICATION_SECTION, AUTO_BIND_SECTION],
   Circuit: [COMMUNICATION_SECTION, AUTO_BIND_SECTION],

@@ -72,7 +72,7 @@ defineEmits(['submit'])
         <TimeRangeButton v-model="model.time" :presets="DATA_EXPORT_TIME_PRESETS" />
       </div>
       <div class="period-field">
-        <label for="export-tier" class="field-label">History tier</label>
+        <label id="export-tier-label" for="export-tier" class="field-label">History tier</label>
         <Select
           v-model="model.tier"
           input-id="export-tier"
