@@ -30,6 +30,9 @@ test('a right click leaves the open object and view alone until the menu is used
   await expect(selectedRow(page)).toHaveAttribute('data-path', `500-501-${OPEN_ID}`)
   await expect(other).toHaveClass(/menu-target/)
 
+  // PrimeVue's ContextMenu takes focus only once its opening animation ends; an Escape before
+  // that goes to the row.
+  await expect(page.getByRole('menubar')).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(menuItem(page, 'Properties')).toBeHidden()
   await expect(other).not.toHaveClass(/menu-target/)

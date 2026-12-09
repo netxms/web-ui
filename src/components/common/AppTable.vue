@@ -7,6 +7,8 @@
  * @property {boolean} [sortable=false]
  * @property {string} [sortField] - Defaults to `field`.
  * @property {number} [width=150] - Pixels. Ignored when `fitColumns` is true.
+ * @property {number} [minWidth] - Pixels a `resizeFit` column keeps before the table scrolls
+ *   instead; defaults to 6rem, or `width` when that is less.
  * @property {boolean} [reorderable=true] - With the table's `reorderable` on, `false` pins the
  *   column (e.g. a trailing actions column): it cannot be dragged or dropped next to.
  */
@@ -20,9 +22,13 @@ import QueryErrorState from '@/components/common/QueryErrorState.vue'
 import AppTableRow from '@/components/common/AppTableRow.vue'
 import { useRowSelection } from '@/composables/useRowSelection'
 import { isTypingTarget } from '@/composables/useActionShortcuts'
+import { useElementSize } from '@/composables/useElementSize'
 import { mayStealFocus } from '@/composables/useRegionFocus'
+import { useTheme } from '@/composables/useTheme'
+import { rootFontPx, useWidthSteps } from '@/composables/useWidthSteps'
 import { useWorkingState } from '@/composables/useWorkingState'
 import { tables } from '@/utils/appStorage'
+import { fitWidths, pinnedColumnCount } from '@/utils/tableWidths'
 import LoadingState from '@/components/common/LoadingState.vue'
 
 /**
@@ -626,14 +632,102 @@ const tableMinWidth = computed(() => {
   return fixedCols ? `calc(${total}px + ${fixedCols * 2.5}rem)` : total + 'px'
 })
 
-// Pixel widths as percentage strings for resizeFit mode.
+const remPx = rootFontPx()
+/** px: the checkbox and expander columns. */
+const FIXED_COL_PX = 2.5 * remPx
+/** px: how narrow a resizeFit text column gets before the table scrolls instead. */
+const TEXT_FLOOR_PX = 6 * remPx
+
+const fixedColsPx = computed(
+  () => ((props.selectable ? 1 : 0) + (props.expandable ? 1 : 0)) * FIXED_COL_PX,
+)
+
+const { width: wrapWidth } = useElementSize(wrapRef)
+
+// With autoWidth the widths are the minimums already.
+const colFloors = computed(() =>
+  props.columns.map((col, i) =>
+    props.autoWidth
+      ? colWidths.value[i]
+      : (col.minWidth ?? Math.min(TEXT_FLOOR_PX, col.width ?? 150)),
+  ),
+)
+
+/** resizeFit widths in px once the wrapper is measured; until then they go as percentages. */
+const fittedWidths = computed(() => {
+  if (!props.resizeFit || wrapWidth.value <= 0) return null
+  return fitWidths(colWidths.value, colFloors.value, wrapWidth.value - fixedColsPx.value)
+})
+
 const colStyleList = computed(() => {
+  if (fittedWidths.value) return fittedWidths.value.map((w) => w + 'px')
   if (!props.resizeFit) return colWidths.value.map((w) => w + 'px')
   const total = colWidths.value.reduce((s, w) => s + w, 0)
   return colWidths.value.map(
     (w) => (total > 0 ? (w / total) * 100 : 100 / props.columns.length) + '%',
   )
 })
+
+// While the table scrolls sideways, the checkbox, the expander and the leading data columns
+// (through the first text one) stay at the left, so the row being read stays named.
+const pinnedCount = computed(() =>
+  props.fitColumns ? 0 : pinnedColumnCount(props.columns, TEXT_FLOOR_PX),
+)
+
+const scrolledSideways = ref(false)
+const { isDark } = useTheme()
+/** What the table is drawn on, so a pinned cell hides what scrolls under it without showing. */
+const pinBackground = ref(null)
+
+function readPinBackground() {
+  for (let el = wrapRef.value; el; el = el.parentElement) {
+    const color = getComputedStyle(el).backgroundColor
+    if (color !== 'transparent' && color !== 'rgba(0, 0, 0, 0)') return color
+  }
+  return null
+}
+
+function onWrapScroll() {
+  // Negative in a right-to-left page.
+  const scrolled = (wrapRef.value?.scrollLeft ?? 0) !== 0
+  if (scrolled && !scrolledSideways.value && pinnedCount.value) {
+    pinBackground.value = readPinBackground()
+  }
+  scrolledSideways.value = scrolled
+}
+
+watch(
+  isDark,
+  () => {
+    if (scrolledSideways.value && pinnedCount.value) pinBackground.value = readPinBackground()
+  },
+  { flush: 'post' },
+)
+
+/** Start offsets of the pinned cells, as variables the cells' `inset-inline-start` reads. */
+const pinStyle = computed(() => {
+  if (!pinnedCount.value) return {}
+  const widths = fittedWidths.value ?? colWidths.value
+  const style = { '--app-table-pin-expander': `${props.selectable ? FIXED_COL_PX : 0}px` }
+  if (pinBackground.value) style['--app-table-background'] = pinBackground.value
+  let start = fixedColsPx.value
+  for (let i = 0; i < pinnedCount.value; i++) {
+    style[`--app-table-pin-${i}`] = `${start}px`
+    start += widths[i]
+  }
+  return style
+})
+
+const tableStyle = computed(() => ({
+  ...(props.autoWidth && { minWidth: tableMinWidth.value }),
+  ...(wrapWidth.value > 0 && { '--app-table-view-width': `${wrapWidth.value}px` }),
+  ...pinStyle.value,
+}))
+
+const outerRef = ref(null)
+// Below 32rem of the table the paginator goes compact whatever the host asked for.
+const { isNarrow } = useWidthSteps(outerRef)
+const isCompact = computed(() => props.compact || isNarrow.value)
 
 /**
  * Swallows the click that ends a resize drag: some browsers send it to the element under the
@@ -826,14 +920,15 @@ function onHeaderPointerDown(event, col) {
 <template>
   <!-- mousedown only suppresses text selection during a shift/ctrl-click row selection. -->
   <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -->
-  <div class="app-table-outer" @mousedown="selectable && onTableMouseDown($event)">
+  <div ref="outerRef" class="app-table-outer" @mousedown="selectable && onTableMouseDown($event)">
     <div
       ref="wrapRef"
       class="app-table-wrap"
       :class="{
         'app-table-wrap--fit': fitColumns,
-        'app-table-wrap--resize-fit': resizeFit && !autoWidth,
+        'app-table-wrap--scrolled-sideways': scrolledSideways,
       }"
+      @scroll.passive="onWrapScroll"
     >
       <table
         class="app-table"
@@ -850,7 +945,7 @@ function onHeaderPointerDown(event, col) {
             'app-table--auto-width': autoWidth,
           },
         ]"
-        :style="autoWidth ? { minWidth: tableMinWidth } : {}"
+        :style="tableStyle"
       >
         <colgroup v-if="!fitColumns">
           <col v-if="selectable" style="width: 2.5rem" />
@@ -862,7 +957,11 @@ function onHeaderPointerDown(event, col) {
           <tr ref="headerRowRef">
             <!-- The wrapper is the control; the inert Checkbox is hidden from assistive technology
                  so the cell is not announced twice. -->
-            <th v-if="selectable" class="app-table__checkbox-th">
+            <th
+              v-if="selectable"
+              class="app-table__checkbox-th"
+              :class="{ 'app-table__pinned': pinnedCount > 0 }"
+            >
               <div
                 class="app-table__checkbox-wrap"
                 role="checkbox"
@@ -885,7 +984,11 @@ function onHeaderPointerDown(event, col) {
             </th>
             <!-- Screen-reader-only name (an empty <th> reads as "blank"); holds "collapse
                  all" while a row on the page is open. -->
-            <th v-if="expandable" class="app-table__expander-th">
+            <th
+              v-if="expandable"
+              class="app-table__expander-th"
+              :class="{ 'app-table__pinned app-table__pinned--expander': pinnedCount > 0 }"
+            >
               <button
                 v-if="anyPagedRowExpanded"
                 v-tooltip.bottom="'Collapse all'"
@@ -910,7 +1013,14 @@ function onHeaderPointerDown(event, col) {
                 'app-table__th--dragging': draggingColId === col.id,
                 'app-table__th--drop-before': dropTarget?.id === col.id && !dropTarget.after,
                 'app-table__th--drop-after': dropTarget?.id === col.id && dropTarget.after,
+                'app-table__pinned': colIdx < pinnedCount,
+                'app-table__pinned--last': colIdx === pinnedCount - 1,
               }"
+              :style="
+                colIdx < pinnedCount
+                  ? { insetInlineStart: `var(--app-table-pin-${colIdx})` }
+                  : undefined
+              "
               @pointerdown="onHeaderPointerDown($event, col)"
               @click="onHeaderClick($event, col)"
               @keydown.enter.prevent="onHeaderClick($event, col)"
@@ -989,6 +1099,7 @@ function onHeaderPointerDown(event, col) {
                 :expanded="expandable && expandedRows.has(item.row.id)"
                 :revealed="revealedRowId != null && item.row.id === revealedRowId"
                 :filler="hasFiller"
+                :pinned-count="pinnedCount"
                 :total-columns="totalColumns"
                 @activate="onRowClick"
                 @toggle-select="toggleRowSelection"
@@ -1040,13 +1151,13 @@ function onHeaderPointerDown(event, col) {
       v-if="internalPageSize"
       v-model:first="first"
       :rows="internalPageSize"
-      :rows-per-page-options="compact ? [] : pageSizeOptions"
-      :template="compact ? 'PrevPageLink CurrentPageReport NextPageLink' : undefined"
-      :current-page-report-template="compact ? '{first}-{last} of {totalRecords}' : undefined"
+      :rows-per-page-options="isCompact ? [] : pageSizeOptions"
+      :template="isCompact ? 'PrevPageLink CurrentPageReport NextPageLink' : undefined"
+      :current-page-report-template="isCompact ? '{first}-{last} of {totalRecords}' : undefined"
       :total-records="totalRecords"
       :always-show="false"
       class="app-table-paginator"
-      :class="{ 'app-table-paginator--compact': compact }"
+      :class="{ 'app-table-paginator--compact': isCompact }"
       @update:rows="onPaginatorRowsChange"
     />
   </div>
@@ -1085,14 +1196,18 @@ function onHeaderPointerDown(event, col) {
   min-width: 1.75rem;
 }
 
-.app-table-wrap--fit,
-.app-table-wrap--resize-fit {
+.app-table-wrap--fit {
   overflow-x: hidden;
 }
 
 .app-table {
+  /* Behind pinned cells until the real surface is read. */
+  --app-table-background: var(--p-content-background);
+
   width: max-content;
-  border-collapse: collapse;
+  /* Separate, so a sticky cell's borders move with it: collapsed ones stay with the grid. */
+  border-collapse: separate;
+  border-spacing: 0;
   table-layout: fixed;
 }
 
@@ -1217,20 +1332,26 @@ function onHeaderPointerDown(event, col) {
   text-overflow: ellipsis;
 }
 
-.app-table > :deep(tbody > tr:hover > td) {
-  background: var(--p-content-hover-background);
+/* A row's tint is a variable on the row, so a pinned cell can lay it over an opaque background.
+   Reset on every row, or rows of a table nested in an expansion row would inherit it. */
+.app-table > :deep(tbody > tr) {
+  --app-table-row-tint: transparent;
+}
+
+.app-table > :deep(tbody > tr:hover) {
+  --app-table-row-tint: var(--p-content-hover-background);
 }
 
 .app-table--clickable-rows > :deep(tbody > tr:not(.app-table__expansion-row)) {
   cursor: pointer;
 }
 
-.app-table--striped > :deep(tbody > tr:nth-child(even) > td) {
-  background: var(--p-datatable-row-striped-background, var(--p-surface-100));
+.app-table--striped > :deep(tbody > tr:nth-child(even)) {
+  --app-table-row-tint: var(--p-datatable-row-striped-background, var(--p-surface-100));
 }
 
-.app-table--striped > :deep(tbody > tr:nth-child(even):hover > td) {
-  background: var(--p-content-hover-background);
+.app-table--striped > :deep(tbody > tr:nth-child(even):hover) {
+  --app-table-row-tint: var(--p-content-hover-background);
 }
 
 .app-table__state-cell {
@@ -1318,13 +1439,48 @@ function onHeaderPointerDown(event, col) {
   outline-offset: -2px;
 }
 
-/* Same weight as `tr:hover td` and placed after it, so selection wins. */
-.app-table > :deep(tbody > tr.app-table__row--selected > td) {
-  background: color-mix(in srgb, var(--p-primary-color) 12%, transparent);
+/* Same weight as the striped rows and placed after them, so selection wins. */
+.app-table > :deep(tbody > tr.app-table__row--selected) {
+  --app-table-row-tint: color-mix(in srgb, var(--p-primary-color) 12%, transparent);
 }
 
-.app-table > :deep(tbody > tr.app-table__row--selected:hover > td) {
-  background: color-mix(in srgb, var(--p-primary-color) 16%, transparent);
+.app-table > :deep(tbody > tr.app-table__row--selected:hover) {
+  --app-table-row-tint: color-mix(in srgb, var(--p-primary-color) 16%, transparent);
+}
+
+/* Group and expansion rows keep backgrounds of their own. */
+.app-table > :deep(tbody > tr:not(.app-table__group-row, .app-table__expansion-row) > td) {
+  background: var(--app-table-row-tint);
+}
+
+.app-table > :deep(tbody > tr > td.app-table__pinned) {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+}
+
+.app-table thead th.app-table__pinned {
+  inset-inline-start: 0;
+  z-index: 2;
+}
+
+.app-table thead th.app-table__pinned--expander,
+.app-table > :deep(tbody > tr > td.app-table__pinned--expander) {
+  inset-inline-start: var(--app-table-pin-expander);
+}
+
+/* Opaque and edged only while something has scrolled under the pinned cells. Both layers are
+   images, so a view's background-color flash on a cell cannot make it see-through. */
+.app-table-wrap--scrolled-sideways .app-table > :deep(tbody > tr > td.app-table__pinned) {
+  background:
+    linear-gradient(var(--app-table-row-tint), var(--app-table-row-tint)),
+    linear-gradient(var(--app-table-background), var(--app-table-background));
+}
+
+.app-table-wrap--scrolled-sideways .app-table thead th.app-table__pinned--last,
+.app-table-wrap--scrolled-sideways .app-table > :deep(tbody > tr > td.app-table__pinned--last) {
+  border-inline-end: 1px solid var(--p-content-border-color);
+  box-shadow: 4px 0 6px -4px rgb(0 0 0 / 0.25);
 }
 
 /* Fades back to the row's normal look, so only the class needs dropping. Same length as
@@ -1336,6 +1492,17 @@ function onHeaderPointerDown(event, col) {
 @keyframes app-table-reveal {
   from {
     background: color-mix(in srgb, var(--p-primary-color) 28%, transparent);
+  }
+}
+
+/* A pinned cell flashes on top of its opaque background instead of replacing it. */
+.app-table > :deep(tbody > tr.app-table__row--revealed > td.app-table__pinned) {
+  animation-name: app-table-reveal-pinned;
+}
+
+@keyframes app-table-reveal-pinned {
+  from {
+    box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--p-primary-color) 28%, transparent);
   }
 }
 
@@ -1391,9 +1558,15 @@ function onHeaderPointerDown(event, col) {
 .app-table > tbody > tr.app-table__group-row:hover > td {
   padding: 0;
   background: var(--p-surface-ground);
+  /* A clipping cell would hold the sticky group cell in place. */
+  overflow: visible;
 }
 
+/* Spans the visible width only, and stays there while the table scrolls sideways. */
 .app-table__group-cell {
+  position: sticky;
+  inset-inline-start: 0;
+  max-width: var(--app-table-view-width, none);
   display: flex;
   align-items: center;
   gap: 0.25rem;

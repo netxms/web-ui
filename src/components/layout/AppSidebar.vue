@@ -3,6 +3,7 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useSidebarStore } from '@/stores/sidebarStore'
 import { useLayout } from '@/composables/useLayout'
 
+const sidebarRef = ref(null)
 const sidebarContent = ref(null)
 const hasTeleportedContent = ref(false)
 let observer = null
@@ -44,7 +45,8 @@ function stopResize() {
 
 function startResize(event) {
   startX = event.clientX
-  startWidth = sidebarStore.sidebarWidth
+  // The shown width, which a cap (docked or in the drawer) can hold below the stored one.
+  startWidth = sidebarRef.value?.offsetWidth || sidebarStore.sidebarWidth
   document.body.classList.add('sidebar-resizing')
   window.addEventListener('pointermove', onPointerMove)
   window.addEventListener('pointerup', stopResize)
@@ -52,7 +54,7 @@ function startResize(event) {
 </script>
 
 <template>
-  <aside class="app-sidebar" :style="sidebarStyle" aria-label="Sidebar">
+  <aside ref="sidebarRef" class="app-sidebar" :style="sidebarStyle" aria-label="Sidebar">
     <div id="sidebar-content" ref="sidebarContent" class="app-sidebar-content">
       <p v-show="!hasTeleportedContent" class="app-sidebar-placeholder">
         Sidebar content will appear here based on the active view.

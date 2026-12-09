@@ -9,7 +9,12 @@ import ErrorBoundary from '@/components/common/ErrorBoundary.vue'
 import RegionFocusHint from '@/components/layout/RegionFocusHint.vue'
 import ObjectIconPreviewBar from '@/components/objects/ObjectIconPreviewBar.vue'
 import GlobalSearch from '@/components/search/GlobalSearch.vue'
-import { useLayout } from '@/composables/useLayout'
+import {
+  MAIN_MIN_WIDTH_REM,
+  RAIL_WIDTH,
+  RAIL_WIDTH_COLLAPSED,
+  useLayout,
+} from '@/composables/useLayout'
 import { useAlarmFeed } from '@/composables/useAlarmFeed'
 import { useObjectStatusSync } from '@/composables/useObjectStatusSync'
 import { useObjectChangeStream } from '@/composables/useObjectChangeStream'
@@ -32,6 +37,7 @@ useFilterShortcut()
 
 const route = useRoute()
 const {
+  isNavCollapsed,
   isSidebarVisible,
   isSidebarCollapsed,
   isSidebarOverlay,
@@ -61,10 +67,17 @@ const showReopen = computed(
   () => isSidebarVisible.value && (isSidebarOverlay.value || isSidebarCollapsed.value),
 )
 
+// The docked sidebar's cap: it never takes the view below what keeps it docked.
+const layoutStyle = computed(() => ({
+  '--layout-rail-width': `${isNavCollapsed.value ? RAIL_WIDTH_COLLAPSED : RAIL_WIDTH}px`,
+  '--layout-main-min-width': `${MAIN_MIN_WIDTH_REM}rem`,
+}))
+
 const layoutClass = computed(() => ({
   'default-layout': true,
   'sidebar-hidden': !isSidebarVisible.value,
-  'sidebar-collapsed': isSidebarVisible.value && !isSidebarOverlay.value && isSidebarCollapsed.value,
+  'sidebar-collapsed':
+    isSidebarVisible.value && !isSidebarOverlay.value && isSidebarCollapsed.value,
   'sidebar-overlay': isOverlay.value,
   'sidebar-drawer-open': isDrawerOpen.value,
 }))
@@ -99,7 +112,7 @@ const isFullBleed = computed(() => !!route.meta.fullBleed)
 </script>
 
 <template>
-  <div :class="layoutClass">
+  <div :class="layoutClass" :style="layoutStyle">
     <AppHeader class="layout-header" />
     <AppNavigation class="layout-nav" />
     <AppSidebar
@@ -195,6 +208,11 @@ const isFullBleed = computed(() => !!route.meta.fullBleed)
   grid-area: sidebar;
 }
 
+/* A wider stored width comes back once the window has room for it. */
+.default-layout:not(.sidebar-overlay) > .layout-sidebar {
+  max-width: calc(100vw - var(--layout-rail-width) - var(--layout-main-min-width));
+}
+
 .layout-main {
   grid-area: main;
   overflow: auto;
@@ -251,7 +269,7 @@ const isFullBleed = computed(() => !!route.meta.fullBleed)
   background: var(--p-surface-ground);
 }
 
-/* Below 1024 px (SIDEBAR_OVERLAY_QUERY): the sidebar opens as a drawer over the content. */
+/* Narrower than sidebarOverlayQuery: the sidebar opens as a drawer over the content. */
 .sidebar-overlay {
   /* Containing block for the drawer, which keeps its grid area as the anchor. */
   position: relative;

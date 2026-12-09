@@ -731,12 +731,16 @@ function formatPortRanges(ports) {
   cursor: pointer;
 }
 
-:deep(.vlan-row--highlighted td) {
-  background: var(--p-highlight-bg) !important;
+/* AppTable's row tint, which its pinned cells lay over an opaque background. */
+:deep(.vlan-row--highlighted) {
+  --app-table-row-tint: var(--p-highlight-bg) !important;
+}
+
+:deep(.vlan-row--selected) {
+  --app-table-row-tint: var(--p-primary-50) !important;
 }
 
 :deep(.vlan-row--selected td) {
-  background: var(--p-primary-50) !important;
   color: var(--p-primary-color);
   font-weight: 500;
 }

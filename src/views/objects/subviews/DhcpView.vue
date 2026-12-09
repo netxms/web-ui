@@ -360,12 +360,13 @@ const LEASE_COPY_FIELDS = LEASE_COLUMNS.map((col) => col.field)
   color: var(--p-text-muted-color);
 }
 
-.dhcp-scopes :deep(.app-table > tbody > tr.scope-row--selected > td) {
-  background: color-mix(in srgb, var(--p-primary-color) 12%, transparent);
+/* AppTable's row tint, which its pinned cells lay over an opaque background. */
+.dhcp-scopes :deep(.app-table > tbody > tr.scope-row--selected) {
+  --app-table-row-tint: color-mix(in srgb, var(--p-primary-color) 12%, transparent);
 }
 
-.dhcp-scopes :deep(.app-table > tbody > tr.scope-row--selected:hover > td) {
-  background: color-mix(in srgb, var(--p-primary-color) 16%, transparent);
+.dhcp-scopes :deep(.app-table > tbody > tr.scope-row--selected:hover) {
+  --app-table-row-tint: color-mix(in srgb, var(--p-primary-color) 16%, transparent);
 }
 
 .scope-name {

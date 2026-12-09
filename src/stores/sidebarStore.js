@@ -10,7 +10,7 @@ const DRAG_AND_DROP_FIELD = 'sidebar.dragAndDrop'
 
 const MIN_WIDTH = 200
 const MAX_WIDTH = 600
-const DEFAULT_WIDTH = 280
+export const DEFAULT_WIDTH = 280
 
 function clampWidth(px) {
   const n = Number(px)

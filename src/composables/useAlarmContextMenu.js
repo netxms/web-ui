@@ -12,6 +12,7 @@ import { useToolExecution } from '@/composables/useToolExecution'
 import { useAlarmDci } from '@/queries/useAlarmQueries'
 import { useObjectToolIcons, useObjectToolsForObject } from '@/queries/useObjectToolQueries'
 import { alarmAssistantPrompt, alarmMessagesAsText, alarmsAsText } from '@/utils/alarmExport'
+import { withoutStraySeparators } from '@/utils/menuItems'
 import { resolveHref } from '@/utils/navigation'
 import { notifyNotImplemented } from '@/utils/notImplemented'
 import { notify, notifyAction } from '@/utils/notify'
@@ -37,16 +38,6 @@ const OBJECT_SUBMENU_DROPPED = new Set([
 ])
 
 const STICKY_PERIODS = ['1 hour', '4 hours', '1 day', '2 days']
-
-function withoutStraySeparators(items) {
-  const result = []
-  for (const item of items) {
-    if (item.separator && (result.length === 0 || result.at(-1).separator)) continue
-    result.push(item)
-  }
-  if (result.at(-1)?.separator) result.pop()
-  return result
-}
 
 function objectSubmenu(items) {
   return withoutStraySeparators(

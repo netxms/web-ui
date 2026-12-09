@@ -1,14 +1,26 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { prefs } from '@/utils/appStorage'
 
-/** A stand-in for the window's media query; `change` fires its listeners. */
-function stubMedia(matches) {
-  const listeners = []
-  globalThis.matchMedia = vi.fn(() => ({
-    matches,
-    addEventListener: (_type, listener) => listeners.push(listener),
-  }))
-  return { change: (next) => listeners.forEach((listener) => listener({ matches: next })) }
+/** A window of `width` px: answers max-width queries; `resize` fires the ones that flip. */
+function stubWindow(width) {
+  const lists = []
+  globalThis.matchMedia = vi.fn((query) => {
+    const max = Number(/max-width: ([\d.]+)px/.exec(query)[1])
+    const list = { max, listeners: [], addEventListener: (_type, fn) => list.listeners.push(fn) }
+    Object.defineProperty(list, 'matches', { get: () => width <= list.max })
+    lists.push(list)
+    return list
+  })
+  return {
+    resize(next) {
+      const before = lists.map((list) => list.matches)
+      width = next
+      lists.forEach((list, i) => {
+        if (list.matches !== before[i])
+          list.listeners.forEach((fn) => fn({ matches: list.matches }))
+      })
+    },
+  }
 }
 
 // The layout state is module-level, read once on import.
@@ -21,6 +33,7 @@ async function load() {
 afterEach(() => {
   delete globalThis.matchMedia
   prefs.set('sidebarCollapsed', false)
+  prefs.set('navCollapsed', false)
 })
 
 describe('useLayout sidebar', () => {
@@ -30,8 +43,34 @@ describe('useLayout sidebar', () => {
     expect(layout.isSidebarOverlay.value).toBe(false)
   })
 
+  it('docks only where a default-width sidebar leaves the view 48rem', async () => {
+    // 90 px rail + 280 px sidebar + 2rem padding + 48rem view.
+    stubWindow(1170)
+    expect((await load()).isSidebarOverlay.value).toBe(false)
+
+    stubWindow(1169)
+    expect((await load()).isSidebarOverlay.value).toBe(true)
+
+    stubWindow(1100)
+    expect((await load()).isSidebarOverlay.value).toBe(true)
+  })
+
+  it('docks 30 px sooner with the navigation collapsed, and switches when it is toggled', async () => {
+    const win = stubWindow(1150)
+    const layout = await load()
+    expect(layout.isSidebarOverlay.value).toBe(true)
+    layout.showSidebar()
+
+    layout.toggleNav()
+    expect(layout.isSidebarOverlay.value).toBe(false)
+    expect(layout.isSidebarDrawerOpen.value).toBe(false)
+
+    win.resize(1139)
+    expect(layout.isSidebarOverlay.value).toBe(true)
+  })
+
   it('collapses a docked sidebar and remembers it', async () => {
-    stubMedia(false)
+    stubWindow(1440)
     const layout = await load()
 
     layout.hideSidebar()
@@ -40,9 +79,9 @@ describe('useLayout sidebar', () => {
     expect((await load()).isSidebarCollapsed.value).toBe(true)
   })
 
-  it('opens and closes a drawer below 1024 px without touching the docked choice', async () => {
+  it('opens and closes a drawer without touching the docked choice', async () => {
     prefs.set('sidebarCollapsed', true)
-    stubMedia(true)
+    stubWindow(760)
     const layout = await load()
 
     expect(layout.isSidebarOverlay.value).toBe(true)
@@ -57,14 +96,26 @@ describe('useLayout sidebar', () => {
     expect(prefs.get('sidebarCollapsed')).toBe(true)
   })
 
-  it('closes the drawer when the window crosses the width', async () => {
-    const media = stubMedia(true)
+  it('closes the drawer when the window grows wide enough to dock', async () => {
+    const win = stubWindow(1100)
     const layout = await load()
     layout.showSidebar()
 
-    media.change(false)
+    win.resize(1200)
 
     expect(layout.isSidebarOverlay.value).toBe(false)
     expect(layout.isSidebarDrawerOpen.value).toBe(false)
+  })
+
+  it('keeps the drawer open across a threshold that belongs to the other navigation width', async () => {
+    const win = stubWindow(1100)
+    const layout = await load()
+    layout.showSidebar()
+
+    // Past the collapsed rail's threshold (1140), short of the expanded rail's (1170).
+    win.resize(1150)
+
+    expect(layout.isSidebarOverlay.value).toBe(true)
+    expect(layout.isSidebarDrawerOpen.value).toBe(true)
   })
 })

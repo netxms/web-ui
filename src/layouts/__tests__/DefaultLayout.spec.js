@@ -24,13 +24,19 @@ vi.mock('@/composables/useRegionFocus', async (importOriginal) => ({
   useRegionFocus: () => ({ activeRegion: ref(null) }),
 }))
 
-// A window below 1024 px; `changeMedia` moves it across.
+// A window too narrow to dock the sidebar; `changeMedia` moves it across.
 const mediaListeners = []
+let narrow = true
 globalThis.matchMedia = () => ({
-  matches: true,
+  get matches() {
+    return narrow
+  },
   addEventListener: (_type, listener) => mediaListeners.push(listener),
 })
-const changeMedia = (matches) => mediaListeners.forEach((listener) => listener({ matches }))
+const changeMedia = (matches) => {
+  narrow = matches
+  mediaListeners.forEach((listener) => listener({ matches }))
+}
 
 const { default: DefaultLayout } = await import('@/layouts/DefaultLayout.vue')
 const { useLayout } = await import('@/composables/useLayout')
@@ -74,7 +80,7 @@ afterEach(() => {
   useLayout().hideSidebar()
 })
 
-describe('DefaultLayout sidebar below 1024 px', () => {
+describe('DefaultLayout sidebar in a narrow window', () => {
   it('starts closed, with the strip that opens it', () => {
     mountLayout()
 
@@ -148,7 +154,7 @@ describe('DefaultLayout sidebar below 1024 px', () => {
     expect(backdrop().exists()).toBe(false)
   })
 
-  it('docks again when the window grows past 1024 px', async () => {
+  it('docks again when the window grows wide enough', async () => {
     mountLayout()
     await openDrawer()
 

@@ -1,8 +1,22 @@
 import { ref } from 'vue'
 import { prefs } from '@/utils/appStorage'
+import { DEFAULT_WIDTH as SIDEBAR_DEFAULT_WIDTH } from '@/stores/sidebarStore'
+import { MEDIUM_WIDTH_REM, rootFontPx } from '@/composables/useWidthSteps'
 
-/** Below this window width the sidebar is a drawer over the content instead of a column. */
-export const SIDEBAR_OVERLAY_QUERY = '(max-width: 1023.98px)'
+/** px: AppNavigation's widths. */
+export const RAIL_WIDTH = 90
+export const RAIL_WIDTH_COLLAPSED = 60
+/** rem: the main area's padding plus the width below which views fold. */
+export const MAIN_MIN_WIDTH_REM = 2 + MEDIUM_WIDTH_REM
+
+/**
+ * The sidebar docks only where a default-width one leaves the view its 48rem, so a view that
+ * stacks next to the docked sidebar does not go side by side again when it turns into a drawer.
+ */
+export function sidebarOverlayQuery(railWidth) {
+  const minDocked = railWidth + SIDEBAR_DEFAULT_WIDTH + MAIN_MIN_WIDTH_REM * rootFontPx()
+  return `(max-width: ${minDocked - 0.02}px)`
+}
 
 const isNavCollapsed = ref(prefs.get('navCollapsed', false) === true)
 const isSidebarVisible = ref(false)
@@ -11,14 +25,25 @@ const isSidebarCollapsed = ref(prefs.get('sidebarCollapsed', false) === true)
 const isAiChatOpen = ref(false)
 
 // jsdom has no matchMedia.
-const overlayMedia = globalThis.matchMedia?.(SIDEBAR_OVERLAY_QUERY) ?? null
-const isSidebarOverlay = ref(overlayMedia?.matches ?? false)
-// Never stored: the drawer starts closed on every load and after every resize across the width.
+const overlayMedia = {
+  expanded: globalThis.matchMedia?.(sidebarOverlayQuery(RAIL_WIDTH)) ?? null,
+  collapsed: globalThis.matchMedia?.(sidebarOverlayQuery(RAIL_WIDTH_COLLAPSED)) ?? null,
+}
+const overlayMatches = () =>
+  overlayMedia[isNavCollapsed.value ? 'collapsed' : 'expanded']?.matches ?? false
+
+const isSidebarOverlay = ref(overlayMatches())
+// Never stored: the drawer starts closed on every load and whenever the sidebar docks or undocks.
 const isSidebarDrawerOpen = ref(false)
-overlayMedia?.addEventListener('change', (event) => {
-  isSidebarOverlay.value = event.matches
+
+function syncSidebarOverlay() {
+  const overlay = overlayMatches()
+  if (overlay === isSidebarOverlay.value) return
+  isSidebarOverlay.value = overlay
   isSidebarDrawerOpen.value = false
-})
+}
+overlayMedia.expanded?.addEventListener('change', syncSidebarOverlay)
+overlayMedia.collapsed?.addEventListener('change', syncSidebarOverlay)
 
 /** For sign-out: `isAiChatOpen` is module state and would outlive the session. */
 export function closeAiChat() {
@@ -29,6 +54,7 @@ export function useLayout() {
   function toggleNav() {
     isNavCollapsed.value = !isNavCollapsed.value
     prefs.set('navCollapsed', isNavCollapsed.value)
+    syncSidebarOverlay()
   }
 
   function toggleSidebar() {

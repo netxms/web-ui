@@ -1,5 +1,6 @@
-// Below 1024 px the sidebar is a drawer over the view. Needs real layout: whether the drawer
-// covers the view, and how much width the view keeps.
+// The sidebar docks only where a default-width one leaves the view 48rem (1170 px with the 90 px
+// rail), and is a drawer over the view below that. Needs real layout: whether the drawer covers
+// the view, and how much width the view keeps.
 import { test, expect } from './fixtures.js'
 import { useMocks } from './support.js'
 
@@ -77,6 +78,17 @@ test.describe('at 760 px', () => {
   })
 })
 
+test.describe('at 1100 px', () => {
+  test.use({ viewport: { width: 1100, height: 900 } })
+
+  test('a docked sidebar would leave the view under 48rem, so it is a drawer', async ({ page }) => {
+    await page.goto('/configuration/object-tools')
+
+    await expect(strip(page)).toBeVisible()
+    await expect(sidebar(page)).toBeHidden()
+  })
+})
+
 test('at 1440 px the sidebar stays docked beside the view', async ({ page }) => {
   await page.goto('/configuration/object-tools')
 
@@ -84,4 +96,27 @@ test('at 1440 px the sidebar stays docked beside the view', async ({ page }) => 
   await expect(strip(page)).toHaveCount(0)
   const drawer = await sidebar(page).boundingBox()
   expect((await viewBox(page)).x).toBeGreaterThanOrEqual(drawer.x + drawer.width)
+})
+
+test('a wide sidebar gives way to the view in a narrower window, and comes back', async ({
+  page,
+}) => {
+  // Wide enough that the cap does not hold the drag back.
+  await page.setViewportSize({ width: 1600, height: 900 })
+  await page.goto('/configuration/object-tools')
+  const handle = sidebar(page).getByRole('separator', { name: 'Resize sidebar' })
+  const box = await handle.boundingBox()
+  await page.mouse.move(box.x + box.width / 2, box.y + 200)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 300, box.y + 200, { steps: 5 })
+  await page.mouse.up()
+  const wide = (await sidebar(page).boundingBox()).width
+  expect(wide).toBeGreaterThan(500)
+
+  await page.setViewportSize({ width: 1250, height: 900 })
+  // 1250 less the 90 px rail, the view's 48rem and the main padding.
+  await expect.poll(async () => (await sidebar(page).boundingBox()).width).toBe(360)
+
+  await page.setViewportSize({ width: 1600, height: 900 })
+  await expect.poll(async () => (await sidebar(page).boundingBox()).width).toBe(wide)
 })

@@ -6,6 +6,7 @@ import Menu from 'primevue/menu'
 import EntityContextMenu from '@/components/common/EntityContextMenu.vue'
 import { useNavTarget } from '@/composables/useNavTarget'
 import { useTabOverflow } from '@/composables/useTabOverflow'
+import { useWidthSteps } from '@/composables/useWidthSteps'
 import { anchorEventAt } from '@/utils/menuAnchor'
 
 const props = defineProps({
@@ -113,6 +114,9 @@ function handleCloseToolTab(event, executionId) {
 
 const tabBarRef = ref(null)
 const focusedTabKey = ref(null)
+
+// Below 48rem of the bar, "+ 12 more" becomes + with a count badge.
+const { isMedium } = useWidthSteps(tabBarRef)
 
 function toolKey(executionId) {
   return `tool:${executionId}`
@@ -529,7 +533,10 @@ function resetDrag() {
         v-tooltip.bottom="'Manage views'"
         :aria-label="addableCount > 0 ? `Manage views (${addableCount} more)` : 'Manage views'"
         icon="pi pi-plus"
-        :label="addableCount > 0 ? `${addableCount} more` : undefined"
+        :label="addableCount > 0 && !isMedium ? `${addableCount} more` : undefined"
+        :badge="addableCount > 0 && isMedium ? String(addableCount) : undefined"
+        badge-severity="secondary"
+        class="view-tab-add"
         text
         severity="secondary"
         size="small"
@@ -840,6 +847,14 @@ html.app-dark .view-tab-bar {
 
 .tool-error-icon {
   color: var(--p-red-500);
+}
+
+.view-tab-add :deep(.p-badge) {
+  min-width: 1rem;
+  height: 1rem;
+  padding: 0 0.25rem;
+  font-size: 0.625rem;
+  line-height: 1rem;
 }
 
 .view-tab-bar-actions {

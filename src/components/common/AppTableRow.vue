@@ -32,6 +32,8 @@ const props = defineProps({
   revealed: { type: Boolean, default: false },
   /** The empty trailing cell of AppTable's `autoWidth` filler column. */
   filler: { type: Boolean, default: false },
+  /** Leading data cells kept at the start while the table scrolls sideways. */
+  pinnedCount: { type: Number, default: 0 },
   totalColumns: { type: Number, required: true },
 })
 
@@ -76,7 +78,11 @@ function rowBindings() {
     @focus="emit('row-focus', index, row)"
     @blur="emit('row-mouseleave', row)"
   >
-    <td v-if="selectable" class="app-table__checkbox-td">
+    <td
+      v-if="selectable"
+      class="app-table__checkbox-td"
+      :class="{ 'app-table__pinned': pinnedCount > 0 }"
+    >
       <!-- Roving tabindex: only the focused row's checkbox is a tab stop. Always
            focusable (0 or -1), but the rule only recognises a literal tabindex. -->
       <!-- eslint-disable-next-line vuejs-accessibility/interactive-supports-focus -->
@@ -99,14 +105,27 @@ function rowBindings() {
         />
       </div>
     </td>
-    <td v-if="expandable" class="app-table__expander-td">
+    <td
+      v-if="expandable"
+      class="app-table__expander-td"
+      :class="{ 'app-table__pinned app-table__pinned--expander': pinnedCount > 0 }"
+    >
       <i
         :class="expanded ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
         class="app-table__expander-icon"
         aria-hidden="true"
       />
     </td>
-    <td v-for="col in columns" :key="col.id">
+    <td
+      v-for="(col, i) in columns"
+      :key="col.id"
+      :class="
+        i < pinnedCount
+          ? ['app-table__pinned', { 'app-table__pinned--last': i === pinnedCount - 1 }]
+          : undefined
+      "
+      :style="i < pinnedCount ? { insetInlineStart: `var(--app-table-pin-${i})` } : undefined"
+    >
       <!-- AppTable always forwards this slot; an empty one falls back to the field. -->
       <slot name="cell" :col="col" :row="row">{{ row[col.field] ?? '--' }}</slot>
     </td>

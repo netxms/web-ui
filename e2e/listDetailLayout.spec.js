@@ -4,8 +4,7 @@
 import { test, expect } from './fixtures.js'
 
 // Log Parsers keeps one editor per parser type mounted; only the visible tab panel counts.
-const scope = (page) =>
-  page.locator('.layout-main .list-detail').filter({ visible: true }).first()
+const scope = (page) => page.locator('.layout-main .list-detail').filter({ visible: true }).first()
 const list = (page) => scope(page).locator('.list-detail__list')
 const detail = (page) => scope(page).locator('.list-detail__detail')
 
@@ -23,9 +22,7 @@ const SECTIONS = [
 test.describe('at 760 px', () => {
   test.use({ viewport: { width: 760, height: 900 } })
 
-  test('Web Service Definitions: the list, the open item alone, its own Back', async ({
-    page,
-  }) => {
+  test('Web Service Definitions: the list, the open item alone, its own Back', async ({ page }) => {
     await page.goto('/configuration/web-service-definitions')
     await expect(page.getByRole('button', { name: 'New definition' })).toBeVisible()
     await expect(detail(page)).toBeHidden()
@@ -72,6 +69,25 @@ test.describe('at 760 px', () => {
     await expect(page.getByRole('combobox', { name: 'Namespace' })).toBeVisible()
     await expect(page.getByRole('navigation', { name: 'Configuration namespaces' })).toBeHidden()
   })
+})
+
+test('shrinking the window stacks the panes once, never side by side again', async ({ page }) => {
+  await page.goto('/configuration/web-service-definitions')
+  await expect(detail(page)).toBeVisible()
+
+  const stackedAt = []
+  for (let width = 1440; width >= 760; width -= 20) {
+    await page.setViewportSize({ width, height: 900 })
+    // The sidebar's media query reports on the next frame, and the view renders after it.
+    await page.evaluate(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+    )
+    stackedAt.push(!(await detail(page).isVisible()))
+  }
+
+  // Side by side, then stacked from some width down: one switch.
+  const switches = stackedAt.filter((stacked, i) => i > 0 && stacked !== stackedAt[i - 1])
+  expect(switches).toEqual([true])
 })
 
 test.describe('at 1440 px', () => {

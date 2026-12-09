@@ -863,7 +863,7 @@ describe('AppTable autoWidth', () => {
     ])
     expect(wrapper.findAll('thead th')).toHaveLength(3)
     expect(wrapper.findAll('tbody td')).toHaveLength(3)
-    expect(wrapper.find('table').attributes('style')).toBe('min-width: 300px;')
+    expect(wrapper.find('table').element.style.minWidth).toBe('300px')
   })
 
   it('stretches the columns instead with resizeFit, keeping their widths as the minimum', () => {
@@ -875,14 +875,14 @@ describe('AppTable autoWidth', () => {
     ])
     expect(wrapper.findAll('thead th')).toHaveLength(2)
     expect(wrapper.findAll('tbody td')).toHaveLength(2)
-    expect(wrapper.find('table').attributes('style')).toBe('min-width: 300px;')
+    expect(wrapper.find('table').element.style.minWidth).toBe('300px')
     expect(wrapper.find('.app-table-wrap').classes()).not.toContain('app-table-wrap--resize-fit')
   })
 
   it('counts the expander column in the minimum width', () => {
     const wrapper = mountWidths({ resizeFit: true, expandable: true })
 
-    expect(wrapper.find('table').attributes('style')).toBe('min-width: calc(300px + 2.5rem);')
+    expect(wrapper.find('table').element.style.minWidth).toBe('calc(300px + 2.5rem)')
   })
 })
 
@@ -1091,7 +1091,12 @@ describe('AppTable re-rendering', () => {
 describe('AppTable grouping', () => {
   const groupColumns = [{ id: 'name', field: 'name', label: 'Name', sortable: true }]
   const tagged = (name, tag, id) => ({ id, name, tag })
-  const baseRows = [tagged('b1', 'b', 1), tagged('a2', 'a', 2), tagged('x3', '', 3), tagged('a1', 'a', 4)]
+  const baseRows = [
+    tagged('b1', 'b', 1),
+    tagged('a2', 'a', 2),
+    tagged('x3', '', 3),
+    tagged('a1', 'a', 4),
+  ]
   const byTag = (row) =>
     row.tag
       ? { key: `t:${row.tag}`, label: row.tag }
@@ -1223,5 +1228,141 @@ describe('AppTable grouping', () => {
     await flushPromises()
     const open = wrapper.findAll('tr.app-table__expansion-row')
     expect(open.map((tr) => tr.element.previousElementSibling.textContent)).toEqual(['a2', 'b1'])
+  })
+})
+
+describe('AppTable in a narrow pane', () => {
+  const observers = new Map()
+
+  beforeEach(() => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback) {
+          this.callback = callback
+        }
+        observe(el) {
+          observers.set(el, this.callback)
+        }
+        disconnect() {}
+      },
+    )
+    // The full paginator's rows-per-page Select reads a media query.
+    vi.stubGlobal('matchMedia', () => ({
+      matches: false,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    observers.clear()
+  })
+
+  async function resize(el, width) {
+    observers.get(el)?.([{ contentRect: { width, height: 300 } }])
+    await flushPromises()
+  }
+
+  /** The observers start a tick after mounting; then the pane reports `width`. */
+  async function mountMeasured(props, width) {
+    const wrapper = mountTable(props)
+    await flushPromises()
+    await resize(wrapper.get('.app-table-wrap').element, width)
+    await resize(wrapper.get('.app-table-outer').element, width)
+    return wrapper
+  }
+
+  const widths = (wrapper) => wrapper.findAll('col').map((col) => col.element.style.width)
+
+  const fitColumns = [
+    { id: 'name', field: 'name', label: 'Name', width: 300 },
+    { id: 'status', field: 'status', label: 'Status', width: 40 },
+    { id: 'comments', field: 'comments', label: 'Comments', width: 200 },
+  ]
+
+  it('fills the pane with resizeFit, in pixels shared by width', async () => {
+    const wrapper = await mountMeasured({ columns: fitColumns, rows, resizeFit: true }, 1080)
+    expect(widths(wrapper)).toEqual(['600px', '80px', '400px'])
+  })
+
+  it('stops each column at 6rem, or its own narrower width, and lets the table outgrow the pane', async () => {
+    const wrapper = await mountMeasured({ columns: fitColumns, rows, resizeFit: true }, 200)
+    expect(widths(wrapper)).toEqual(['96px', '40px', '96px'])
+  })
+
+  it("takes a column's minWidth as its floor", async () => {
+    const columns = fitColumns.map((col) =>
+      col.id === 'comments' ? { ...col, minWidth: 150 } : col,
+    )
+    const wrapper = await mountMeasured({ columns, rows, resizeFit: true }, 200)
+    expect(widths(wrapper)).toEqual(['96px', '40px', '150px'])
+  })
+
+  it('pins the checkbox and the leading data columns through the first text one', () => {
+    const columns = [fitColumns[1], fitColumns[0], fitColumns[2]]
+    const wrapper = mountTable({ columns, rows, selectable: true })
+
+    const pinned = wrapper
+      .findAll('tbody tr:first-child td')
+      .map((td) => td.classes().filter((c) => c.startsWith('app-table__pinned')))
+    expect(pinned).toEqual([
+      ['app-table__pinned'],
+      ['app-table__pinned'],
+      ['app-table__pinned', 'app-table__pinned--last'],
+      [],
+    ])
+    const style = wrapper.get('table').element.style
+    // After the 2.5rem checkbox, then after the 40px status column.
+    expect(style.getPropertyValue('--app-table-pin-0')).toBe('40px')
+    expect(style.getPropertyValue('--app-table-pin-1')).toBe('80px')
+    expect(wrapper.findAll('thead th')[2].attributes('style')).toContain('var(--app-table-pin-1)')
+  })
+
+  it('marks the pinned edge once something has scrolled under it', async () => {
+    const wrapper = mountTable({ columns: fitColumns, rows })
+    const wrap = wrapper.get('.app-table-wrap')
+    expect(wrap.classes()).not.toContain('app-table-wrap--scrolled-sideways')
+
+    wrap.element.scrollLeft = 30
+    await wrap.trigger('scroll')
+
+    expect(wrap.classes()).toContain('app-table-wrap--scrolled-sideways')
+  })
+
+  it('backs the pinned cells with the surface the table is drawn on', async () => {
+    const surface = document.createElement('div')
+    surface.style.backgroundColor = 'rgb(248, 250, 252)'
+    surface.appendChild(document.createElement('div'))
+    document.body.appendChild(surface)
+    const wrapper = mount(AppTable, {
+      props: { columns: fitColumns, rows },
+      global: { plugins: [PrimeVue] },
+      attachTo: surface.firstChild,
+    })
+    const wrap = wrapper.get('.app-table-wrap')
+
+    wrap.element.scrollLeft = 30
+    await wrap.trigger('scroll')
+
+    const style = wrapper.get('table').element.style
+    expect(style.getPropertyValue('--app-table-background')).toBe('rgb(248, 250, 252)')
+    wrapper.unmount()
+    surface.remove()
+  })
+
+  it('pins nothing in a fitColumns table, which never scrolls sideways', () => {
+    const wrapper = mountTable({ columns: fitColumns, rows, fitColumns: true })
+    expect(wrapper.find('.app-table__pinned').exists()).toBe(false)
+  })
+
+  it('goes to the compact paginator below 32rem of its own width', async () => {
+    const many = Array.from({ length: 60 }, (_, i) => ({ id: i + 1, name: `node-${i + 1}` }))
+    const wide = await mountMeasured({ rows: many, pageSize: 25 }, 900)
+    expect(wide.text()).not.toContain('1-25 of 60')
+
+    const narrow = await mountMeasured({ rows: many, pageSize: 25 }, 400)
+    expect(narrow.text()).toContain('1-25 of 60')
   })
 })

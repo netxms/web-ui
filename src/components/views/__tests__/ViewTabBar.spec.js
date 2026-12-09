@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import PrimeVue from 'primevue/config'
 import Tooltip from 'primevue/tooltip'
@@ -263,6 +263,44 @@ describe('ViewTabBar add button', () => {
 
   it('is absent when the bar does not allow adding tabs', () => {
     expect(addButton(mountBar({ allowAddRemove: false, addableCount: 3 })).exists()).toBe(false)
+  })
+
+  describe('below 48rem of the bar', () => {
+    const observers = new Map()
+    afterEach(() => vi.unstubAllGlobals())
+
+    async function mountNarrowBar(props) {
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(callback) {
+            this.callback = callback
+          }
+          observe(el) {
+            observers.set(el, this.callback)
+          }
+          disconnect() {}
+        },
+      )
+      const wrapper = mountBar(props)
+      await flushPromises()
+      const bar = wrapper.get('.view-tab-bar').element
+      observers.get(bar)([{ contentRect: { width: 600, height: 40 } }])
+      await flushPromises()
+      return wrapper
+    }
+
+    it('drops the label for a count badge; the name keeps the count', async () => {
+      const button = addButton(await mountNarrowBar({ addableCount: 12 }))
+      expect(button.find('.p-button-label').exists()).toBe(false)
+      expect(button.get('.p-badge').text()).toBe('12')
+      expect(button.attributes('aria-label')).toBe('Manage views (12 more)')
+    })
+
+    it('shows no badge with nothing left to add', async () => {
+      const button = addButton(await mountNarrowBar())
+      expect(button.find('.p-badge').exists()).toBe(false)
+    })
   })
 })
 
