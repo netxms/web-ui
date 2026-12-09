@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 
 import Button from 'primevue/button'
 import Skeleton from 'primevue/skeleton'
+import ListDetailLayout from '@/components/layout/ListDetailLayout.vue'
 import SectionHeader from '@/components/layout/SectionHeader.vue'
 import RefetchIndicator from '@/components/common/RefetchIndicator.vue'
 import QueryErrorState from '@/components/common/QueryErrorState.vue'
@@ -61,6 +62,11 @@ function onDeleted() {
   stopEditGeometry()
 }
 
+function backToList() {
+  if (isCreating.value) cancelCreate()
+  else selectArea(null)
+}
+
 const isEditingGeometry = ref(false)
 const editGeoJson = ref(null)
 
@@ -114,8 +120,13 @@ const { isResizing: isDragging, handleBindings: resizeBindings } = useResizeHand
 </script>
 
 <template>
-  <div class="geo-areas-section">
-    <div class="area-list-panel">
+  <ListDetailLayout
+    :detail-open="selectedArea !== null || isCreating"
+    list-width="320px"
+    back-label="All areas"
+    @back="backToList"
+  >
+    <template #list>
       <SectionHeader title="Geographical Areas">
         <template #actions>
           <RefetchIndicator :is-fetching="isFetching" :is-loading="isLoading" />
@@ -183,75 +194,61 @@ const { isResizing: isDragging, handleBindings: resizeBindings } = useResizeHand
           </button>
         </template>
       </div>
-    </div>
+    </template>
 
-    <div ref="workareaRef" class="area-workarea">
-      <div class="area-map-container">
-        <AreaMapPanel
-          :areas="areas"
-          :selected-id="selectedId"
-          :draw-mode="drawMode"
-          :preview-geo-json="previewGeoJson"
-          :edit-mode="isEditingGeometry"
-          :edit-geo-json="editGeoJson"
-          @drawing-complete="onMapDrawingComplete"
-          @update:edit-geo-json="onEditGeoJsonChange"
-        />
-      </div>
-
-      <!-- Handle and panel render together so the handle is always above the panel -->
-      <Transition name="panel-slide">
-        <div v-if="selectedArea || isCreating" class="area-bottom-wrapper">
-          <div
-            class="resize-handle"
-            :class="{ 'resize-handle--dragging': isDragging }"
-            v-bind="resizeBindings"
+    <template #detail>
+      <div ref="workareaRef" class="area-workarea">
+        <div class="area-map-container">
+          <AreaMapPanel
+            :areas="areas"
+            :selected-id="selectedId"
+            :draw-mode="drawMode"
+            :preview-geo-json="previewGeoJson"
+            :edit-mode="isEditingGeometry"
+            :edit-geo-json="editGeoJson"
+            @drawing-complete="onMapDrawingComplete"
+            @update:edit-geo-json="onEditGeoJsonChange"
           />
-
-          <div class="area-bottom-panel" :style="{ height: panelHeight + 'px' }">
-            <AreaCreatePanel
-              v-if="isCreating"
-              ref="createPanelRef"
-              @cancel="cancelCreate"
-              @created="onCreated"
-              @draw-mode-change="onDrawModeChange"
-              @preview-change="onPreviewChange"
-            />
-            <AreaDetailPanel
-              v-else
-              :area="selectedArea"
-              :is-editing-geometry="isEditingGeometry"
-              :edit-geo-json="editGeoJson"
-              @deleted="onDeleted"
-              @start-edit-geometry="startEditGeometry"
-              @stop-edit-geometry="stopEditGeometry"
-              @discard-edit-geometry="discardEditGeometry"
-              @update:edit-geo-json="onEditGeoJsonChange"
-            />
-          </div>
         </div>
-      </Transition>
-    </div>
-  </div>
+
+        <!-- Handle and panel render together so the handle is always above the panel -->
+        <Transition name="panel-slide">
+          <div v-if="selectedArea || isCreating" class="area-bottom-wrapper">
+            <div
+              class="resize-handle"
+              :class="{ 'resize-handle--dragging': isDragging }"
+              v-bind="resizeBindings"
+            />
+
+            <div class="area-bottom-panel" :style="{ height: panelHeight + 'px' }">
+              <AreaCreatePanel
+                v-if="isCreating"
+                ref="createPanelRef"
+                @cancel="cancelCreate"
+                @created="onCreated"
+                @draw-mode-change="onDrawModeChange"
+                @preview-change="onPreviewChange"
+              />
+              <AreaDetailPanel
+                v-else
+                :area="selectedArea"
+                :is-editing-geometry="isEditingGeometry"
+                :edit-geo-json="editGeoJson"
+                @deleted="onDeleted"
+                @start-edit-geometry="startEditGeometry"
+                @stop-edit-geometry="stopEditGeometry"
+                @discard-edit-geometry="discardEditGeometry"
+                @update:edit-geo-json="onEditGeoJsonChange"
+              />
+            </div>
+          </div>
+        </Transition>
+      </div>
+    </template>
+  </ListDetailLayout>
 </template>
 
 <style scoped>
-.geo-areas-section {
-  display: flex;
-  height: 100%;
-  overflow: hidden;
-}
-
-.area-list-panel {
-  width: 320px;
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  border-right: 1px solid var(--p-surface-border);
-  overflow: hidden;
-  background: var(--p-surface-card);
-}
-
 .list-toolbar {
   display: flex;
   align-items: center;

@@ -26,7 +26,8 @@ onBeforeUnmount(() => {
 const sidebarStore = useSidebarStore()
 const sidebarStyle = computed(() => ({ width: `${sidebarStore.sidebarWidth}px` }))
 
-const { toggleSidebarCollapsed } = useLayout()
+const { hideSidebar, isSidebarOverlay } = useLayout()
+const hideLabel = computed(() => (isSidebarOverlay.value ? 'Close sidebar' : 'Collapse sidebar'))
 
 let startX = 0
 let startWidth = 0
@@ -60,9 +61,9 @@ function startResize(event) {
     <button
       class="app-sidebar-collapse"
       type="button"
-      aria-label="Collapse sidebar"
-      v-tooltip.right="'Collapse sidebar'"
-      @click="toggleSidebarCollapsed"
+      :aria-label="hideLabel"
+      v-tooltip.right="hideLabel"
+      @click="hideSidebar"
     >
       <i class="pi pi-chevron-left" />
     </button>

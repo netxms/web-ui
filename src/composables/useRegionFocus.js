@@ -1,13 +1,15 @@
 import { onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { isTypingTarget } from '@/composables/useActionShortcuts'
+import { useLayout } from '@/composables/useLayout'
 import { focusWithRing } from '@/utils/focusRing'
 
 /**
  * Where the keyboard lands after a navigation, keyed off the route so it covers every way of
  * opening something:
  *
- * - new perspective (route name changed): the sidebar tree's roving tab stop
+ * - new perspective (route name changed): the sidebar tree's roving tab stop; `<main>` when the
+ *   sidebar is a drawer
  * - same perspective, different entity: `<main>`, unless focus is already on a tree row
  * - only the view tab changed: nowhere
  *
@@ -53,7 +55,7 @@ function regionElements() {
  * gets a forced ring (script-moved focus does not match `:focus-visible`); a ring around a
  * whole pane marks nothing in particular.
  */
-function focusRegion(element) {
+export function focusRegion(element) {
   if (!element) return
   const row = element.querySelector(TREE_STOP)
   if (row) {
@@ -82,6 +84,7 @@ export function mayStealFocus() {
 
 export function useRegionFocus() {
   const route = useRoute()
+  const { isSidebarOverlay } = useLayout()
 
   let observer = null
   let waitTimer = null
@@ -166,7 +169,8 @@ export function useRegionFocus() {
       if (!mayStealFocus()) return
 
       if (name !== previousName) {
-        focusTreeWhenReady()
+        if (isSidebarOverlay.value) focusRegion(document.querySelector('.default-layout > main'))
+        else focusTreeWhenReady()
       } else if (entity !== previousEntity) {
         stopWaiting()
         if (isOnSidebarTreeRow()) return

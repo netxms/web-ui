@@ -7,6 +7,7 @@ import ContextMenu from 'primevue/contextmenu'
 import { menuAnchorEvent } from '@/utils/menuAnchor'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
+import ListDetailLayout from '@/components/layout/ListDetailLayout.vue'
 import SectionHeader from '@/components/layout/SectionHeader.vue'
 import RefetchIndicator from '@/components/common/RefetchIndicator.vue'
 import QueryErrorState from '@/components/common/QueryErrorState.vue'
@@ -196,8 +197,13 @@ function onDialogSave({ name, category, file }) {
 </script>
 
 <template>
-  <div class="image-library-section">
-    <div class="image-list-panel">
+  <ListDetailLayout
+    :detail-open="selectedImage !== null"
+    list-width="440px"
+    back-label="All images"
+    @back="selectImage(null)"
+  >
+    <template #list>
       <SectionHeader title="Image Library" icon="pi pi-images">
         <template #actions>
           <RefetchIndicator :is-fetching="isFetching && !isLoading" />
@@ -346,44 +352,30 @@ function onDialogSave({ name, category, file }) {
           </div>
         </template>
       </div>
-    </div>
 
-    <div class="image-preview-wrapper">
-      <ImagePreviewPanel :image="selectedImage" @edit="openEditDialog" @delete="confirmDelete" />
-    </div>
+      <ContextMenu ref="contextMenu" :model="contextMenuItems" />
 
-    <ContextMenu ref="contextMenu" :model="contextMenuItems" />
+      <ImageEditDialog
+        v-model:visible="dialogVisible"
+        :image="dialogImage"
+        :categories="availableCategories"
+        :saving="isSaving"
+        :error="dialogError"
+        @save="onDialogSave"
+      />
 
-    <ImageEditDialog
-      v-model:visible="dialogVisible"
-      :image="dialogImage"
-      :categories="availableCategories"
-      :saving="isSaving"
-      :error="dialogError"
-      @save="onDialogSave"
-    />
+      <IconPackDialog v-model:visible="iconPackVisible" />
+    </template>
 
-    <IconPackDialog v-model:visible="iconPackVisible" />
-  </div>
+    <template #detail>
+      <div class="image-preview-wrapper">
+        <ImagePreviewPanel :image="selectedImage" @edit="openEditDialog" @delete="confirmDelete" />
+      </div>
+    </template>
+  </ListDetailLayout>
 </template>
 
 <style scoped>
-.image-library-section {
-  display: flex;
-  height: 100%;
-  min-height: 0;
-}
-
-.image-list-panel {
-  width: 440px;
-  flex-shrink: 0;
-  border-right: 1px solid var(--p-surface-border);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  background: var(--p-surface-card);
-}
-
 .list-toolbar {
   display: flex;
   align-items: center;
@@ -550,6 +542,7 @@ function onDialogSave({ name, category, file }) {
 .image-preview-wrapper {
   flex: 1;
   min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
 }

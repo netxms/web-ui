@@ -5,6 +5,7 @@ import Skeleton from 'primevue/skeleton'
 import ContextMenu from 'primevue/contextmenu'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
+import ListDetailLayout from '@/components/layout/ListDetailLayout.vue'
 import SectionHeader from '@/components/layout/SectionHeader.vue'
 import RefetchIndicator from '@/components/common/RefetchIndicator.vue'
 import QueryErrorState from '@/components/common/QueryErrorState.vue'
@@ -208,8 +209,8 @@ function methodTagClass(def) {
 </script>
 
 <template>
-  <div class="ws-definitions-section">
-    <div class="list-panel">
+  <ListDetailLayout :detail-open="isDetailVisible">
+    <template #list>
       <SectionHeader title="Web Service Definitions" icon="pi pi-globe">
         <template #actions>
           <RefetchIndicator :is-fetching="isFetching && !isLoading" />
@@ -290,9 +291,11 @@ function methodTagClass(def) {
           </div>
         </template>
       </div>
-    </div>
 
-    <div class="detail-panel">
+      <ContextMenu ref="contextMenu" :model="contextMenuItems" />
+    </template>
+
+    <template #detail>
       <WebServiceDetailView
         v-if="isDetailVisible"
         ref="detailRef"
@@ -307,29 +310,11 @@ function methodTagClass(def) {
           Select a definition to edit, or click + to create a new one.
         </span>
       </div>
-    </div>
-
-    <ContextMenu ref="contextMenu" :model="contextMenuItems" />
-  </div>
+    </template>
+  </ListDetailLayout>
 </template>
 
 <style scoped>
-.ws-definitions-section {
-  display: flex;
-  height: 100%;
-  min-height: 0;
-}
-
-.list-panel {
-  width: 300px;
-  flex-shrink: 0;
-  border-right: 1px solid var(--p-surface-border);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  background: var(--p-surface-card);
-}
-
 .list-filter {
   padding: 0.5rem;
   border-bottom: 1px solid var(--p-surface-border);
@@ -495,13 +480,6 @@ function methodTagClass(def) {
 
 :global(.app-dark) .tag--secondary {
   background: var(--p-surface-700);
-}
-
-.detail-panel {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
 }
 
 .detail-empty-state {

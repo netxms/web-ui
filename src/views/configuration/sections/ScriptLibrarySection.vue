@@ -7,6 +7,7 @@ import InputText from 'primevue/inputtext'
 import ContextMenu from 'primevue/contextmenu'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
+import ListDetailLayout from '@/components/layout/ListDetailLayout.vue'
 import SectionHeader from '@/components/layout/SectionHeader.vue'
 import RefetchIndicator from '@/components/common/RefetchIndicator.vue'
 import QueryErrorState from '@/components/common/QueryErrorState.vue'
@@ -46,7 +47,8 @@ function handleScriptSelect(id) {
   if (editorRef.value?.isDirty) {
     confirm.require({
       header: 'Unsaved Changes',
-      message: 'Discard unsaved changes and switch scripts?',
+      message:
+        id === null ? 'Discard unsaved changes?' : 'Discard unsaved changes and switch scripts?',
       icon: 'pi pi-exclamation-triangle',
       rejectLabel: 'Cancel',
       acceptLabel: 'Discard',
@@ -158,8 +160,13 @@ function confirmCreateScript() {
 </script>
 
 <template>
-  <div class="script-library-section">
-    <div class="script-list-panel">
+  <ListDetailLayout
+    :detail-open="selectedScriptId !== null"
+    list-width="280px"
+    back-label="All scripts"
+    @back="handleScriptSelect(null)"
+  >
+    <template #list>
       <SectionHeader :title="`Scripts (${scripts.length})`" icon="pi pi-code">
         <template #actions>
           <RefetchIndicator :is-fetching="isFetching && !isLibraryLoading" />
@@ -219,9 +226,45 @@ function confirmCreateScript() {
           <div v-else-if="scripts.length === 0" class="list-empty">No scripts defined</div>
         </template>
       </div>
-    </div>
 
-    <div class="script-editor-panel">
+      <ContextMenu ref="contextMenu" :model="contextMenuItems" />
+
+      <Dialog
+        v-model:visible="newScriptVisible"
+        header="New Script"
+        :style="{ width: '24rem' }"
+        modal
+      >
+        <div class="new-script-field">
+          <label for="new-script-name">Script name</label>
+          <InputText
+            id="new-script-name"
+            v-model="newScriptName"
+            placeholder="my_script_name"
+            class="new-script-input"
+            autofocus
+            @keydown.enter="confirmCreateScript"
+          />
+        </div>
+        <template #footer>
+          <Button
+            label="Cancel"
+            severity="secondary"
+            size="small"
+            @click="newScriptVisible = false"
+          />
+          <Button
+            label="Create"
+            size="small"
+            :disabled="!newScriptName.trim() || isCreating"
+            :loading="isCreating"
+            @click="confirmCreateScript"
+          />
+        </template>
+      </Dialog>
+    </template>
+
+    <template #detail>
       <ScriptEditor
         v-if="selectedScriptId !== null"
         ref="editorRef"
@@ -231,63 +274,11 @@ function confirmCreateScript() {
         <i class="pi pi-code editor-empty-icon" />
         <span class="editor-empty-text">Select a script to edit</span>
       </div>
-    </div>
-
-    <ContextMenu ref="contextMenu" :model="contextMenuItems" />
-
-    <Dialog
-      v-model:visible="newScriptVisible"
-      header="New Script"
-      :style="{ width: '24rem' }"
-      modal
-    >
-      <div class="new-script-field">
-        <label for="new-script-name">Script name</label>
-        <InputText
-          id="new-script-name"
-          v-model="newScriptName"
-          placeholder="my_script_name"
-          class="new-script-input"
-          autofocus
-          @keydown.enter="confirmCreateScript"
-        />
-      </div>
-      <template #footer>
-        <Button
-          label="Cancel"
-          severity="secondary"
-          size="small"
-          @click="newScriptVisible = false"
-        />
-        <Button
-          label="Create"
-          size="small"
-          :disabled="!newScriptName.trim() || isCreating"
-          :loading="isCreating"
-          @click="confirmCreateScript"
-        />
-      </template>
-    </Dialog>
-  </div>
+    </template>
+  </ListDetailLayout>
 </template>
 
 <style scoped>
-.script-library-section {
-  display: flex;
-  height: 100%;
-  min-height: 0;
-}
-
-.script-list-panel {
-  width: 280px;
-  flex-shrink: 0;
-  border-right: 1px solid var(--p-surface-border);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  background: var(--p-surface-card);
-}
-
 .list-filter {
   padding: 0.5rem;
   border-bottom: 1px solid var(--p-surface-border);
@@ -377,13 +368,6 @@ function confirmCreateScript() {
   display: flex;
   justify-content: center;
   padding: 1.5rem 0.625rem;
-}
-
-.script-editor-panel {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
 }
 
 .editor-empty-state {

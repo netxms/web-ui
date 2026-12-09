@@ -6,6 +6,7 @@ const route = reactive({ name: 'infrastructure', params: {} })
 vi.mock('vue-router', () => ({ useRoute: () => route }))
 
 const { useRegionFocus } = await import('@/composables/useRegionFocus')
+const { useLayout } = await import('@/composables/useLayout')
 
 let layout
 let wrapper
@@ -63,6 +64,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  useLayout().isSidebarOverlay.value = false
   wrapper?.unmount()
   wrapper = null
   regionFocus = null
@@ -102,6 +104,17 @@ describe('useRegionFocus', () => {
 
       expect(document.activeElement).toBe(region('main'))
       expect(region('main').hasAttribute('data-focus-ring')).toBe(false)
+    })
+
+    it('lands in the view when the sidebar is a closed drawer', async () => {
+      const { isSidebarOverlay } = useLayout()
+      isSidebarOverlay.value = true
+      addTree(1)
+      start()
+
+      await navigate('dashboards')
+
+      expect(document.activeElement).toBe(region('main'))
     })
 
     it('waits for a tree that has not been fetched yet', async () => {

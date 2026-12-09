@@ -2,6 +2,7 @@
 import { ref, computed, watch } from 'vue'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
+import Select from 'primevue/select'
 import Skeleton from 'primevue/skeleton'
 import Tag from 'primevue/tag'
 import { useConfirm } from 'primevue/useconfirm'
@@ -59,6 +60,12 @@ const selectedNamespace = ref(viewState.get('serverConfig.namespace', ALL_NAMESP
 watch(selectedNamespace, (ns) => viewState.set('serverConfig.namespace', ns))
 
 const namespaces = computed(() => namespacesOf(variables.value))
+
+/** The namespace column as a dropdown, for a section too narrow for the column. */
+const namespaceOptions = computed(() => [
+  { label: `All variables (${variables.value.length})`, value: ALL_NAMESPACES },
+  ...namespaces.value.map((ns) => ({ label: `${ns.name} (${ns.count})`, value: ns.name })),
+])
 
 // A namespace disappears when its last variable is deleted, which would leave the table
 // empty with no hint why.
@@ -474,6 +481,16 @@ function rowClass(row) {
 
       <div class="variables-panel">
         <div class="section-toolbar">
+          <Select
+            v-model="selectedNamespace"
+            :options="namespaceOptions"
+            option-label="label"
+            option-value="value"
+            aria-label="Namespace"
+            size="small"
+            :loading="isLoading"
+            class="namespace-select"
+          />
           <SmartFilterInput
             v-model="filterState"
             :filter-defs="serverConfigFilterDefs"
@@ -613,6 +630,7 @@ function rowClass(row) {
 
 <style scoped>
 .server-config-section {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -645,6 +663,10 @@ function rowClass(row) {
   background: var(--p-surface-card);
   overflow-y: auto;
   padding: 0.25rem;
+}
+
+.namespace-select {
+  display: none;
 }
 
 .namespace-item {
@@ -802,5 +824,25 @@ function rowClass(row) {
   text-align: center;
   padding: 2rem;
   color: var(--p-text-muted-color);
+}
+
+/* Last, so it wins over the rules above at the same specificity. */
+@container (width < 48rem) {
+  .namespace-panel {
+    display: none;
+  }
+
+  .namespace-select {
+    display: inline-flex;
+    flex-shrink: 0;
+    max-width: 14rem;
+  }
+
+  .filter-input {
+    width: auto;
+    flex: 1 1 10rem;
+    min-width: 0;
+    max-width: 340px;
+  }
 }
 </style>

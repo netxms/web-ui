@@ -7,6 +7,7 @@ import LogParserRuleForm from './LogParserRuleForm.vue'
 import { parseXml, serializeXml, createEmptyRule, duplicateRule } from '@/utils/logParserXml'
 import FormField from '@/components/common/FormField.vue'
 import DetailCard from '@/components/layout/DetailCard.vue'
+import ListDetailLayout from '@/components/layout/ListDetailLayout.vue'
 
 const props = defineProps({
   initialContent: { type: String, required: true },
@@ -27,8 +28,12 @@ const selectedIndex = computed(() => model.rules.findIndex((r) => r.guid === sel
 
 const listRef = ref(null)
 
+// Something is always selected; when narrow, the list shows until an entry is picked.
+const detailOpen = ref(false)
+
 async function select(key) {
   selected.value = key
+  detailOpen.value = true
   await nextTick()
   listRef.value?.querySelector('[aria-current="true"]')?.scrollIntoView?.({ block: 'nearest' })
 }
@@ -91,190 +96,191 @@ function removeMacro(i) {
 </script>
 
 <template>
-  <div class="log-parser-editor">
-    <div ref="listRef" class="parser-list">
-      <button
-        type="button"
-        class="list-row settings-row"
-        :class="{ active: selected === SETTINGS }"
-        :aria-current="selected === SETTINGS ? 'true' : undefined"
-        @click="select(SETTINGS)"
-      >
-        <i class="pi pi-cog settings-icon" />
-        <span class="row-body">
-          <span class="row-title">Parser settings</span>
-          <span class="row-detail">{{ settingsSummary }}</span>
-        </span>
-      </button>
-
-      <div class="rules-head">
-        <span class="rules-title">
-          Rules <span class="rules-count">({{ model.rules.length }})</span>
-        </span>
-        <Button
-          v-tooltip.bottom="'Add rule'"
-          aria-label="Add rule"
-          icon="pi pi-plus"
-          size="small"
-          severity="secondary"
-          text
-          rounded
-          @click="addRule"
-        />
-      </div>
-      <div class="rules-note">{{ processingNote }}</div>
-
-      <div v-if="model.rules.length > 0" class="rule-rows">
+  <ListDetailLayout
+    :detail-open="detailOpen"
+    list-width="22rem"
+    back-label="Settings and rules"
+    @back="detailOpen = false"
+  >
+    <template #list>
+      <div ref="listRef" class="parser-list">
         <button
-          v-for="(rule, i) in model.rules"
-          :key="rule.guid"
           type="button"
-          class="list-row rule-row"
-          :class="{ active: selected === rule.guid }"
-          :aria-current="selected === rule.guid ? 'true' : undefined"
-          @click="select(rule.guid)"
+          class="list-row settings-row"
+          :class="{ active: selected === SETTINGS }"
+          :aria-current="selected === SETTINGS ? 'true' : undefined"
+          @click="select(SETTINGS)"
         >
-          <span class="rule-index">{{ i + 1 }}</span>
+          <i class="pi pi-cog settings-icon" />
           <span class="row-body">
-            <span class="row-title-line">
-              <span class="row-title" :class="{ unnamed: !rule.name }">
-                {{ rule.name || 'Unnamed rule' }}
-              </span>
-              <span class="rule-flags">
-                <i
-                  v-for="flag in RULE_FLAGS.filter((f) => rule[f.key])"
-                  :key="flag.key"
-                  v-tooltip.top="flag.label"
-                  :class="flag.icon"
-                  role="img"
-                  :aria-label="flag.label"
-                />
-              </span>
-            </span>
-            <span class="row-detail rule-detail">
-              <span class="rule-pattern" :class="{ empty: !rule.match }">
-                {{ rule.match || '(no pattern)' }}
-              </span>
-              <i class="pi pi-arrow-right rule-arrow" aria-hidden="true" />
-              <span class="rule-event" :class="{ empty: !rule.event }">
-                {{ rule.event || '(no event)' }}
-              </span>
-            </span>
+            <span class="row-title">Parser settings</span>
+            <span class="row-detail">{{ settingsSummary }}</span>
           </span>
         </button>
-      </div>
-      <div v-else class="list-empty">No rules defined</div>
-    </div>
 
-    <div class="parser-detail">
-      <LogParserRuleForm
-        v-if="selectedIndex >= 0"
-        :key="selected"
-        :rule="model.rules[selectedIndex]"
-        :parser-type="parserType"
-        :index="selectedIndex"
-        :count="model.rules.length"
-        :process-all="model.processAll"
-        @update:rule="updateRule(selectedIndex, $event)"
-        @move-up="moveRule(selectedIndex, -1)"
-        @move-down="moveRule(selectedIndex, 1)"
-        @duplicate="duplicateRuleAt(selectedIndex)"
-        @remove="removeRule(selectedIndex)"
-      />
-
-      <div v-else class="settings-form">
-        <div class="detail-header">
-          <h2 class="detail-title">Parser settings</h2>
+        <div class="rules-head">
+          <span class="rules-title">
+            Rules <span class="rules-count">({{ model.rules.length }})</span>
+          </span>
+          <Button
+            v-tooltip.bottom="'Add rule'"
+            aria-label="Add rule"
+            icon="pi pi-plus"
+            size="small"
+            severity="secondary"
+            text
+            rounded
+            @click="addRule"
+          />
         </div>
-        <div class="detail-cards-grid">
-          <DetailCard title="General" wide>
-            <FormField class="detail-field" label="Name" v-slot="{ id }">
-              <InputText :id="id" v-model="model.name" class="field-input" />
-            </FormField>
-            <FormField class="detail-field detail-field--check-top" label="Processing" group>
-              <div class="field-input field-with-hint">
-                <label class="checkbox-label">
-                  <Checkbox v-model="model.processAll" binary />
-                  <span>Always process all rules</span>
-                </label>
-                <small class="hint-text check-hint">
-                  Off: rules are checked in order and processing stops at the first match. On: every
-                  rule is checked, and processing stops only at a matching rule with Break set.
-                </small>
-              </div>
-            </FormField>
-          </DetailCard>
+        <div class="rules-note">{{ processingNote }}</div>
 
-          <DetailCard :title="`Macros (${model.macros.length})`" wide>
-            <div class="macros-body">
-              <div class="macros-toolbar">
-                <Button
-                  icon="pi pi-plus"
-                  label="Add macro"
-                  size="small"
-                  severity="secondary"
-                  outlined
-                  @click="addMacro"
-                />
-                <span class="hint-text">
-                  A named regular expression fragment. Patterns reference it as @{NAME}, and it is
-                  substituted before matching.
+        <div v-if="model.rules.length > 0" class="rule-rows">
+          <button
+            v-for="(rule, i) in model.rules"
+            :key="rule.guid"
+            type="button"
+            class="list-row rule-row"
+            :class="{ active: selected === rule.guid }"
+            :aria-current="selected === rule.guid ? 'true' : undefined"
+            @click="select(rule.guid)"
+          >
+            <span class="rule-index">{{ i + 1 }}</span>
+            <span class="row-body">
+              <span class="row-title-line">
+                <span class="row-title" :class="{ unnamed: !rule.name }">
+                  {{ rule.name || 'Unnamed rule' }}
                 </span>
-              </div>
-              <div v-if="model.macros.length > 0" class="macros-table">
-                <div class="macro-header">
-                  <span class="macro-col-name">Name</span>
-                  <span class="macro-col-value">Value</span>
+                <span class="rule-flags">
+                  <i
+                    v-for="flag in RULE_FLAGS.filter((f) => rule[f.key])"
+                    :key="flag.key"
+                    v-tooltip.top="flag.label"
+                    :class="flag.icon"
+                    role="img"
+                    :aria-label="flag.label"
+                  />
+                </span>
+              </span>
+              <span class="row-detail rule-detail">
+                <span class="rule-pattern" :class="{ empty: !rule.match }">
+                  {{ rule.match || '(no pattern)' }}
+                </span>
+                <i class="pi pi-arrow-right rule-arrow" aria-hidden="true" />
+                <span class="rule-event" :class="{ empty: !rule.event }">
+                  {{ rule.event || '(no event)' }}
+                </span>
+              </span>
+            </span>
+          </button>
+        </div>
+        <div v-else class="list-empty">No rules defined</div>
+      </div>
+    </template>
+
+    <template #detail>
+      <div class="parser-detail">
+        <LogParserRuleForm
+          v-if="selectedIndex >= 0"
+          :key="selected"
+          :rule="model.rules[selectedIndex]"
+          :parser-type="parserType"
+          :index="selectedIndex"
+          :count="model.rules.length"
+          :process-all="model.processAll"
+          @update:rule="updateRule(selectedIndex, $event)"
+          @move-up="moveRule(selectedIndex, -1)"
+          @move-down="moveRule(selectedIndex, 1)"
+          @duplicate="duplicateRuleAt(selectedIndex)"
+          @remove="removeRule(selectedIndex)"
+        />
+
+        <div v-else class="settings-form">
+          <div class="detail-header">
+            <h2 class="detail-title">Parser settings</h2>
+          </div>
+          <div class="detail-cards-grid">
+            <DetailCard title="General" wide>
+              <FormField class="detail-field" label="Name" v-slot="{ id }">
+                <InputText :id="id" v-model="model.name" class="field-input" />
+              </FormField>
+              <FormField class="detail-field detail-field--check-top" label="Processing" group>
+                <div class="field-input field-with-hint">
+                  <label class="checkbox-label">
+                    <Checkbox v-model="model.processAll" binary />
+                    <span>Always process all rules</span>
+                  </label>
+                  <small class="hint-text check-hint">
+                    Off: rules are checked in order and processing stops at the first match. On: every
+                    rule is checked, and processing stops only at a matching rule with Break set.
+                  </small>
                 </div>
-                <div v-for="(macro, i) in model.macros" :key="i" class="macro-row">
-                  <InputText
-                    v-model="macro.name"
-                    class="macro-col-name mono"
-                    aria-label="Macro name"
-                    spellcheck="false"
-                    autocomplete="off"
-                  />
-                  <InputText
-                    v-model="macro.value"
-                    class="macro-col-value mono"
-                    aria-label="Macro value"
-                    spellcheck="false"
-                    autocomplete="off"
-                  />
+              </FormField>
+            </DetailCard>
+
+            <DetailCard :title="`Macros (${model.macros.length})`" wide>
+              <div class="macros-body">
+                <div class="macros-toolbar">
                   <Button
-                    v-tooltip.top="'Remove macro'"
-                    aria-label="Remove macro"
-                    icon="pi pi-trash"
+                    icon="pi pi-plus"
+                    label="Add macro"
                     size="small"
-                    text
-                    severity="danger"
-                    rounded
-                    @click="removeMacro(i)"
+                    severity="secondary"
+                    outlined
+                    @click="addMacro"
                   />
+                  <span class="hint-text">
+                    A named regular expression fragment. Patterns reference it as @{NAME}, and it is
+                    substituted before matching.
+                  </span>
+                </div>
+                <div v-if="model.macros.length > 0" class="macros-table">
+                  <div class="macro-header">
+                    <span class="macro-col-name">Name</span>
+                    <span class="macro-col-value">Value</span>
+                  </div>
+                  <div v-for="(macro, i) in model.macros" :key="i" class="macro-row">
+                    <InputText
+                      v-model="macro.name"
+                      class="macro-col-name mono"
+                      aria-label="Macro name"
+                      spellcheck="false"
+                      autocomplete="off"
+                    />
+                    <InputText
+                      v-model="macro.value"
+                      class="macro-col-value mono"
+                      aria-label="Macro value"
+                      spellcheck="false"
+                      autocomplete="off"
+                    />
+                    <Button
+                      v-tooltip.top="'Remove macro'"
+                      aria-label="Remove macro"
+                      icon="pi pi-trash"
+                      size="small"
+                      text
+                      severity="danger"
+                      rounded
+                      @click="removeMacro(i)"
+                    />
+                  </div>
                 </div>
               </div>
-            </div>
-          </DetailCard>
+            </DetailCard>
+          </div>
         </div>
       </div>
-    </div>
-  </div>
+    </template>
+  </ListDetailLayout>
 </template>
 
 <style scoped>
-.log-parser-editor {
-  display: flex;
-  height: 100%;
-  min-height: 0;
-}
-
 .parser-list {
-  width: 22rem;
-  flex-shrink: 0;
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding: 0.375rem;
-  border-right: 1px solid var(--p-surface-border);
-  background: var(--p-surface-card);
 }
 
 .list-row {
@@ -456,6 +462,7 @@ function removeMacro(i) {
 .parser-detail {
   flex: 1;
   min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   background: var(--p-surface-ground);

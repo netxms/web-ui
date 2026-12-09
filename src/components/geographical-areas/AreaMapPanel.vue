@@ -151,12 +151,17 @@ watch(tileUrl, (url) => {
   }).addTo(map)
 })
 
-watch([() => props.areas, () => props.selectedId], () => {
-  syncAreaLayers()
-  if (props.selectedId && map) {
+// After the DOM update: in a narrow window the pick is what shows the map, and a fit against
+// the size Leaflet cached while it was hidden lands at the wrong zoom.
+watch(
+  [() => props.areas, () => props.selectedId],
+  () => {
+    syncAreaLayers()
+    if (!props.selectedId || !map) return
     const area = props.areas.find((a) => a.id === props.selectedId)
     if (area?.bounds) {
       const { north, south, east, west } = area.bounds
+      map.invalidateSize()
       map.fitBounds(
         [
           [south, west],
@@ -165,8 +170,9 @@ watch([() => props.areas, () => props.selectedId], () => {
         { padding: [40, 40], maxZoom: 14, animate: true },
       )
     }
-  }
-})
+  },
+  { flush: 'post' },
+)
 
 watch(
   () => props.previewGeoJson,
