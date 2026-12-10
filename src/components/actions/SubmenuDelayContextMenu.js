@@ -22,6 +22,21 @@ function fitSubmenuVertically(list) {
   list.style.top = `${top - itemTop}px`
 }
 
+/**
+ * Below PrimeVue's breakpoint a submenu opens inside its menu, which then grows past the bottom of
+ * the window; there the menu ends at the bottom edge and scrolls. Above it submenus fly out, and a
+ * scrolling menu would clip them.
+ */
+function fitMenuHeight(container, submenusInline) {
+  const space =
+    document.documentElement.clientHeight -
+    container.getBoundingClientRect().top -
+    VIEWPORT_MARGIN_PX
+  const scrolls = submenusInline && space > 0
+  container.style.maxHeight = scrolls ? `${space}px` : ''
+  container.style.overflowY = scrolls ? 'auto' : ''
+}
+
 const ContextMenuSub = {
   // Renders its nested submenus by its own name.
   name: 'ContextMenuSub',
@@ -71,6 +86,10 @@ export default {
     hide() {
       clearTimeout(this.submenuSwitchTimer)
       base.hide.call(this)
+    },
+    position() {
+      base.position.call(this)
+      fitMenuHeight(this.container, this.queryMatches)
     },
   },
 }

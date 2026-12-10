@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import Button from 'primevue/button'
+import ToolbarButton from '@/components/common/ToolbarButton.vue'
 import InputText from 'primevue/inputtext'
 import Checkbox from 'primevue/checkbox'
 import DataTable from 'primevue/datatable'
@@ -21,6 +22,7 @@ import CustomAttributesEditor from '@/components/users/CustomAttributesEditor.vu
 import { useUpdateUserGroup, useUsers } from '@/queries/useUserQueries'
 import { SYSTEM_RIGHTS_CATEGORIES } from '@/auth/systemRights'
 import FormField from '@/components/common/FormField.vue'
+import { provideToolbarFold } from '@/composables/useToolbarFold'
 
 const props = defineProps({
   group: {
@@ -153,13 +155,16 @@ function save() {
 function discard() {
   form.value = buildForm(props.group)
 }
+
+const foldRoot = ref(null)
+provideToolbarFold(foldRoot)
 </script>
 
 <template>
-  <div class="group-detail">
+  <div ref="foldRoot" class="group-detail">
     <EntityDetailHeader :title="group.name" subtitle="Group" @back="emit('close')">
       <template #actions>
-        <Button
+        <ToolbarButton
           label="Discard"
           icon="pi pi-times"
           size="small"
@@ -190,7 +195,7 @@ function discard() {
 
       <TabPanels>
         <TabPanel value="general">
-          <div class="detail-cards-grid">
+          <div class="detail-cards-grid form-rows">
             <Message
               v-if="group.flags?.ldapUser"
               severity="warn"
@@ -232,7 +237,7 @@ function discard() {
                   severity="primary"
                   @click="openAddMembersDialog"
                 />
-                <Button
+                <ToolbarButton
                   label="Remove"
                   icon="pi pi-minus"
                   size="small"
@@ -395,6 +400,8 @@ function discard() {
   padding: 1.5rem;
   align-content: start;
   background: var(--p-surface-ground);
+  --form-rows-label-width: 10.5rem;
+  --form-rows-padding-y: 0.3rem;
 }
 
 .tab-content--table {
@@ -407,62 +414,25 @@ function discard() {
   background: var(--p-surface-ground);
 }
 
-.form-field {
-  display: flex;
-  /* The global .form-field in forms.css is column. */
-  flex-direction: row;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1rem;
-  padding: 0.3rem 0;
-  border-bottom: 1px solid var(--p-surface-border);
-}
-
-.form-field:last-child {
-  border-bottom: none;
-}
-
-.form-field label {
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--p-text-muted-color);
-  width: 10.5rem;
-  flex-shrink: 0;
-}
-
 .form-input {
   flex: 1;
   min-width: 7rem;
 }
 
+/* Basis 0: a long DN stays beside its label instead of wrapping under it. */
 .form-readonly {
+  flex: 1 1 0;
+  min-width: 0;
   font-size: 0.875rem;
   color: var(--p-text-muted-color);
   font-family: var(--font-mono);
   word-break: break-all;
 }
 
-.tab-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 0.75rem;
-}
-
-.tab-toolbar-title {
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
 .member-count {
   font-weight: 400;
   color: var(--p-text-muted-color);
   margin-left: 0.25rem;
-}
-
-.tab-toolbar-actions {
-  display: flex;
-  gap: 0.25rem;
 }
 
 .members-table {

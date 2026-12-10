@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import Button from 'primevue/button'
+import ToolbarButton from '@/components/common/ToolbarButton.vue'
 import Skeleton from 'primevue/skeleton'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
@@ -267,7 +268,7 @@ const selectionDeletable = computed(() =>
 
     <div v-if="selectedEntries.length" class="selection-bar">
       <span class="selection-count">{{ plural(selectedEntries.length) }} selected</span>
-      <Button
+      <ToolbarButton
         label="Delete"
         icon="pi pi-trash"
         size="small"
@@ -276,7 +277,7 @@ const selectionDeletable = computed(() =>
         :disabled="!selectionDeletable"
         @click="confirmDelete(selectedEntries)"
       />
-      <Button
+      <ToolbarButton
         label="Export"
         icon="pi pi-file-export"
         size="small"
@@ -377,6 +378,7 @@ const selectionDeletable = computed(() =>
 
 .section-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   padding: 0.75rem;

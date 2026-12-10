@@ -515,6 +515,7 @@ const statusSummary = computed(() => {
 
 .fo-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
   font-size: 0.875rem;

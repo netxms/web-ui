@@ -104,8 +104,12 @@ export function icmpChips(statistics) {
  * Legacy Overview "Inventory" rows of a node, in legacy's order around the console's own (Sub
  * Type, Driver next to the node type). Empty values are left out.
  *
+ * `wrap`: 'dots' for a name or OID that may only wrap after a dot, 'none' for an opaque id
+ * kept on one line (ellipsis, full value in a tooltip).
+ *
  * @param {object} node - adapted node document
- * @returns {Array<{ key: string, label: string, value: string, monospace?: boolean }>}
+ * @returns {Array<{ key: string, label: string, value: string, monospace?: boolean,
+ *   wrap?: 'dots'|'none' }>}
  */
 export function inventoryFields(node) {
   const d = node ?? {}
@@ -121,14 +125,26 @@ export function inventoryFields(node) {
     { key: 'serialNumber', label: 'Serial Number', value: d.serialNumber },
     { key: 'driverName', label: 'Driver', value: d.driverName },
     ...firmwareInventoryFields(d.firmware),
-    { key: 'hardwareId', label: 'Hardware ID', value: d.hardwareId, monospace: true },
+    {
+      key: 'hardwareId',
+      label: 'Hardware ID',
+      value: d.hardwareId,
+      monospace: true,
+      wrap: 'none',
+    },
     { key: 'agentVersion', label: 'Agent Version', value: d.agentVersion },
-    { key: 'agentId', label: 'Agent ID', value: d.agentId, monospace: true },
+    { key: 'agentId', label: 'Agent ID', value: d.agentId, monospace: true, wrap: 'none' },
     { key: 'platformName', label: 'Platform', value: d.platformName },
-    { key: 'sysName', label: 'System Name', value: d.sysName },
+    { key: 'sysName', label: 'System Name', value: d.sysName, wrap: 'dots' },
     { key: 'sysDescription', label: 'System Description', value: d.sysDescription },
     { key: 'sysContact', label: 'Contact', value: d.sysContact },
-    { key: 'snmpObjectId', label: 'SNMP OID', value: d.snmpObjectId, monospace: true },
+    {
+      key: 'snmpObjectId',
+      label: 'SNMP OID',
+      value: d.snmpObjectId,
+      monospace: true,
+      wrap: 'dots',
+    },
     { key: 'ospfRouterId', label: 'OSPF Router ID', value: d.ospfRouterId, monospace: true },
   ].filter((f) => f.value)
 }

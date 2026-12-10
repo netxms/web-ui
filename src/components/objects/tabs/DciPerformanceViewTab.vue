@@ -65,7 +65,7 @@ const colorValue = computed({
 
 <template>
   <div class="perf-view-tab">
-    <div class="tab-cards-grid">
+    <div class="tab-cards-grid form-rows">
       <DetailCard title="General">
         <div class="checkbox-row">
           <Checkbox v-model="settings.enabled" input-id="pv-enabled" binary />
@@ -200,10 +200,13 @@ const colorValue = computed({
   background: var(--p-surface-ground);
 }
 
+/* Two columns of cards while each gets 22rem, one below that (a tab under 48rem). */
 .tab-cards-grid {
-  columns: 2;
+  columns: 2 22rem;
   column-gap: 1rem;
   padding: 1.5rem;
+  --form-rows-label-width: 9rem;
+  --form-rows-padding-y: 0.3rem;
 }
 
 .tab-cards-grid :deep(.detail-card) {
@@ -213,30 +216,6 @@ const colorValue = computed({
 
 .tab-cards-grid :deep(.detail-card--wide) {
   column-span: all;
-}
-
-.form-field {
-  display: flex;
-  /* Overrides `column` from the global .form-field in forms.css. */
-  flex-direction: row;
-  align-items: center;
-  gap: 1rem;
-  padding: 0.3rem 0;
-  border-bottom: 1px solid var(--p-surface-border);
-}
-
-.form-field:last-child {
-  border-bottom: none;
-}
-
-/* `:deep` reaches the FormField label; bare `label` covers hand-rolled markup. */
-.form-field label,
-.form-field :deep(.form-field__label) {
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--p-text-muted-color);
-  width: 9rem;
-  flex-shrink: 0;
 }
 
 .form-input {

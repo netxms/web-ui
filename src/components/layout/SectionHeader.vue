@@ -1,4 +1,8 @@
 <script setup>
+import { ref } from 'vue'
+import EllipsisText from '@/components/common/EllipsisText.vue'
+import { provideToolbarFold } from '@/composables/useToolbarFold'
+
 defineProps({
   title: {
     type: String,
@@ -9,13 +13,16 @@ defineProps({
     default: null,
   },
 })
+
+const header = ref(null)
+provideToolbarFold(header)
 </script>
 
 <template>
-  <div class="section-header">
+  <div ref="header" class="section-header">
     <div class="section-header-info">
       <i v-if="icon" :class="icon" class="section-header-icon" />
-      <span class="section-header-title">{{ title }}</span>
+      <EllipsisText :text="title" class="section-header-title" />
     </div>
     <div class="section-header-actions">
       <slot name="actions" />
@@ -24,11 +31,13 @@ defineProps({
 </template>
 
 <style scoped>
+/* Wraps, as EntityDetailHeader: actions that do not fit go to their own line. */
 .section-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.5rem 1rem;
   padding: 0.5rem 1rem;
   border-bottom: 1px solid var(--p-surface-border);
   background: var(--p-surface-card);
@@ -52,15 +61,14 @@ defineProps({
   font-weight: 600;
   font-size: 0.9375rem;
   color: var(--p-text-color);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .section-header-actions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 0.25rem;
-  flex-shrink: 0;
+  margin-inline-start: auto;
 }
 </style>

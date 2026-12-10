@@ -1,5 +1,6 @@
 <script setup>
 import Button from 'primevue/button'
+import ToolbarButton from '@/components/common/ToolbarButton.vue'
 import Menu from 'primevue/menu'
 import Select from 'primevue/select'
 import { computed, ref } from 'vue'
@@ -115,7 +116,7 @@ function toggleToolsMenu(event) {
         @focus-object="emit('focus-object', $event)"
       />
       <div class="toolbar-tool-divider" />
-      <Button
+      <ToolbarButton
         v-if="layersAvailable"
         :label="hiddenLayerCount ? `Layers (${hiddenLayerCount} hidden)` : 'Layers'"
         icon="pi pi-clone"
@@ -127,7 +128,7 @@ function toggleToolsMenu(event) {
         :aria-pressed="layersOpen"
         @click="emit('toggle-layers')"
       />
-      <Button
+      <ToolbarButton
         label="Tools"
         icon="pi pi-wrench"
         size="small"
@@ -165,6 +166,7 @@ function toggleToolsMenu(event) {
 <style scoped>
 .network-map-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   padding: 0.375rem 0.75rem;
@@ -191,7 +193,8 @@ function toggleToolsMenu(event) {
   display: flex;
   align-items: center;
   gap: 0.125rem;
-  flex: 1;
+  /* Never squeezed: the group moves to a row of its own instead. */
+  flex: 1 0 auto;
   justify-content: flex-end;
 }
 
@@ -209,10 +212,6 @@ function toggleToolsMenu(event) {
 
 .layers-button {
   flex-shrink: 0;
-}
-
-.layers-button :deep(.p-button-label) {
-  white-space: nowrap;
 }
 
 .layers-button--open {

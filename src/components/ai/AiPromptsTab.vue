@@ -5,6 +5,7 @@ import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
 import MutationErrorState from '@/components/common/MutationErrorState.vue'
+import EllipsisText from '@/components/common/EllipsisText.vue'
 import Skeleton from 'primevue/skeleton'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
@@ -149,7 +150,7 @@ const promptColumns = [
     <RefetchIndicator :is-fetching="isFetching && !isLoading" />
 
     <div class="tab-toolbar">
-      <span class="tab-toolbar-title">Saved Prompts</span>
+      <EllipsisText text="Saved Prompts" class="tab-toolbar-title" />
       <div class="tab-toolbar-actions">
         <Button
           v-tooltip.bottom="'Refresh'"

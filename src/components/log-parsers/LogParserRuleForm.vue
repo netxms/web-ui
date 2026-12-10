@@ -169,19 +169,19 @@ function onEventPicked(code) {
       </div>
     </div>
 
-    <div class="detail-cards-grid">
+    <div class="detail-cards-grid form-rows">
       <DetailCard title="General" wide>
-        <FormField class="detail-field" label="Name" v-slot="{ id }">
+        <FormField label="Name" v-slot="{ id }">
           <InputText :id="id" v-model="local.name" class="field-input" />
         </FormField>
-        <FormField class="detail-field" label="Description" v-slot="{ id }">
+        <FormField label="Description" v-slot="{ id }">
           <InputText :id="id" v-model="local.description" class="field-input" />
         </FormField>
       </DetailCard>
 
       <DetailCard title="Match" wide>
         <FormField
-          class="detail-field detail-field--top"
+          class="form-field--top label-at-input"
           label="Regular expression"
           v-slot="{ id }"
         >
@@ -205,13 +205,13 @@ function onEventPicked(code) {
             </small>
           </div>
         </FormField>
-        <FormField class="detail-field" label="Absence detection" group>
+        <FormField label="Absence detection" group>
           <label class="checkbox-label">
             <Checkbox v-model="local.absenceDetection" binary />
             <span>Alert when the pattern is not seen</span>
           </label>
         </FormField>
-        <FormField v-if="local.absenceDetection" class="detail-field" label="Timing" group>
+        <FormField v-if="local.absenceDetection" label="Timing" group>
           <div class="field-input absence-row">
             <div class="timing-group">
               <span class="muted-text">Expected within</span>
@@ -255,10 +255,10 @@ function onEventPicked(code) {
 
       <DetailCard title="Filters">
         <template v-if="parserType === 'syslog'">
-          <FormField class="detail-field" label="Tag" v-slot="{ id }">
+          <FormField label="Tag" v-slot="{ id }">
             <InputText :id="id" v-model="local.source" class="field-input" placeholder="Any" />
           </FormField>
-          <FormField class="detail-field" label="Facility" v-slot="{ id }">
+          <FormField label="Facility" v-slot="{ id }">
             <InputText
               :id="id"
               v-model="local.facility"
@@ -266,7 +266,7 @@ function onEventPicked(code) {
               placeholder="Any (0-23)"
             />
           </FormField>
-          <FormField class="detail-field" label="Severity" v-slot="{ id }">
+          <FormField label="Severity" v-slot="{ id }">
             <MultiSelect
               v-model="syslogSeverityModel"
               :input-id="id"
@@ -281,10 +281,10 @@ function onEventPicked(code) {
         </template>
 
         <template v-else-if="parserType === 'windows-event'">
-          <FormField class="detail-field" label="Publisher" v-slot="{ id }">
+          <FormField label="Publisher" v-slot="{ id }">
             <InputText :id="id" v-model="local.source" class="field-input" placeholder="Any" />
           </FormField>
-          <FormField class="detail-field" label="Event ID" v-slot="{ id }">
+          <FormField label="Event ID" v-slot="{ id }">
             <InputText
               :id="id"
               v-model="local.id"
@@ -292,7 +292,7 @@ function onEventPicked(code) {
               placeholder="Any (100 or 100-200)"
             />
           </FormField>
-          <FormField class="detail-field" label="Level" v-slot="{ id }">
+          <FormField label="Level" v-slot="{ id }">
             <MultiSelect
               v-model="winEventLevelModel"
               :input-id="id"
@@ -304,16 +304,16 @@ function onEventPicked(code) {
               class="field-input"
             />
           </FormField>
-          <FormField class="detail-field" label="Log name" v-slot="{ id }">
+          <FormField label="Log name" v-slot="{ id }">
             <InputText :id="id" v-model="local.logName" class="field-input" placeholder="Any" />
           </FormField>
         </template>
 
         <template v-else-if="parserType === 'opentelemetry'">
-          <FormField class="detail-field" label="Service name" v-slot="{ id }">
+          <FormField label="Service name" v-slot="{ id }">
             <InputText :id="id" v-model="local.source" class="field-input" placeholder="Any" />
           </FormField>
-          <FormField class="detail-field" label="Severity number" v-slot="{ id }">
+          <FormField label="Severity number" v-slot="{ id }">
             <InputText
               :id="id"
               v-model="local.id"
@@ -321,7 +321,7 @@ function onEventPicked(code) {
               placeholder="Any (17 or 17-24)"
             />
           </FormField>
-          <FormField class="detail-field" label="Severity" v-slot="{ id }">
+          <FormField label="Severity" v-slot="{ id }">
             <InputText
               :id="id"
               v-model="local.level"
@@ -329,14 +329,14 @@ function onEventPicked(code) {
               placeholder="Any (e.g. 0xFF)"
             />
           </FormField>
-          <FormField class="detail-field" label="Scope name" v-slot="{ id }">
+          <FormField label="Scope name" v-slot="{ id }">
             <InputText :id="id" v-model="local.logName" class="field-input" placeholder="Any" />
           </FormField>
         </template>
       </DetailCard>
 
       <DetailCard title="Action">
-        <FormField class="detail-field" label="Event" v-slot="{ id }">
+        <FormField label="Event" v-slot="{ id }">
           <div class="field-input inline-row">
             <InputText
               :id="id"
@@ -356,7 +356,7 @@ function onEventPicked(code) {
             />
           </div>
         </FormField>
-        <FormField class="detail-field" label="Event tag" v-slot="{ id }">
+        <FormField label="Event tag" v-slot="{ id }">
           <InputText
             :id="id"
             v-model="local.eventTag"
@@ -364,12 +364,7 @@ function onEventPicked(code) {
             :disabled="!local.event"
           />
         </FormField>
-        <FormField
-          class="detail-field"
-          :class="{ 'detail-field--check-top': !processAll }"
-          label="Break"
-          group
-        >
+        <FormField :class="{ 'form-field--top': !processAll }" label="Break" group>
           <div class="field-input field-with-hint">
             <label class="checkbox-label" :class="{ 'is-disabled': !processAll }">
               <Checkbox v-model="local.breakOnMatch" binary :disabled="!processAll" />
@@ -380,7 +375,7 @@ function onEventPicked(code) {
             </small>
           </div>
         </FormField>
-        <FormField class="detail-field" label="Storage" group>
+        <FormField label="Storage" group>
           <label class="checkbox-label">
             <Checkbox v-model="local.doNotSaveToDatabase" binary />
             <span>Do not save to database</span>
@@ -436,6 +431,7 @@ function onEventPicked(code) {
 }
 
 .detail-cards-grid {
+  --form-rows-label-width: 8.5rem;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -452,40 +448,9 @@ function onEventPicked(code) {
   }
 }
 
-.detail-field {
-  display: flex;
-  /* Explicit: the global .form-field in forms.css is column. */
-  flex-direction: row;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1rem;
-  padding: 0.5rem 0;
-  border-bottom: 1px solid var(--p-surface-border);
-}
-
-.detail-field:last-child {
-  border-bottom: none;
-}
-
-/* FormField renders the label, so it carries that component's scope id. */
-.detail-field > :deep(.form-field__label) {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--p-text-muted-color);
-  width: 8.5rem;
-  flex-shrink: 0;
-}
-
-.detail-field--top {
-  align-items: flex-start;
-}
-
-.detail-field--top > :deep(.form-field__label) {
+/* Level with the text inside the input beside it. */
+.label-at-input > :deep(.form-field__label) {
   padding-top: calc(var(--p-form-field-padding-y) + 1px);
-}
-
-.detail-field--check-top {
-  align-items: flex-start;
 }
 
 .field-input {

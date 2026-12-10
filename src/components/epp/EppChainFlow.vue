@@ -961,6 +961,7 @@ function fit() {
 
 .flow-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 1.25rem;
   padding: 0.5rem 0.75rem;

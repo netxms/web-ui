@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import Button from 'primevue/button'
+import ToolbarButton from '@/components/common/ToolbarButton.vue'
 import InputText from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
 import Select from 'primevue/select'
@@ -210,7 +211,7 @@ const title = computed(() =>
   <div class="asset-attribute-detail">
     <EntityDetailHeader :title="title" subtitle="Asset Attribute" @back="emit('close')">
       <template #actions>
-        <Button
+        <ToolbarButton
           label="Discard"
           icon="pi pi-times"
           severity="secondary"
@@ -233,14 +234,9 @@ const title = computed(() =>
     <div class="detail-content">
       <MutationErrorState :error="mutationError" class="error-message" />
 
-      <div class="detail-cards-grid">
+      <div class="detail-cards-grid form-rows">
         <DetailCard title="Identity">
-          <FormField
-            class="detail-field"
-            :class="{ 'detail-field-error': nameError }"
-            label="Name"
-            group
-          >
+          <FormField :class="{ 'detail-field-error': nameError }" label="Name" group>
             <div class="field-with-error">
               <InputText
                 id="attr-name"
@@ -253,7 +249,7 @@ const title = computed(() =>
               <small v-if="nameError" class="field-error-msg">{{ nameError }}</small>
             </div>
           </FormField>
-          <FormField class="detail-field" label="Display Name" v-slot="{ id }">
+          <FormField label="Display Name" v-slot="{ id }">
             <InputText
               :id="id"
               v-model="form.displayName"
@@ -264,7 +260,7 @@ const title = computed(() =>
         </DetailCard>
 
         <DetailCard title="Data Type">
-          <FormField class="detail-field" label="Data Type" v-slot="{ id }">
+          <FormField label="Data Type" v-slot="{ id }">
             <Select
               :input-id="id"
               id="attr-data-type"
@@ -275,7 +271,7 @@ const title = computed(() =>
               class="field-input"
             />
           </FormField>
-          <FormField class="detail-field" label="System Type" v-slot="{ id }">
+          <FormField label="System Type" v-slot="{ id }">
             <Select
               :input-id="id"
               id="attr-system-type"
@@ -289,7 +285,7 @@ const title = computed(() =>
         </DetailCard>
 
         <DetailCard title="Constraints" :wide="true">
-          <FormField class="detail-field" label="Mandatory" group>
+          <FormField label="Mandatory" group>
             <div class="toggle-field">
               <ToggleSwitch v-model="form.isMandatory" input-id="attr-mandatory" />
               <label for="attr-mandatory" class="toggle-label"
@@ -297,7 +293,7 @@ const title = computed(() =>
               >
             </div>
           </FormField>
-          <FormField class="detail-field" label="Unique" group>
+          <FormField label="Unique" group>
             <div class="toggle-field">
               <ToggleSwitch v-model="form.isUnique" input-id="attr-unique" />
               <label for="attr-unique" class="toggle-label"
@@ -305,14 +301,14 @@ const title = computed(() =>
               >
             </div>
           </FormField>
-          <FormField class="detail-field" label="Hidden" group>
+          <FormField label="Hidden" group>
             <div class="toggle-field">
               <ToggleSwitch v-model="form.isHidden" input-id="attr-hidden" />
               <label for="attr-hidden" class="toggle-label">Hide attribute in the UI</label>
             </div>
           </FormField>
           <template v-if="showRangeSection">
-            <FormField class="detail-field" label="Use limits" group>
+            <FormField label="Use limits" group>
               <div class="toggle-field">
                 <ToggleSwitch v-model="form.useLimits" input-id="attr-use-limits" />
                 <label for="attr-use-limits" class="toggle-label">
@@ -323,7 +319,7 @@ const title = computed(() =>
               </div>
             </FormField>
             <template v-if="form.useLimits">
-              <FormField class="detail-field" :label="`${rangeLabels.min}`" v-slot="{ id }">
+              <FormField :label="`${rangeLabels.min}`" v-slot="{ id }">
                 <InputNumber
                   :input-id="id"
                   id="attr-range-min"
@@ -333,7 +329,7 @@ const title = computed(() =>
                   class="field-input"
                 />
               </FormField>
-              <FormField class="detail-field" :label="`${rangeLabels.max}`" v-slot="{ id }">
+              <FormField :label="`${rangeLabels.max}`" v-slot="{ id }">
                 <InputNumber
                   :input-id="id"
                   id="attr-range-max"
@@ -386,7 +382,7 @@ const title = computed(() =>
         </DetailCard>
 
         <DetailCard title="Autofill Script" :wide="true">
-          <div class="detail-field detail-field-block">
+          <div class="form-field form-field--block">
             <NxslScriptEditor
               v-model="form.autofillScript"
               hint-key="asset-autofill"
@@ -425,42 +421,6 @@ const title = computed(() =>
   gap: 1rem;
   padding: 1.5rem;
   align-content: start;
-}
-
-.detail-field {
-  display: flex;
-  /* The global .form-field in forms.css is column; a scoped rule only overrides what it names. */
-  flex-direction: row;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1rem;
-  padding: 0.5rem 0;
-  border-bottom: 1px solid var(--p-surface-border);
-}
-
-.detail-field:last-child {
-  border-bottom: none;
-}
-
-.detail-field > label:first-child,
-/* FormField renders the label, so it carries no scope id of this file. */
-.detail-field > :deep(.form-field__label) {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--p-text-muted-color);
-  width: 10rem;
-  flex-shrink: 0;
-}
-
-.detail-field-block {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.5rem;
-  padding-top: 0.75rem;
-}
-
-.detail-field-block .nxsl-script-editor {
-  width: 100%;
 }
 
 .field-input {

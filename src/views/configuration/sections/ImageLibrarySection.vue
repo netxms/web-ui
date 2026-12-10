@@ -378,6 +378,7 @@ function onDialogSave({ name, category, file }) {
 <style scoped>
 .list-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 0.625rem;

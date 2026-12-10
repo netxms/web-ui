@@ -2,6 +2,7 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { GridLayout, GridItem } from 'grid-layout-plus'
 import Button from 'primevue/button'
+import ToolbarButton from '@/components/common/ToolbarButton.vue'
 import DashboardWidget from './DashboardWidget.vue'
 import DashboardEmptyState from './DashboardEmptyState.vue'
 import WidgetPropertiesDialog from './WidgetPropertiesDialog.vue'
@@ -265,7 +266,7 @@ watch(
       <div class="toolbar-spacer" />
 
       <template v-if="editMode">
-        <Button
+        <ToolbarButton
           label="Add Widget"
           icon="pi pi-plus"
           size="small"
@@ -273,7 +274,7 @@ watch(
           @click="showAddPanel = !showAddPanel"
         />
         <Button label="Save" icon="pi pi-check" size="small" @click="handleSave" />
-        <Button
+        <ToolbarButton
           label="Discard"
           icon="pi pi-times"
           size="small"
@@ -283,7 +284,7 @@ watch(
         />
       </template>
       <template v-else>
-        <Button
+        <ToolbarButton
           label="Edit"
           icon="pi pi-pencil"
           size="small"
@@ -471,6 +472,7 @@ watch(
 
 .canvas-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   padding: 0.4rem 0.75rem;

@@ -202,7 +202,7 @@ const clusterResourceOptions = computed(() => {
       <AccordionPanel value="transformation">
         <AccordionHeader><span class="panel-title">Transformation</span></AccordionHeader>
         <AccordionContent>
-          <div class="accordion-form">
+          <div class="accordion-form form-rows">
             <FormField label="Transformed Type" v-slot="{ id }">
               <Select
                 :input-id="id"
@@ -223,7 +223,7 @@ const clusterResourceOptions = computed(() => {
                 class="form-input"
               />
             </FormField>
-            <FormField label="NXSL Script" group class="form-field--full">
+            <FormField label="NXSL Script" group class="form-field--top">
               <NxslScriptEditor
                 v-model="form.transformationScript"
                 hint-key="dci-transformation"
@@ -381,7 +381,7 @@ const clusterResourceOptions = computed(() => {
       <AccordionPanel v-if="dciType === 'item'" value="anomaly">
         <AccordionHeader><span class="panel-title">Anomaly Detection</span></AccordionHeader>
         <AccordionContent>
-          <div class="accordion-form">
+          <div class="accordion-form form-rows">
             <template v-if="hasAnomalyObject">
               <div class="checkbox-row">
                 <Checkbox
@@ -528,7 +528,7 @@ const clusterResourceOptions = computed(() => {
       <AccordionPanel v-if="dciType === 'item'" value="aggregation">
         <AccordionHeader><span class="panel-title">Aggregation</span></AccordionHeader>
         <AccordionContent>
-          <div class="accordion-form">
+          <div class="accordion-form form-rows">
             <div class="checkbox-row">
               <Checkbox v-model="form.aggregationDisabled" input-id="agg-disabled" binary />
               <label for="agg-disabled">Disable data aggregation for this DCI</label>
@@ -593,7 +593,7 @@ const clusterResourceOptions = computed(() => {
       <AccordionPanel v-if="showClusterOptions" value="cluster">
         <AccordionHeader><span class="panel-title">Cluster Options</span></AccordionHeader>
         <AccordionContent>
-          <div class="accordion-form">
+          <div class="accordion-form form-rows">
             <FormField label="Associate with Cluster Resource" group>
               <Select
                 v-model="form.resourceId"
@@ -696,35 +696,12 @@ const clusterResourceOptions = computed(() => {
   flex-direction: column;
   gap: 0;
   padding: 0.5rem 1rem;
+  --form-rows-label-width: 9rem;
+  --form-rows-padding-y: 0.4rem;
 }
 
-.form-field {
-  display: flex;
-  /* Overrides `column` from the global .form-field in forms.css. */
-  flex-direction: row;
-  align-items: center;
-  gap: 1rem;
-  padding: 0.4rem 0;
-  border-bottom: 1px solid var(--p-surface-border);
-}
-
-.form-field:last-child {
-  border-bottom: none;
-}
-
-.form-field--full {
-  align-items: flex-start;
+.form-field--top {
   padding-top: 0.75rem;
-}
-
-/* `:deep` reaches the FormField label; bare `label` covers hand-rolled markup. */
-.form-field label,
-.form-field :deep(.form-field__label) {
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--p-text-muted-color);
-  width: 9rem;
-  flex-shrink: 0;
 }
 
 .form-input {
@@ -745,6 +722,8 @@ const clusterResourceOptions = computed(() => {
   align-items: center;
   gap: 0.5rem;
   flex: 1;
+  /* Shrinks beside its label rather than wrapping under it. */
+  min-width: 0;
 }
 
 .thresholds-panel {
@@ -850,7 +829,10 @@ const clusterResourceOptions = computed(() => {
   margin: 0;
 }
 
+/* Basis 0: long text stays beside its label instead of wrapping under it. */
 .readonly-text {
+  flex: 1 1 0;
+  min-width: 0;
   font-size: 0.8125rem;
   line-height: 1.4;
 }

@@ -1,6 +1,7 @@
 <script setup>
 import { ref, watch } from 'vue'
 import Panel from 'primevue/panel'
+import EllipsisText from '@/components/common/EllipsisText.vue'
 import { useViewStore } from '@/stores/viewStore'
 
 const props = defineProps({
@@ -72,7 +73,7 @@ const panelPt = { header: { onClick: onHeaderClick } }
       <div class="info-card-header">
         <i v-if="icon" :class="icon" class="info-card-icon" aria-hidden="true" />
         <span class="p-panel-title">{{ title }}</span>
-        <span v-if="summary" class="info-card-summary">{{ summary }}</span>
+        <EllipsisText v-if="summary" :text="summary" class="info-card-summary" />
       </div>
     </template>
     <slot />

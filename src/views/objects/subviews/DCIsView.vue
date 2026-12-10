@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useConfirm } from 'primevue/useconfirm'
 import InputText from 'primevue/inputtext'
 import Button from 'primevue/button'
+import ToolbarButton from '@/components/common/ToolbarButton.vue'
 import Select from 'primevue/select'
 import SelectButton from 'primevue/selectbutton'
 import IconField from 'primevue/iconfield'
@@ -968,9 +969,9 @@ function sourceDciTarget(row) {
             </template>
           </Select>
           <!-- Lit while template items are hidden; the accessible name says what pressing does. -->
-          <Button
+          <ToolbarButton
             v-if="canHideTemplateItems"
-            v-tooltip.bottom="
+            :tooltip="
               hideTemplateItems ? 'Show the DCIs templates added' : 'Hide the DCIs templates added'
             "
             :icon="hideTemplateItems ? 'pi pi-eye-slash' : 'pi pi-eye'"
@@ -1380,6 +1381,8 @@ function sourceDciTarget(row) {
 
 .toolbar-end {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 0.5rem;
   margin-left: auto;

@@ -10,6 +10,7 @@ import ZoneValue from '@/components/objects/ZoneValue.vue'
 import RefetchIndicator from '@/components/common/RefetchIndicator.vue'
 import QueryErrorState from '@/components/common/QueryErrorState.vue'
 import AppLink from '@/components/common/AppLink.vue'
+import IdentifierText from '@/components/common/IdentifierText.vue'
 import { useIcmpStatistics, useObject, useZones } from '@/queries/useObjectQueries'
 import { useZoningEnabled } from '@/queries/useServerQueries'
 import { useObjectCategories } from '@/queries/useObjectCategoryQueries'
@@ -283,7 +284,7 @@ function copyGuid() {
           <dl class="info-list">
             <div v-if="details.primaryName" class="info-row">
               <dt>Primary Name</dt>
-              <dd>{{ details.primaryName }}</dd>
+              <dd><IdentifierText :value="details.primaryName" /></dd>
             </div>
             <div v-if="ip" class="info-row">
               <dt>IP Address</dt>
@@ -335,7 +336,18 @@ function copyGuid() {
           <dl class="info-list">
             <div v-for="field in inventoryFields" :key="field.key" class="info-row">
               <dt>{{ field.label }}</dt>
-              <dd :class="{ monospace: field.monospace }">{{ field.value }}</dd>
+              <dd
+                v-if="field.wrap === 'none'"
+                v-tooltip.top="field.value"
+                class="info-value--one-line"
+                :class="{ monospace: field.monospace }"
+              >
+                {{ field.value }}
+              </dd>
+              <dd v-else :class="{ monospace: field.monospace }">
+                <IdentifierText v-if="field.wrap === 'dots'" :value="field.value" />
+                <template v-else>{{ field.value }}</template>
+              </dd>
             </div>
           </dl>
         </InfoCard>
@@ -422,8 +434,9 @@ function copyGuid() {
   align-items: stretch;
 }
 
+/* min(): a pane narrower than one card shrinks the card instead of scrolling sideways. */
 .card-grid.compact {
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
   margin-bottom: 0.75rem;
 }
 
@@ -432,6 +445,7 @@ function copyGuid() {
 }
 
 .info-list {
+  container: info-list / inline-size;
   margin: 0;
   display: flex;
   flex-direction: column;
@@ -451,6 +465,14 @@ function copyGuid() {
 
 .info-row:last-child {
   border-bottom: none;
+}
+
+/* Label above its value once the value column would get under about 7rem. */
+@container info-list (width < 16rem) {
+  .info-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.125rem;
+  }
 }
 
 .info-row dt {
@@ -479,6 +501,12 @@ function copyGuid() {
 .monospace {
   font-family: var(--font-mono);
   font-size: 0.8125rem;
+}
+
+.info-value--one-line {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .identity-location {

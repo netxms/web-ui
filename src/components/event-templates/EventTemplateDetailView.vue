@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import Button from 'primevue/button'
+import ToolbarButton from '@/components/common/ToolbarButton.vue'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
 import ToggleSwitch from 'primevue/toggleswitch'
@@ -115,7 +116,7 @@ const title = computed(() =>
   <div class="event-template-detail">
     <EntityDetailHeader :title="title" subtitle="Event Template" @back="emit('close')">
       <template v-if="!readonly" #actions>
-        <Button
+        <ToolbarButton
           label="Discard"
           icon="pi pi-times"
           severity="secondary"
@@ -144,9 +145,9 @@ const title = computed(() =>
 
       <!-- As in EppRuleDetailView: one disabled fieldset instead of a binding on each control. -->
       <fieldset class="detail-form" :disabled="readonly">
-        <div class="detail-cards-grid">
+        <div class="detail-cards-grid form-rows">
           <DetailCard v-if="!isNew" title="Identification">
-            <FormField class="detail-field" label="Event code" v-slot="{ id }">
+            <FormField label="Event code" v-slot="{ id }">
               <InputText
                 :id="id"
                 :model-value="String(template.code)"
@@ -154,13 +155,13 @@ const title = computed(() =>
                 class="field-input"
               />
             </FormField>
-            <FormField class="detail-field" label="GUID" v-slot="{ id }">
+            <FormField label="GUID" v-slot="{ id }">
               <InputText :id="id" :model-value="template.guid" disabled class="field-input" />
             </FormField>
           </DetailCard>
 
           <DetailCard title="General" :wide="isNew">
-            <FormField class="detail-field" label="Name" v-slot="{ id }">
+            <FormField label="Name" v-slot="{ id }">
               <InputText
                 :id="id"
                 v-model="form.name"
@@ -168,7 +169,7 @@ const title = computed(() =>
                 class="field-input"
               />
             </FormField>
-            <FormField class="detail-field" label="Severity" v-slot="{ id }">
+            <FormField label="Severity" v-slot="{ id }">
               <Select
                 :input-id="id"
                 id="template-severity"
@@ -180,13 +181,13 @@ const title = computed(() =>
                 class="field-input"
               />
             </FormField>
-            <FormField class="detail-field" label="Logging" group>
+            <FormField label="Logging" group>
               <div class="toggle-field">
                 <ToggleSwitch v-model="form.writeToLog" input-id="template-write-log" />
                 <label for="template-write-log" class="toggle-label">Write to event log</label>
               </div>
             </FormField>
-            <FormField class="detail-field" label="Visibility" group>
+            <FormField label="Visibility" group>
               <div class="toggle-field">
                 <ToggleSwitch v-model="form.doNotMonitor" input-id="template-do-not-monitor" />
                 <label for="template-do-not-monitor" class="toggle-label"
@@ -197,7 +198,7 @@ const title = computed(() =>
           </DetailCard>
 
           <DetailCard title="Content" :wide="true">
-            <FormField class="detail-field" label="Message" v-slot="{ id }">
+            <FormField label="Message" v-slot="{ id }">
               <InputText
                 :id="id"
                 v-model="form.message"
@@ -205,7 +206,7 @@ const title = computed(() =>
                 class="field-input"
               />
             </FormField>
-            <FormField class="detail-field" label="Tags" v-slot="{ id }">
+            <FormField label="Tags" v-slot="{ id }">
               <InputText
                 :id="id"
                 v-model="form.tags"
@@ -213,7 +214,7 @@ const title = computed(() =>
                 class="field-input"
               />
             </FormField>
-            <FormField class="detail-field detail-field-block" label="Description" v-slot="{ id }">
+            <FormField class="form-field--block" label="Description" v-slot="{ id }">
               <Textarea
                 :id="id"
                 v-model="form.description"
@@ -266,38 +267,6 @@ const title = computed(() =>
   gap: 1rem;
   padding: 1.5rem;
   align-content: start;
-}
-
-.detail-field {
-  display: flex;
-  /* The global .form-field in forms.css is column; a scoped rule only overrides what it names. */
-  flex-direction: row;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1rem;
-  padding: 0.5rem 0;
-  border-bottom: 1px solid var(--p-surface-border);
-}
-
-.detail-field:last-child {
-  border-bottom: none;
-}
-
-.detail-field > label:first-child,
-/* FormField renders the label, so it carries no scope id of this file. */
-.detail-field > :deep(.form-field__label) {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--p-text-muted-color);
-  width: 10rem;
-  flex-shrink: 0;
-}
-
-.detail-field-block {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.5rem;
-  padding-top: 0.75rem;
 }
 
 .field-input {

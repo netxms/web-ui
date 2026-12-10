@@ -5,6 +5,9 @@ import { useMocks } from './support.js'
 
 test.skip(!useMocks, 'serves its own tree')
 
+// A drop refetches the tree, and a test can end while that fetch is still in the sub-tree route.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }))
+
 const ROOT = 2
 const OFFICE = 112
 const ALPHA = 500

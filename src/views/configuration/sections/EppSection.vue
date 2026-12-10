@@ -3,6 +3,7 @@ import { ref, computed, defineAsyncComponent, nextTick, shallowRef, watch } from
 import { useUnsavedChangesGuard } from '@/composables/useUnsavedChangesGuard'
 import { useEppChainDrafts } from '@/composables/useEppChainDrafts'
 import Button from 'primevue/button'
+import ToolbarButton from '@/components/common/ToolbarButton.vue'
 import Message from 'primevue/message'
 import SelectButton from 'primevue/selectbutton'
 import Skeleton from 'primevue/skeleton'
@@ -1034,7 +1035,7 @@ function onMenuClick({ event, rule }) {
           @click="refreshPolicy"
         />
         <template v-if="isDirty">
-          <Button
+          <ToolbarButton
             label="Discard"
             icon="pi pi-times"
             size="small"
@@ -1509,6 +1510,7 @@ function onMenuClick({ event, rule }) {
 
 .section-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem;
   padding: 0.5rem 0.75rem;

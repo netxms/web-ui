@@ -225,6 +225,8 @@ function onTriggerClick() {
 
 .editor-toolbar {
   display: flex;
+  flex-wrap: wrap;
+  row-gap: 0.5rem;
   justify-content: flex-end;
   padding: 0.25rem 0.375rem;
 }

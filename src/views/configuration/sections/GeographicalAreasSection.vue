@@ -251,6 +251,7 @@ const { isResizing: isDragging, handleBindings: resizeBindings } = useResizeHand
 <style scoped>
 .list-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 0.75rem;

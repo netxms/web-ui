@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, provide } from 'vue'
-import Button from 'primevue/button'
+import ToolbarButton from '@/components/common/ToolbarButton.vue'
 import ViewTabBar from '@/components/views/ViewTabBar.vue'
 import ViewContainer from '@/components/views/ViewContainer.vue'
 import DashboardGroupStatusView from './DashboardGroupStatusView.vue'
@@ -82,7 +82,7 @@ const activeViewProps = computed(() =>
         :style="{ background: statusInfo.color, '--status-color': statusInfo.color }"
       />
       <div class="group-header-actions">
-        <Button
+        <ToolbarButton
           label="Create Dashboard"
           icon="pi pi-plus"
           size="small"
@@ -90,7 +90,7 @@ const activeViewProps = computed(() =>
           text
           @click="emit('create-dashboard', node)"
         />
-        <Button
+        <ToolbarButton
           label="Create Group"
           icon="pi pi-plus"
           size="small"

@@ -2,6 +2,7 @@
 import { ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
+import ToolbarButton from '@/components/common/ToolbarButton.vue'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import EntityListSection from '@/components/layout/EntityListSection.vue'
@@ -202,7 +203,7 @@ function onCreated(id) {
         <span class="selection-count">
           {{ $plural(selectedMappings.length, 'mapping') }} selected
         </span>
-        <Button
+        <ToolbarButton
           label="Delete"
           icon="pi pi-trash"
           size="small"

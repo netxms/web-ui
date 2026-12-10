@@ -643,6 +643,8 @@ const fixedColsPx = computed(
 )
 
 const { width: wrapWidth } = useElementSize(wrapRef)
+const tableRef = ref(null)
+const { width: tableWidth } = useElementSize(tableRef)
 
 // With autoWidth the widths are the minimums already.
 const colFloors = computed(() =>
@@ -675,6 +677,11 @@ const pinnedCount = computed(() =>
 )
 
 const scrolledSideways = ref(false)
+/** Opaque pinned cells from here, not from the first scroll: the browser scrolls before the
+ * scroll event, and a long table re-renders after it, so content would slide over them first. */
+const overflowsSideways = computed(
+  () => pinnedCount.value > 0 && tableWidth.value > wrapWidth.value + 1,
+)
 const { isDark } = useTheme()
 /** What the table is drawn on, so a pinned cell hides what scrolls under it without showing. */
 const pinBackground = ref(null)
@@ -689,17 +696,13 @@ function readPinBackground() {
 
 function onWrapScroll() {
   // Negative in a right-to-left page.
-  const scrolled = (wrapRef.value?.scrollLeft ?? 0) !== 0
-  if (scrolled && !scrolledSideways.value && pinnedCount.value) {
-    pinBackground.value = readPinBackground()
-  }
-  scrolledSideways.value = scrolled
+  scrolledSideways.value = (wrapRef.value?.scrollLeft ?? 0) !== 0
 }
 
 watch(
-  isDark,
+  [overflowsSideways, isDark],
   () => {
-    if (scrolledSideways.value && pinnedCount.value) pinBackground.value = readPinBackground()
+    if (overflowsSideways.value) pinBackground.value = readPinBackground()
   },
   { flush: 'post' },
 )
@@ -926,11 +929,13 @@ function onHeaderPointerDown(event, col) {
       class="app-table-wrap"
       :class="{
         'app-table-wrap--fit': fitColumns,
+        'app-table-wrap--overflows': overflowsSideways,
         'app-table-wrap--scrolled-sideways': scrolledSideways,
       }"
       @scroll.passive="onWrapScroll"
     >
       <table
+        ref="tableRef"
         class="app-table"
         :class="[
           `app-table--${size}`,
@@ -1469,14 +1474,15 @@ function onHeaderPointerDown(event, col) {
   inset-inline-start: var(--app-table-pin-expander);
 }
 
-/* Opaque and edged only while something has scrolled under the pinned cells. Both layers are
-   images, so a view's background-color flash on a cell cannot make it see-through. */
-.app-table-wrap--scrolled-sideways .app-table > :deep(tbody > tr > td.app-table__pinned) {
+/* Opaque while the table can scroll sideways. Both layers are images, so a view's
+   background-color flash on a cell cannot make it see-through. */
+.app-table-wrap--overflows .app-table > :deep(tbody > tr > td.app-table__pinned) {
   background:
     linear-gradient(var(--app-table-row-tint), var(--app-table-row-tint)),
     linear-gradient(var(--app-table-background), var(--app-table-background));
 }
 
+/* Edged only while something has scrolled under them. */
 .app-table-wrap--scrolled-sideways .app-table thead th.app-table__pinned--last,
 .app-table-wrap--scrolled-sideways .app-table > :deep(tbody > tr > td.app-table__pinned--last) {
   border-inline-end: 1px solid var(--p-content-border-color);

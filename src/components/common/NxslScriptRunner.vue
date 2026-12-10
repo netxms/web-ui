@@ -3,6 +3,7 @@ import { ref, computed, watch, onMounted, nextTick } from 'vue'
 import { Codemirror } from 'vue-codemirror'
 import { EditorView } from '@codemirror/view'
 import Button from 'primevue/button'
+import ToolbarButton from '@/components/common/ToolbarButton.vue'
 import Select from 'primevue/select'
 import InputText from 'primevue/inputtext'
 import Dialog from 'primevue/dialog'
@@ -97,8 +98,8 @@ async function confirmSaveAs() {
           :loading="scriptStore.executing"
           @click="scriptStore.execute(objectId)"
         />
-        <Button
-          v-tooltip.bottom="'Clear output and execute'"
+        <ToolbarButton
+          tooltip="Clear output and execute"
           icon="pi pi-refresh"
           label="Clear & Execute"
           size="small"
@@ -106,8 +107,8 @@ async function confirmSaveAs() {
           :disabled="!scriptStore.canExecute"
           @click="scriptStore.clearAndExecute(objectId)"
         />
-        <Button
-          v-tooltip.bottom="
+        <ToolbarButton
+          :tooltip="
             scriptStore.stopping
               ? 'Waiting for the server to stop the script. Click again to disconnect.'
               : 'Stop execution'
@@ -119,8 +120,8 @@ async function confirmSaveAs() {
           :disabled="!scriptStore.canStop"
           @click="scriptStore.stop()"
         />
-        <Button
-          v-tooltip.bottom="'Clear output'"
+        <ToolbarButton
+          tooltip="Clear output"
           icon="pi pi-eraser"
           label="Clear Output"
           size="small"
@@ -130,8 +131,8 @@ async function confirmSaveAs() {
         />
       </div>
       <div v-if="showSave" class="toolbar-end">
-        <Button
-          v-tooltip.bottom="'Save to library'"
+        <ToolbarButton
+          tooltip="Save to library"
           icon="pi pi-save"
           label="Save"
           size="small"
@@ -140,8 +141,8 @@ async function confirmSaveAs() {
           :loading="scriptStore.saving"
           @click="scriptStore.save()"
         />
-        <Button
-          v-tooltip.bottom="'Save as new script'"
+        <ToolbarButton
+          tooltip="Save as new script"
           icon="pi pi-file-export"
           label="Save As"
           size="small"
@@ -149,8 +150,8 @@ async function confirmSaveAs() {
           :disabled="!scriptStore.source"
           @click="handleSaveAs"
         />
-        <Button
-          v-tooltip.bottom="'Clear source editor'"
+        <ToolbarButton
+          tooltip="Clear source editor"
           icon="pi pi-times"
           label="Clear Source"
           size="small"
@@ -191,8 +192,8 @@ async function confirmSaveAs() {
         <span class="section-label">Source</span>
         <div class="section-header-actions">
           <i v-if="scriptStore.loadingScript" class="pi pi-spinner pi-spin" />
-          <Button
-            v-tooltip.bottom="'Compile script'"
+          <ToolbarButton
+            tooltip="Compile script"
             icon="pi pi-check-circle"
             label="Compile"
             size="small"
@@ -318,6 +319,8 @@ async function confirmSaveAs() {
 
 .runner-toolbar {
   display: flex;
+  flex-wrap: wrap;
+  row-gap: 0.5rem;
   align-items: center;
   justify-content: space-between;
   flex-shrink: 0;
@@ -328,12 +331,14 @@ async function confirmSaveAs() {
 .toolbar-start,
 .toolbar-end {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.375rem;
 }
 
 .runner-options {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   gap: 1rem;
   flex-shrink: 0;
@@ -356,10 +361,12 @@ async function confirmSaveAs() {
 
 .library-select {
   width: 260px;
+  max-width: 100%;
 }
 
 .params-input {
   width: 260px;
+  max-width: 100%;
 }
 
 .runner-editor-section {

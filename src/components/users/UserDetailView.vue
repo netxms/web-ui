@@ -2,6 +2,7 @@
 import { formatDateTime } from '@/utils/timeFormat'
 import { ref, computed, watch } from 'vue'
 import Button from 'primevue/button'
+import ToolbarButton from '@/components/common/ToolbarButton.vue'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
 import Checkbox from 'primevue/checkbox'
@@ -23,6 +24,7 @@ import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import { SYSTEM_RIGHTS_CATEGORIES } from '@/auth/systemRights'
 import EntityDetailHeader from '@/components/layout/EntityDetailHeader.vue'
+import EllipsisText from '@/components/common/EllipsisText.vue'
 import DetailCard from '@/components/layout/DetailCard.vue'
 import ChangePasswordDialog from '@/components/users/ChangePasswordDialog.vue'
 import CustomAttributesEditor from '@/components/users/CustomAttributesEditor.vue'
@@ -38,6 +40,7 @@ import {
   useDeleteUserToken,
 } from '@/queries/useUserQueries'
 import { useTwoFactorMethods } from '@/queries/useTwoFactorQueries'
+import { provideToolbarFold } from '@/composables/useToolbarFold'
 
 const props = defineProps({
   user: {
@@ -399,13 +402,16 @@ function revokeSelectedToken() {
     },
   })
 }
+
+const foldRoot = ref(null)
+provideToolbarFold(foldRoot)
 </script>
 
 <template>
-  <div class="user-detail">
+  <div ref="foldRoot" class="user-detail">
     <EntityDetailHeader :title="user.fullName || user.name" subtitle="User" @back="emit('close')">
       <template #actions>
-        <Button
+        <ToolbarButton
           label="Change Password"
           icon="pi pi-lock"
           size="small"
@@ -413,7 +419,7 @@ function revokeSelectedToken() {
           text
           @click="openPasswordDialog"
         />
-        <Button
+        <ToolbarButton
           label="Discard"
           icon="pi pi-times"
           size="small"
@@ -446,7 +452,7 @@ function revokeSelectedToken() {
 
       <TabPanels>
         <TabPanel value="general">
-          <div class="detail-cards-grid">
+          <div class="detail-cards-grid form-rows">
             <Message
               v-if="user.flags?.ldapUser"
               severity="warn"
@@ -458,30 +464,30 @@ function revokeSelectedToken() {
             </Message>
             <DetailCard title="Identity">
               <div class="form-field">
-                <label for="f-name">Login Name</label>
+                <label for="f-name" class="form-field__label">Login Name</label>
                 <InputText id="f-name" v-model="form.name" class="form-input" />
               </div>
               <div class="form-field">
-                <label for="f-fullname">Full Name</label>
+                <label for="f-fullname" class="form-field__label">Full Name</label>
                 <InputText id="f-fullname" v-model="form.fullName" class="form-input" />
               </div>
               <div class="form-field">
-                <label for="f-email">Email</label>
+                <label for="f-email" class="form-field__label">Email</label>
                 <InputText id="f-email" v-model="form.email" class="form-input" />
               </div>
               <div class="form-field">
-                <label for="f-phone">Phone Number</label>
+                <label for="f-phone" class="form-field__label">Phone Number</label>
                 <InputText id="f-phone" v-model="form.phoneNumber" class="form-input" />
               </div>
               <div class="form-field">
-                <label for="f-desc">Description</label>
+                <label for="f-desc" class="form-field__label">Description</label>
                 <InputText id="f-desc" v-model="form.description" class="form-input" />
               </div>
             </DetailCard>
 
             <DetailCard title="Authentication">
               <div class="form-field">
-                <label for="f-authmethod">Authentication Method</label>
+                <label for="f-authmethod" class="form-field__label">Authentication Method</label>
                 <Select
                   id="f-authmethod"
                   v-model="form.authMethod"
@@ -492,7 +498,7 @@ function revokeSelectedToken() {
                 />
               </div>
               <div class="form-field">
-                <label for="f-certmap">Certificate Mapping</label>
+                <label for="f-certmap" class="form-field__label">Certificate Mapping</label>
                 <Select
                   id="f-certmap"
                   v-model="form.certMappingMethod"
@@ -503,7 +509,7 @@ function revokeSelectedToken() {
                 />
               </div>
               <div class="form-field">
-                <label for="f-certdata">Mapping Data</label>
+                <label for="f-certdata" class="form-field__label">Mapping Data</label>
                 <InputText id="f-certdata" v-model="form.certMappingData" class="form-input" />
               </div>
             </DetailCard>
@@ -628,7 +634,7 @@ function revokeSelectedToken() {
         <TabPanel value="2fa">
           <div class="tab-content tab-content--table">
             <div class="tab-toolbar">
-              <span class="tab-toolbar-title">Two-Factor Authentication Bindings</span>
+              <EllipsisText text="Two-Factor Authentication Bindings" class="tab-toolbar-title" />
               <div class="tab-toolbar-actions">
                 <Button
                   label="Add"
@@ -638,7 +644,7 @@ function revokeSelectedToken() {
                   :disabled="availableMethodsToAdd.length === 0"
                   @click="openAdd2FADialog"
                 />
-                <Button
+                <ToolbarButton
                   label="Delete"
                   icon="pi pi-trash"
                   size="small"
@@ -690,7 +696,7 @@ function revokeSelectedToken() {
         <TabPanel value="groups">
           <div class="tab-content tab-content--table">
             <div class="tab-toolbar">
-              <span class="tab-toolbar-title">Group Membership</span>
+              <EllipsisText text="Group Membership" class="tab-toolbar-title" />
               <div class="tab-toolbar-actions">
                 <Button
                   label="Add"
@@ -700,7 +706,7 @@ function revokeSelectedToken() {
                   :disabled="availableGroupsToJoin.length === 0"
                   @click="openAddGroupsDialog"
                 />
-                <Button
+                <ToolbarButton
                   label="Remove"
                   icon="pi pi-minus"
                   size="small"
@@ -742,7 +748,7 @@ function revokeSelectedToken() {
         <TabPanel value="tokens">
           <div class="tab-content tab-content--table">
             <div class="tab-toolbar">
-              <span class="tab-toolbar-title">Authentication Tokens</span>
+              <EllipsisText text="Authentication Tokens" class="tab-toolbar-title" />
               <div class="tab-toolbar-actions">
                 <Button
                   label="Issue New"
@@ -751,7 +757,7 @@ function revokeSelectedToken() {
                   severity="primary"
                   @click="openIssueTokenDialog"
                 />
-                <Button
+                <ToolbarButton
                   label="Revoke"
                   icon="pi pi-ban"
                   size="small"
@@ -915,13 +921,13 @@ function revokeSelectedToken() {
       :close-on-escape="!issuedToken"
       :style="{ width: '28rem' }"
     >
-      <div v-if="!issuedToken" class="add-dialog-body">
+      <div v-if="!issuedToken" class="add-dialog-body dialog-form">
         <div class="form-field">
-          <label for="tok-desc">Description</label>
+          <label for="tok-desc" class="form-field__label">Description</label>
           <InputText id="tok-desc" v-model="newTokenDescription" class="form-input" />
         </div>
         <div class="form-field">
-          <label for="tok-expires">Expires At</label>
+          <label for="tok-expires" class="form-field__label">Expires At</label>
           <DatePicker
             id="tok-expires"
             v-model="newTokenExpiresAt"
@@ -1009,6 +1015,8 @@ function revokeSelectedToken() {
   padding: 1.5rem;
   align-content: start;
   background: var(--p-surface-ground);
+  --form-rows-label-width: 10.5rem;
+  --form-rows-padding-y: 0.3rem;
 }
 
 .tab-content--table {
@@ -1019,29 +1027,6 @@ function revokeSelectedToken() {
   display: flex;
   flex-direction: column;
   background: var(--p-surface-ground);
-}
-
-.form-field {
-  display: flex;
-  /* The global .form-field in forms.css sets `column`. */
-  flex-direction: row;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1rem;
-  padding: 0.3rem 0;
-  border-bottom: 1px solid var(--p-surface-border);
-}
-
-.form-field:last-child {
-  border-bottom: none;
-}
-
-.form-field label {
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--p-text-muted-color);
-  width: 10.5rem;
-  flex-shrink: 0;
 }
 
 .form-input {
@@ -1075,23 +1060,6 @@ function revokeSelectedToken() {
 
 .option-row:hover {
   background: var(--p-surface-hover);
-}
-
-.tab-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 0.75rem;
-}
-
-.tab-toolbar-title {
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.tab-toolbar-actions {
-  display: flex;
-  gap: 0.25rem;
 }
 
 .bindings-table,
@@ -1184,6 +1152,12 @@ function revokeSelectedToken() {
 
 .add-dialog-body {
   padding: 0.25rem 0 0.5rem;
+}
+
+.dialog-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
 }
 
 .add-dialog-select {

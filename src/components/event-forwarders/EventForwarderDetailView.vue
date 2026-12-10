@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import Button from 'primevue/button'
+import ToolbarButton from '@/components/common/ToolbarButton.vue'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
 import Message from 'primevue/message'
@@ -25,6 +26,7 @@ import {
 } from '@/utils/eventForwarderDisplay'
 import { formatAgeCompact, formatDateTime } from '@/utils/timeFormat'
 import FormField from '@/components/common/FormField.vue'
+import { provideToolbarFold } from '@/composables/useToolbarFold'
 
 const props = defineProps({
   /** null to create a new one. */
@@ -179,13 +181,16 @@ function discard() {
 const title = computed(() =>
   isNew.value ? 'New Event Forwarder' : (props.forwarder?.name ?? 'Event Forwarder'),
 )
+
+const foldRoot = ref(null)
+provideToolbarFold(foldRoot)
 </script>
 
 <template>
-  <div class="event-forwarder-detail">
+  <div ref="foldRoot" class="event-forwarder-detail">
     <EntityDetailHeader :title="title" subtitle="Event Forwarder" @back="emit('close')">
       <template #actions>
-        <Button
+        <ToolbarButton
           label="Discard"
           icon="pi pi-times"
           severity="secondary"
@@ -205,16 +210,11 @@ const title = computed(() =>
       </template>
     </EntityDetailHeader>
 
-    <div class="detail-cards-grid">
+    <div class="detail-cards-grid form-rows">
       <MutationErrorState :error="saveError" class="grid-message" />
 
       <DetailCard title="General">
-        <FormField
-          class="detail-field"
-          :class="{ 'field-error': driverError }"
-          label="Driver"
-          v-slot="{ id }"
-        >
+        <FormField :class="{ 'field-error': driverError }" label="Driver" v-slot="{ id }">
           <Select
             :input-id="id"
             id="fwd-driver"
@@ -227,12 +227,7 @@ const title = computed(() =>
             @change="onDriverChange"
           />
         </FormField>
-        <FormField
-          class="detail-field"
-          :class="{ 'field-error': nameError }"
-          label="Name"
-          v-slot="{ id }"
-        >
+        <FormField :class="{ 'field-error': nameError }" label="Name" v-slot="{ id }">
           <InputText
             :id="id"
             v-model="form.name"
@@ -242,7 +237,7 @@ const title = computed(() =>
             @input="onNameInput"
           />
         </FormField>
-        <FormField class="detail-field" label="Description" v-slot="{ id }">
+        <FormField label="Description" v-slot="{ id }">
           <InputText
             :id="id"
             v-model="form.description"
@@ -254,37 +249,32 @@ const title = computed(() =>
       </DetailCard>
 
       <DetailCard v-if="!isNew" title="Status">
-        <FormField class="detail-field" label="Driver" group>
+        <FormField label="Driver" group>
           <span class="status-badge" :class="status.class">
             <i :class="status.icon" />
             {{ status.label }}
           </span>
         </FormField>
-        <FormField class="detail-field" label="Last delivery" group>
+        <FormField label="Last delivery" group>
           <span class="field-value">{{ sendStatusLabel(forwarder.sendStatus) }}</span>
         </FormField>
-        <FormField class="detail-field" label="Events forwarded" group>
+        <FormField label="Events forwarded" group>
           <span class="field-value">{{ forwarder.messageCount ?? 0 }}</span>
         </FormField>
-        <FormField class="detail-field" label="Failures / dropped" group>
+        <FormField label="Failures / dropped" group>
           <span class="field-value">
             {{ forwarder.failureCount ?? 0 }} / {{ forwarder.droppedCount ?? 0 }}
           </span>
         </FormField>
-        <FormField class="detail-field" label="Queue size" group>
+        <FormField label="Queue size" group>
           <span class="field-value">{{ forwarder.queueSize ?? 0 }}</span>
         </FormField>
-        <FormField class="detail-field" label="Last forwarded event" group>
+        <FormField label="Last forwarded event" group>
           <span v-tooltip.top="formatDateTime(forwarder.lastMessageTime)" class="field-value">
             {{ lastMessage || 'Never' }}
           </span>
         </FormField>
-        <FormField
-          v-if="forwarder.errorMessage"
-          class="detail-field detail-field--top"
-          label="Last error"
-          group
-        >
+        <FormField v-if="forwarder.errorMessage" class="form-field--top" label="Last error" group>
           <Message severity="error" :closable="false" class="inline-message">
             {{ forwarder.errorMessage }}
           </Message>
@@ -292,10 +282,10 @@ const title = computed(() =>
       </DetailCard>
 
       <DetailCard title="Driver Configuration" wide>
-        <div class="detail-field detail-field-block">
+        <div class="form-field form-field--block">
           <div class="config-toolbar">
             <span class="config-title">Configuration (JSON)</span>
-            <Button
+            <ToolbarButton
               label="Format"
               icon="pi pi-align-left"
               size="small"
@@ -352,47 +342,6 @@ const title = computed(() =>
   margin: 0;
 }
 
-.detail-field {
-  display: flex;
-  /* The global .form-field in forms.css is column; a scoped rule only overrides what it names. */
-  flex-direction: row;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1rem;
-  padding: 0.5rem 0;
-  border-bottom: 1px solid var(--p-surface-border);
-}
-
-.detail-field:last-child {
-  border-bottom: none;
-}
-
-.detail-field > label:first-child,
-/* FormField renders the label, so it carries no scope id of this file. */
-.detail-field > :deep(.form-field__label) {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--p-text-muted-color);
-  width: 10rem;
-  flex-shrink: 0;
-}
-
-.detail-field-block {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.5rem;
-  padding-top: 0.75rem;
-}
-
-/* Label stays on the left while a multi-line value grows downwards. */
-.detail-field--top {
-  align-items: flex-start;
-}
-
-.detail-field--top > label:first-child {
-  padding-top: 0.4375rem;
-}
-
 .field-input {
   flex: 1;
   min-width: 7rem;
@@ -428,6 +377,7 @@ const title = computed(() =>
 
 .config-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;

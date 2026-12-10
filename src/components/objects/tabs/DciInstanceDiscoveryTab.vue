@@ -177,7 +177,7 @@ function setInstanceRetentionMode(mode) {
 
 <template>
   <div class="instance-discovery-tab">
-    <div class="tab-cards-grid">
+    <div class="tab-cards-grid form-rows">
       <DetailCard title="Discovery" wide>
         <FormField label="Method" v-slot="{ id }">
           <Select
@@ -255,7 +255,7 @@ function setInstanceRetentionMode(mode) {
       </DetailCard>
 
       <DetailCard v-if="discoveryEnabled" title="Instance Filter" wide>
-        <FormField label="Filter Script" group class="form-field--full">
+        <FormField label="Filter Script" group class="form-field--top">
           <NxslScriptEditor
             v-model="form.instanceFilter"
             hint-key="dci-instance-filter"
@@ -299,10 +299,13 @@ function setInstanceRetentionMode(mode) {
   background: var(--p-surface-ground);
 }
 
+/* Two columns of cards while each gets 22rem, one below that (a tab under 48rem). */
 .tab-cards-grid {
-  columns: 2;
+  columns: 2 22rem;
   column-gap: 1rem;
   padding: 1.5rem;
+  --form-rows-label-width: 9rem;
+  --form-rows-padding-y: 0.3rem;
 }
 
 .tab-cards-grid :deep(.detail-card) {
@@ -314,31 +317,8 @@ function setInstanceRetentionMode(mode) {
   column-span: all;
 }
 
-.form-field {
-  display: flex;
-  /* Overrides `column` from the global .form-field in forms.css. */
-  flex-direction: row;
-  align-items: center;
-  gap: 1rem;
-  padding: 0.3rem 0;
-  border-bottom: 1px solid var(--p-surface-border);
-}
-
-.form-field:last-child {
-  border-bottom: none;
-}
-
-.form-field--full {
-  align-items: flex-start;
+.form-field--top {
   padding-top: 0.75rem;
-}
-
-.form-field :deep(.form-field__label) {
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--p-text-muted-color);
-  width: 9rem;
-  flex-shrink: 0;
 }
 
 .form-input {
@@ -359,5 +339,7 @@ function setInstanceRetentionMode(mode) {
   align-items: center;
   gap: 0.5rem;
   flex: 1;
+  /* Shrinks beside its label rather than wrapping under it. */
+  min-width: 0;
 }
 </style>

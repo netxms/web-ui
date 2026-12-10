@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import Button from 'primevue/button'
+import ToolbarButton from '@/components/common/ToolbarButton.vue'
 import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
 import Select from 'primevue/select'
@@ -144,7 +145,7 @@ const allHandlerOptions = computed(() =>
   <div class="scheduled-task-detail">
     <EntityDetailHeader :title="title" subtitle="Scheduled Task" @back="emit('close')">
       <template #actions>
-        <Button
+        <ToolbarButton
           label="Discard"
           icon="pi pi-times"
           severity="secondary"
@@ -167,13 +168,13 @@ const allHandlerOptions = computed(() =>
     <div class="detail-content">
       <MutationErrorState :error="mutationError" class="error-message" />
 
-      <div class="detail-cards-grid">
+      <div class="detail-cards-grid form-rows">
         <DetailCard title="General">
-          <FormField v-if="!isNew" class="detail-field" label="ID" group>
+          <FormField v-if="!isNew" label="ID" group>
             <span class="field-value field-value--mono">{{ task.id }}</span>
           </FormField>
 
-          <FormField class="detail-field" label="Handler" group>
+          <FormField label="Handler" group>
             <Select
               v-if="!isSystem"
               id="task-handler"
@@ -187,20 +188,20 @@ const allHandlerOptions = computed(() =>
             <span v-else class="field-value field-value--mono">{{ task.taskHandlerId }}</span>
           </FormField>
 
-          <FormField class="detail-field" label="Options" group>
+          <FormField label="Options" group>
             <div class="toggle-row">
               <ToggleSwitch v-model="form.disabled" input-id="task-disabled" />
               <label for="task-disabled" class="toggle-label">Task is disabled</label>
             </div>
           </FormField>
 
-          <FormField v-if="isSystem" class="detail-field" label="Type" group>
+          <FormField v-if="isSystem" label="Type" group>
             <Tag value="System" severity="warn" class="system-tag" />
           </FormField>
         </DetailCard>
 
         <DetailCard title="Schedule">
-          <FormField class="detail-field" label="Type" v-slot="{ id }">
+          <FormField label="Type" v-slot="{ id }">
             <Select
               :input-id="id"
               id="task-schedule-type"
@@ -212,12 +213,7 @@ const allHandlerOptions = computed(() =>
             />
           </FormField>
 
-          <FormField
-            v-if="form.scheduleType === 'recurring'"
-            class="detail-field"
-            label="Cron expression"
-            group
-          >
+          <FormField v-if="form.scheduleType === 'recurring'" label="Cron expression" group>
             <div class="cron-field">
               <InputText
                 id="task-cron"
@@ -231,7 +227,7 @@ const allHandlerOptions = computed(() =>
             </div>
           </FormField>
 
-          <FormField v-else class="detail-field" label="Execution time" v-slot="{ id }">
+          <FormField v-else label="Execution time" v-slot="{ id }">
             <DatePicker
               :input-id="id"
               id="task-exec-time"
@@ -245,7 +241,6 @@ const allHandlerOptions = computed(() =>
 
           <FormField
             v-if="!isNew && task.scheduledExecutionTime"
-            class="detail-field"
             :label="`${task.recurrent ? 'Next run' : 'Scheduled'}`"
             group
           >
@@ -254,7 +249,7 @@ const allHandlerOptions = computed(() =>
         </DetailCard>
 
         <DetailCard v-if="!isSystem" title="Parameters">
-          <div class="detail-field detail-field--block">
+          <div class="form-field form-field--block">
             <Textarea
               v-model="form.parameters"
               placeholder="Handler-specific parameters"
@@ -266,7 +261,7 @@ const allHandlerOptions = computed(() =>
         </DetailCard>
 
         <DetailCard title="Details" :wide="isSystem">
-          <FormField class="detail-field" label="Object" group>
+          <FormField label="Object" group>
             <div v-if="!isSystem" class="object-picker-row">
               <div class="object-display" :class="{ 'object-display--empty': !objectDisplayLabel }">
                 <ObjectIcon
@@ -297,7 +292,7 @@ const allHandlerOptions = computed(() =>
             </span>
           </FormField>
 
-          <FormField class="detail-field detail-field--block" label="Comments" v-slot="{ id }">
+          <FormField class="form-field--block" label="Comments" v-slot="{ id }">
             <Textarea
               :id="id"
               v-model="form.comments"
@@ -337,46 +332,11 @@ const allHandlerOptions = computed(() =>
 }
 
 .detail-cards-grid {
+  --form-rows-label-width: 9rem;
   display: grid;
   gap: 1rem;
   padding: 1.5rem;
   align-content: start;
-}
-
-.detail-field {
-  display: flex;
-  /* The global .form-field in forms.css is column. */
-  flex-direction: row;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1rem;
-  padding: 0.5rem 0;
-  border-bottom: 1px solid var(--p-surface-border);
-}
-
-.detail-field:last-child {
-  border-bottom: none;
-}
-
-.detail-field > label:first-child,
-/* FormField's own label carries FormField's scope id, hence :deep. */
-.detail-field > :deep(.form-field__label) {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--p-text-muted-color);
-  width: 9rem;
-  flex-shrink: 0;
-}
-
-.detail-field--block {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.5rem;
-  padding-top: 0.75rem;
-}
-
-.detail-field--block > label:first-child {
-  width: auto;
 }
 
 .field-input {

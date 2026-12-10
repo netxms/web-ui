@@ -1331,6 +1331,17 @@ describe('AppTable in a narrow pane', () => {
     expect(wrap.classes()).toContain('app-table-wrap--scrolled-sideways')
   })
 
+  it('makes the pinned cells opaque once the table outgrows its pane, before any scroll', async () => {
+    const wrapper = await mountMeasured({ columns: fitColumns, rows }, 200)
+    const wrap = wrapper.get('.app-table-wrap')
+    expect(wrap.classes()).not.toContain('app-table-wrap--overflows')
+
+    await resize(wrapper.get('table').element, 540)
+
+    expect(wrap.classes()).toContain('app-table-wrap--overflows')
+    expect(wrap.classes()).not.toContain('app-table-wrap--scrolled-sideways')
+  })
+
   it('backs the pinned cells with the surface the table is drawn on', async () => {
     const surface = document.createElement('div')
     surface.style.backgroundColor = 'rgb(248, 250, 252)'
@@ -1341,10 +1352,9 @@ describe('AppTable in a narrow pane', () => {
       global: { plugins: [PrimeVue] },
       attachTo: surface.firstChild,
     })
-    const wrap = wrapper.get('.app-table-wrap')
-
-    wrap.element.scrollLeft = 30
-    await wrap.trigger('scroll')
+    await flushPromises()
+    await resize(wrapper.get('.app-table-wrap').element, 200)
+    await resize(wrapper.get('table').element, 540)
 
     const style = wrapper.get('table').element.style
     expect(style.getPropertyValue('--app-table-background')).toBe('rgb(248, 250, 252)')

@@ -3,6 +3,7 @@
 // shape behind the under-construction overlay.
 import Button from 'primevue/button'
 import AppTable from '@/components/common/AppTable.vue'
+import EllipsisText from '@/components/common/EllipsisText.vue'
 import UnderConstructionOverlay from '@/components/common/UnderConstructionOverlay.vue'
 import { notifyNotImplemented } from '@/utils/notImplemented'
 
@@ -23,7 +24,7 @@ const taskColumns = [
   >
     <div class="ai-tab">
       <div class="tab-toolbar">
-        <span class="tab-toolbar-title">AI Tasks</span>
+        <EllipsisText text="AI Tasks" class="tab-toolbar-title" />
         <div class="tab-toolbar-actions">
           <Button
             label="Add"

@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import Button from 'primevue/button'
+import ToolbarButton from '@/components/common/ToolbarButton.vue'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
 import Checkbox from 'primevue/checkbox'
@@ -14,6 +15,7 @@ import Tab from 'primevue/tab'
 import TabPanels from 'primevue/tabpanels'
 import TabPanel from 'primevue/tabpanel'
 import MutationErrorState from '@/components/common/MutationErrorState.vue'
+import EllipsisText from '@/components/common/EllipsisText.vue'
 import { useConfirm } from 'primevue/useconfirm'
 import EntityDetailHeader from '@/components/layout/EntityDetailHeader.vue'
 import DetailCard from '@/components/layout/DetailCard.vue'
@@ -21,6 +23,7 @@ import {
   useCreateWebServiceDefinition,
   useUpdateWebServiceDefinition,
 } from '@/queries/useWebServiceQueries'
+import { provideToolbarFold } from '@/composables/useToolbarFold'
 
 const props = defineProps({
   /** Existing definition object for edit mode, or null for create mode. */
@@ -265,13 +268,16 @@ function discard() {
     selectedHeader.value = null
   }
 }
+
+const foldRoot = ref(null)
+provideToolbarFold(foldRoot)
 </script>
 
 <template>
-  <div class="ws-detail">
+  <div ref="foldRoot" class="ws-detail">
     <EntityDetailHeader :title="title" subtitle="Web Service Definition" @back="tryClose">
       <template #actions>
-        <Button
+        <ToolbarButton
           label="Discard"
           icon="pi pi-times"
           severity="secondary"
@@ -302,12 +308,12 @@ function discard() {
 
       <TabPanels>
         <TabPanel value="general">
-          <div class="detail-cards-grid">
+          <div class="detail-cards-grid form-rows">
             <MutationErrorState :error="mutationError" class="error-message" />
 
             <DetailCard title="General">
-              <div class="detail-field">
-                <label for="ws-name">Name</label>
+              <div class="form-field">
+                <label for="ws-name" class="form-field__label">Name</label>
                 <InputText
                   id="ws-name"
                   v-model="form.name"
@@ -315,8 +321,8 @@ function discard() {
                   class="field-input"
                 />
               </div>
-              <div class="detail-field detail-field-block">
-                <label for="ws-description">Description</label>
+              <div class="form-field form-field--block">
+                <label for="ws-description" class="form-field__label">Description</label>
                 <Textarea
                   id="ws-description"
                   v-model="form.description"
@@ -328,8 +334,8 @@ function discard() {
             </DetailCard>
 
             <DetailCard title="Request">
-              <div class="detail-field">
-                <label for="ws-url">URL</label>
+              <div class="form-field">
+                <label for="ws-url" class="form-field__label">URL</label>
                 <InputText
                   id="ws-url"
                   v-model="form.url"
@@ -337,8 +343,8 @@ function discard() {
                   class="field-input field-mono"
                 />
               </div>
-              <div class="detail-field">
-                <label for="ws-method">Method</label>
+              <div class="form-field">
+                <label for="ws-method" class="form-field__label">Method</label>
                 <Select
                   id="ws-method"
                   v-model="form.httpRequestMethod"
@@ -348,8 +354,8 @@ function discard() {
                   class="field-input"
                 />
               </div>
-              <div v-if="showRequestData" class="detail-field detail-field-block">
-                <label for="ws-request-data">Request body</label>
+              <div v-if="showRequestData" class="form-field form-field--block">
+                <label for="ws-request-data" class="form-field__label">Request body</label>
                 <Textarea
                   id="ws-request-data"
                   v-model="form.requestData"
@@ -361,8 +367,8 @@ function discard() {
             </DetailCard>
 
             <DetailCard title="Authentication">
-              <div class="detail-field">
-                <label for="ws-auth-type">Auth type</label>
+              <div class="form-field">
+                <label for="ws-auth-type" class="form-field__label">Auth type</label>
                 <Select
                   id="ws-auth-type"
                   v-model="form.authType"
@@ -373,8 +379,8 @@ function discard() {
                 />
               </div>
               <template v-if="showAuthFields">
-                <div class="detail-field">
-                  <label for="ws-login">Login / Token</label>
+                <div class="form-field">
+                  <label for="ws-login" class="form-field__label">Login / Token</label>
                   <InputText
                     id="ws-login"
                     v-model="form.login"
@@ -382,8 +388,8 @@ function discard() {
                     class="field-input"
                   />
                 </div>
-                <div class="detail-field">
-                  <label for="ws-password">Password</label>
+                <div class="form-field">
+                  <label for="ws-password" class="form-field__label">Password</label>
                   <InputText
                     id="ws-password"
                     v-model="form.password"
@@ -398,8 +404,8 @@ function discard() {
 
             <DetailCard title="Options" :wide="true">
               <div class="options-grid">
-                <div class="detail-field detail-field--hinted">
-                  <label for="ws-timeout">Request timeout</label>
+                <div class="form-field form-field--hinted">
+                  <label for="ws-timeout" class="form-field__label">Request timeout</label>
                   <div class="field-stack">
                     <div class="input-with-unit">
                       <InputNumber
@@ -421,8 +427,8 @@ function discard() {
                     >
                   </div>
                 </div>
-                <div class="detail-field" :class="{ 'detail-field--hinted': retentionError }">
-                  <label for="ws-cache">Cache retention</label>
+                <div class="form-field" :class="{ 'form-field--hinted': retentionError }">
+                  <label for="ws-cache" class="form-field__label">Cache retention</label>
                   <div class="field-stack">
                     <div class="input-with-unit">
                       <InputNumber
@@ -467,7 +473,7 @@ function discard() {
         <TabPanel value="headers">
           <div class="tab-content tab-content--table">
             <div class="tab-toolbar">
-              <span class="tab-toolbar-title">HTTP Headers</span>
+              <EllipsisText text="HTTP Headers" class="tab-toolbar-title" />
               <div class="tab-toolbar-actions">
                 <Button
                   label="Add"
@@ -476,7 +482,7 @@ function discard() {
                   severity="primary"
                   @click="addHeader"
                 />
-                <Button
+                <ToolbarButton
                   label="Remove"
                   icon="pi pi-trash"
                   size="small"
@@ -566,6 +572,7 @@ function discard() {
 }
 
 .detail-cards-grid {
+  --form-rows-label-width: 8.5rem;
   flex: 1;
   overflow-y: auto;
   display: grid;
@@ -578,38 +585,6 @@ function discard() {
 .error-message {
   grid-column: 1 / -1;
   margin: 0;
-}
-
-.detail-field {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1rem;
-  padding: 0.5rem 0;
-  border-bottom: 1px solid var(--p-surface-border);
-}
-
-.detail-field:last-child {
-  border-bottom: none;
-}
-
-.detail-field > label:first-child {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--p-text-muted-color);
-  width: 8.5rem;
-  flex-shrink: 0;
-}
-
-.detail-field-block {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.375rem;
-  padding-top: 0.625rem;
-}
-
-.detail-field-block > label:first-child {
-  width: auto;
 }
 
 .field-input {
@@ -639,7 +614,7 @@ function discard() {
 }
 
 /* The label lines up with the input, not with the input and its hint together. */
-.detail-field--hinted {
+.form-field--hinted {
   align-items: baseline;
 }
 
@@ -671,7 +646,7 @@ function discard() {
   gap: 0;
 }
 
-.options-grid .detail-field {
+.options-grid .form-field {
   grid-column: 1 / -1;
 }
 
@@ -701,23 +676,6 @@ function discard() {
   display: flex;
   flex-direction: column;
   background: var(--p-surface-ground);
-}
-
-.tab-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 0.75rem;
-}
-
-.tab-toolbar-title {
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.tab-toolbar-actions {
-  display: flex;
-  gap: 0.25rem;
 }
 
 .headers-table {

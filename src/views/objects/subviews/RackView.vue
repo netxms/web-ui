@@ -633,6 +633,7 @@ function onViewKeyDown(event) {
 
 .rack-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 1rem;
   padding: 0.5rem 1rem;

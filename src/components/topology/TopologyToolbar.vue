@@ -1,5 +1,6 @@
 <script setup>
 import Button from 'primevue/button'
+import ToolbarButton from '@/components/common/ToolbarButton.vue'
 import Menu from 'primevue/menu'
 import Select from 'primevue/select'
 import { ref } from 'vue'
@@ -68,7 +69,7 @@ const displayMenuRef = ref(null)
         aria-label="Layout"
         @update:model-value="emit('layout-change', $event)"
       />
-      <Button
+      <ToolbarButton
         label="Display"
         icon="pi pi-eye"
         size="small"
@@ -81,7 +82,7 @@ const displayMenuRef = ref(null)
     </div>
 
     <div class="toolbar-section toolbar-right">
-      <Button
+      <ToolbarButton
         v-if="activeType === TOPOLOGY_TYPES.L2"
         label="Physical links"
         icon="pi pi-link"
@@ -91,7 +92,7 @@ const displayMenuRef = ref(null)
         class="toggle-button"
         :class="{ 'toggle-button--on': physicalLinks }"
         :aria-pressed="physicalLinks"
-        v-tooltip.bottom="'Add the known physical (L1) links to the map'"
+        tooltip="Add the known physical (L1) links to the map"
         @click="emit('update:physicalLinks', !physicalLinks)"
       />
       <MapObjectSearch
@@ -200,10 +201,6 @@ const displayMenuRef = ref(null)
 
 .toggle-button {
   flex-shrink: 0;
-}
-
-.toggle-button :deep(.p-button-label) {
-  white-space: nowrap;
 }
 
 /* As the network map toolbar's open Layers button. */

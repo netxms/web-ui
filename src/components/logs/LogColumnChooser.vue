@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import Button from 'primevue/button'
+import ToolbarButton from '@/components/common/ToolbarButton.vue'
 import Checkbox from 'primevue/checkbox'
 import Popover from 'primevue/popover'
 import { getColumnLabel } from '@/utils/logColumnTypes'
@@ -49,7 +50,7 @@ defineExpose({ toggle })
 </script>
 
 <template>
-  <Button
+  <ToolbarButton
     icon="pi pi-table"
     :label="`Columns (${modelValue.length})`"
     size="small"

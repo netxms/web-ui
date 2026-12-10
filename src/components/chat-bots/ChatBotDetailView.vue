@@ -1,12 +1,14 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import Button from 'primevue/button'
+import ToolbarButton from '@/components/common/ToolbarButton.vue'
 import InputText from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
 import Textarea from 'primevue/textarea'
 import Select from 'primevue/select'
 import Message from 'primevue/message'
 import MutationErrorState from '@/components/common/MutationErrorState.vue'
+import EllipsisText from '@/components/common/EllipsisText.vue'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import Tabs from 'primevue/tabs'
@@ -261,7 +263,7 @@ const activeTab = ref('general')
   <div class="chat-bot-detail">
     <EntityDetailHeader :title="title" subtitle="Chat Bot" @back="emit('close')">
       <template #actions>
-        <Button
+        <ToolbarButton
           label="Discard"
           icon="pi pi-times"
           severity="secondary"
@@ -289,7 +291,7 @@ const activeTab = ref('general')
 
       <TabPanels>
         <TabPanel value="general">
-          <div class="detail-cards-grid">
+          <div class="detail-cards-grid form-rows">
             <MutationErrorState :error="saveError" class="grid-message" />
 
             <Message
@@ -312,12 +314,7 @@ const activeTab = ref('general')
             </Message>
 
             <DetailCard title="General">
-              <FormField
-                class="detail-field"
-                :class="{ 'field-error': driverError }"
-                label="Driver"
-                v-slot="{ id }"
-              >
+              <FormField :class="{ 'field-error': driverError }" label="Driver" v-slot="{ id }">
                 <Select
                   :input-id="id"
                   id="bot-driver"
@@ -330,12 +327,7 @@ const activeTab = ref('general')
                   @change="onDriverChange"
                 />
               </FormField>
-              <FormField
-                class="detail-field"
-                :class="{ 'field-error': nameError }"
-                label="Name"
-                v-slot="{ id }"
-              >
+              <FormField :class="{ 'field-error': nameError }" label="Name" v-slot="{ id }">
                 <InputText
                   :id="id"
                   v-model="form.name"
@@ -345,7 +337,7 @@ const activeTab = ref('general')
                   @input="onNameInput"
                 />
               </FormField>
-              <FormField class="detail-field" label="Description" v-slot="{ id }">
+              <FormField label="Description" v-slot="{ id }">
                 <InputText
                   :id="id"
                   v-model="form.description"
@@ -357,7 +349,7 @@ const activeTab = ref('general')
             </DetailCard>
 
             <DetailCard title="AI Session">
-              <FormField class="detail-field" label="Idle timeout" group>
+              <FormField label="Idle timeout" group>
                 <div class="field-input field-with-hint">
                   <InputNumber
                     input-id="bot-idle-timeout"
@@ -374,7 +366,7 @@ const activeTab = ref('general')
                   </small>
                 </div>
               </FormField>
-              <FormField class="detail-field" label="AI provider slot" group>
+              <FormField label="AI provider slot" group>
                 <div class="field-input field-with-hint">
                   <InputText
                     id="bot-provider-slot"
@@ -392,16 +384,16 @@ const activeTab = ref('general')
             </DetailCard>
 
             <DetailCard v-if="!isNew" title="Status">
-              <FormField class="detail-field" label="Driver" group>
+              <FormField label="Driver" group>
                 <span class="status-badge" :class="status.class">
                   <i :class="status.icon" />
                   {{ status.label }}
                 </span>
               </FormField>
-              <FormField class="detail-field" label="Active sessions" group>
+              <FormField label="Active sessions" group>
                 <span class="field-value">{{ bot.activeSessions ?? 0 }}</span>
               </FormField>
-              <FormField class="detail-field" label="Last inbound message" group>
+              <FormField label="Last inbound message" group>
                 <span
                   v-tooltip.top="formatDateTime(bot.lastInboundMessageTime)"
                   class="field-value"
@@ -409,17 +401,12 @@ const activeTab = ref('general')
                   {{ lastInbound || 'Never' }}
                 </span>
               </FormField>
-              <FormField
-                v-if="bot.errorMessage"
-                class="detail-field detail-field--top"
-                label="Last error"
-                group
-              >
+              <FormField v-if="bot.errorMessage" class="form-field--top" label="Last error" group>
                 <Message severity="error" :closable="false" class="inline-message">
                   {{ bot.errorMessage }}
                 </Message>
               </FormField>
-              <FormField class="detail-field" label="Notification channel" group>
+              <FormField label="Notification channel" group>
                 <span v-if="companionChannel" class="field-value">
                   <AppLink :to="configTarget('notification-channels')" class="channel-link">
                     {{ companionChannel.name }}
@@ -431,7 +418,7 @@ const activeTab = ref('general')
             </DetailCard>
 
             <DetailCard title="Driver Configuration" wide>
-              <div class="detail-field detail-field-block">
+              <div class="form-field form-field--block">
                 <Textarea
                   v-model="form.configuration"
                   :rows="10"
@@ -451,7 +438,7 @@ const activeTab = ref('general')
           <div class="tab-content tab-content--table">
             <div class="tab-toolbar">
               <div class="tab-toolbar-info">
-                <span class="tab-toolbar-title">Platform Peer to NetXMS User</span>
+                <EllipsisText text="Platform Peer to NetXMS User" class="tab-toolbar-title" />
                 <span class="tab-toolbar-hint">
                   Messages from peers that are not listed here are ignored by the bot.
                 </span>
@@ -562,47 +549,6 @@ const activeTab = ref('general')
   margin: 0;
 }
 
-.detail-field {
-  display: flex;
-  /* The global .form-field in forms.css is column; a scoped rule only overrides what it names. */
-  flex-direction: row;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1rem;
-  padding: 0.5rem 0;
-  border-bottom: 1px solid var(--p-surface-border);
-}
-
-.detail-field:last-child {
-  border-bottom: none;
-}
-
-.detail-field > label:first-child,
-/* FormField renders the label, so it carries no scope id of this file. */
-.detail-field > :deep(.form-field__label) {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--p-text-muted-color);
-  width: 10rem;
-  flex-shrink: 0;
-}
-
-.detail-field-block {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.5rem;
-  padding-top: 0.75rem;
-}
-
-/* Label stays on the left while a multi-line value grows downwards. */
-.detail-field--top {
-  align-items: flex-start;
-}
-
-.detail-field--top > label:first-child {
-  padding-top: 0.4375rem;
-}
-
 .field-input {
   flex: 1;
   min-width: 7rem;
@@ -700,6 +646,7 @@ const activeTab = ref('general')
 
 .tab-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
@@ -710,6 +657,7 @@ const activeTab = ref('general')
   display: flex;
   flex-direction: column;
   gap: 0.125rem;
+  min-width: 0;
 }
 
 .tab-toolbar-title {

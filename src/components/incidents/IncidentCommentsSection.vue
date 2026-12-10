@@ -66,6 +66,8 @@ function formatDate(value) {
 
 .comments-toolbar {
   display: flex;
+  flex-wrap: wrap;
+  row-gap: 0.5rem;
 }
 
 .comments-empty {

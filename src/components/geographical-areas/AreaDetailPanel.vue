@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch, nextTick } from 'vue'
 import Button from 'primevue/button'
+import ToolbarButton from '@/components/common/ToolbarButton.vue'
 import InputText from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
 import Textarea from 'primevue/textarea'
@@ -13,6 +14,7 @@ import {
   useDeleteGeographicalArea,
 } from '@/queries/useGeographicalAreaQueries'
 import FormField from '@/components/common/FormField.vue'
+import { provideToolbarFold } from '@/composables/useToolbarFold'
 
 const props = defineProps({
   /** @type {{ id: number, name: string, comments: string, bounds: object, geoJson: object } | null} */
@@ -240,10 +242,13 @@ function confirmForceDelete() {
     },
   })
 }
+
+const foldRoot = ref(null)
+provideToolbarFold(foldRoot)
 </script>
 
 <template>
-  <div v-if="area" class="area-detail-panel">
+  <div ref="foldRoot" v-if="area" class="area-detail-panel">
     <div class="detail-header">
       <div class="detail-header-left">
         <i class="pi pi-map-marker detail-icon" />
@@ -261,7 +266,7 @@ function confirmForceDelete() {
           @click="discard"
         />
         <Button label="Save" size="small" :disabled="!canSave" :loading="isSaving" @click="save" />
-        <Button
+        <ToolbarButton
           v-if="!isEditingGeometry"
           icon="pi pi-pencil"
           label="Edit Boundary"

@@ -20,6 +20,7 @@ import { useObjectStatusSync } from '@/composables/useObjectStatusSync'
 import { useObjectChangeStream } from '@/composables/useObjectChangeStream'
 import { focusRegion, useRegionFocus } from '@/composables/useRegionFocus'
 import { useFilterShortcut } from '@/composables/useFilterShortcut'
+import { provideToolbarFold } from '@/composables/useToolbarFold'
 import { useModuleRuntime } from '@/modules'
 
 useAlarmFeed()
@@ -56,6 +57,8 @@ watch(
 const sidebarRef = ref(null)
 const reopenRef = ref(null)
 const mainRef = ref(null)
+// A pane narrower than the view (a detail beside its list) provides its own.
+provideToolbarFold(mainRef)
 
 const isOverlay = computed(() => isSidebarVisible.value && isSidebarOverlay.value)
 const isDrawerOpen = computed(() => isOverlay.value && isSidebarDrawerOpen.value)

@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import Button from 'primevue/button'
+import ToolbarButton from '@/components/common/ToolbarButton.vue'
 import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
 import ToggleSwitch from 'primevue/toggleswitch'
@@ -27,6 +28,7 @@ import {
 } from '@/utils/mappingTables'
 import { parseCsv } from '@/utils/csvImport'
 import { toCsv, downloadCsv, safeFilename } from '@/utils/csvExport'
+import { provideToolbarFold } from '@/composables/useToolbarFold'
 
 // Properties and entries are one form because the numeric-keys flag changes what a valid key
 // is: saved apart, turning it on rewrites every text key to "0" (see `utils/mappingTables.js`).
@@ -301,13 +303,16 @@ async function onFileChosen(event) {
     },
   })
 }
+
+const foldRoot = ref(null)
+provideToolbarFold(foldRoot)
 </script>
 
 <template>
-  <div class="mapping-table-detail">
+  <div ref="foldRoot" class="mapping-table-detail">
     <EntityDetailHeader :title="title" subtitle="Mapping Table" @back="emit('close')">
       <template #actions>
-        <Button
+        <ToolbarButton
           label="Discard"
           icon="pi pi-times"
           severity="secondary"
@@ -330,24 +335,18 @@ async function onFileChosen(event) {
     <div class="detail-content">
       <MutationErrorState :error="mutationError" class="error-message" />
 
-      <div class="detail-cards-grid">
+      <div class="detail-cards-grid form-rows">
         <DetailCard v-if="!isNew" title="Identification">
-          <FormField class="detail-field" label="ID" v-slot="{ id }">
+          <FormField label="ID" v-slot="{ id }">
             <InputText :id="id" :model-value="String(table.id)" disabled class="field-input" />
           </FormField>
-          <FormField class="detail-field" label="GUID" v-slot="{ id }">
+          <FormField label="GUID" v-slot="{ id }">
             <InputText :id="id" :model-value="table.guid" disabled class="field-input" />
           </FormField>
         </DetailCard>
 
         <DetailCard title="General" :wide="isNew">
-          <FormField
-            class="detail-field"
-            label="Name"
-            required
-            :empty="!form.name.trim()"
-            v-slot="{ id }"
-          >
+          <FormField label="Name" required :empty="!form.name.trim()" v-slot="{ id }">
             <InputText
               :id="id"
               v-model="form.name"
@@ -357,7 +356,7 @@ async function onFileChosen(event) {
               class="field-input"
             />
           </FormField>
-          <FormField class="detail-field" label="Description" v-slot="{ id }">
+          <FormField label="Description" v-slot="{ id }">
             <Textarea
               :id="id"
               v-model="form.description"
@@ -367,7 +366,7 @@ async function onFileChosen(event) {
               class="field-input"
             />
           </FormField>
-          <FormField class="detail-field" label="Keys" group>
+          <FormField label="Keys" group>
             <div class="toggle-field">
               <ToggleSwitch v-model="form.numeric" input-id="mapping-table-numeric" />
               <label for="mapping-table-numeric" class="toggle-label">Numeric keys</label>
@@ -378,21 +377,21 @@ async function onFileChosen(event) {
         <DetailCard :title="`Entries (${entries.length})`" wide>
           <div class="entries-body">
             <div class="entries-toolbar">
-              <Button
+              <ToolbarButton
                 label="Add Entry"
                 icon="pi pi-plus"
                 size="small"
                 severity="secondary"
                 @click="openAdd"
               />
-              <Button
+              <ToolbarButton
                 label="Import CSV..."
                 icon="pi pi-file-import"
                 size="small"
                 severity="secondary"
                 @click="fileInput.click()"
               />
-              <Button
+              <ToolbarButton
                 label="Export CSV"
                 icon="pi pi-file-export"
                 size="small"
@@ -433,7 +432,7 @@ async function onFileChosen(event) {
 
             <div v-if="selectedEntries.length" class="selection-bar">
               <span class="selection-count">{{ plural(selectedEntries.length) }} selected</span>
-              <Button
+              <ToolbarButton
                 label="Delete"
                 icon="pi pi-trash"
                 size="small"
@@ -551,30 +550,6 @@ async function onFileChosen(event) {
   gap: 1rem;
   padding: 1.5rem;
   align-content: start;
-}
-
-.detail-field {
-  display: flex;
-  /* Explicit: the global .form-field in forms.css is column. */
-  flex-direction: row;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1rem;
-  padding: 0.5rem 0;
-  border-bottom: 1px solid var(--p-surface-border);
-}
-
-.detail-field:last-child {
-  border-bottom: none;
-}
-
-/* FormField renders the label, so it carries that component's scope id. */
-.detail-field > :deep(.form-field__label) {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--p-text-muted-color);
-  width: 10rem;
-  flex-shrink: 0;
 }
 
 .field-input {

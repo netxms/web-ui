@@ -74,4 +74,25 @@ test.describe('at 640 px', () => {
     await header(page).getByRole('button', { name: 'Actions' }).click()
     await expect(page.getByRole('menuitem').first()).toContainText('Poll')
   })
+
+  // Below PrimeVue's 960 px breakpoint a submenu opens inside the menu, which then grows.
+  test('Actions stops at the bottom of the window and scrolls once Tools opens inside it', async ({
+    page,
+  }) => {
+    await page.goto(overview())
+    await expect(status(page)).toBeVisible()
+    await header(page).getByRole('button', { name: 'Actions' }).click()
+    const tools = page.getByRole('menuitem', { name: 'Tools', exact: true })
+    test.skip(!(await tools.count()), 'the node has no object tools')
+    await tools.click()
+
+    const menu = page.locator('.p-contextmenu')
+    await expect(menu.getByRole('menuitem').nth(2)).toBeVisible()
+    const { bottom, overflowY } = await menu.evaluate((el) => ({
+      bottom: el.getBoundingClientRect().bottom,
+      overflowY: getComputedStyle(el).overflowY,
+    }))
+    expect(bottom).toBeLessThanOrEqual(page.viewportSize().height)
+    expect(overflowY).toBe('auto')
+  })
 })

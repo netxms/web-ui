@@ -224,6 +224,7 @@ function formatDuration(minutes) {
 
 .downtime-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
   padding: 0.625rem 0.75rem;

@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import Button from 'primevue/button'
+import ToolbarButton from '@/components/common/ToolbarButton.vue'
 import InputText from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
 import Textarea from 'primevue/textarea'
@@ -55,6 +56,7 @@ import {
   buildToolPayload,
   parseToolData,
 } from '@/utils/objectToolUtils'
+import { provideToolbarFold } from '@/composables/useToolbarFold'
 
 const props = defineProps({
   tool: {
@@ -333,13 +335,16 @@ const dataFieldLabel = computed(() => {
       return 'Data'
   }
 })
+
+const foldRoot = ref(null)
+provideToolbarFold(foldRoot)
 </script>
 
 <template>
-  <div class="object-tool-detail">
+  <div ref="foldRoot" class="object-tool-detail">
     <EntityDetailHeader :title="headerTitle" subtitle="Object Tool" @back="emit('close')">
       <template v-if="!readonly" #actions>
-        <Button
+        <ToolbarButton
           label="Discard"
           icon="pi pi-times"
           size="small"
@@ -378,16 +383,18 @@ const dataFieldLabel = computed(() => {
       <fieldset class="detail-form" :disabled="readonly">
         <TabPanels>
           <TabPanel value="general">
-            <div class="detail-cards-grid">
+            <div class="detail-cards-grid form-rows">
               <DetailCard title="General" :wide="true">
                 <div class="general-grid">
                   <div class="fields-top">
                     <div class="form-field">
-                      <label for="t-name">Name <span class="required">*</span></label>
+                      <label class="form-field__label" for="t-name"
+                        >Name <span class="required">*</span></label
+                      >
                       <InputText id="t-name" v-model="form.name" class="form-input" />
                     </div>
                     <div class="form-field">
-                      <label for="t-desc">Description</label>
+                      <label class="form-field__label" for="t-desc">Description</label>
                       <Textarea
                         id="t-desc"
                         v-model="form.description"
@@ -437,7 +444,7 @@ const dataFieldLabel = computed(() => {
                   </div>
 
                   <div class="form-field">
-                    <label for="t-type">Type</label>
+                    <label class="form-field__label" for="t-type">Type</label>
                     <Select
                       id="t-type"
                       v-model="form.type"
@@ -458,7 +465,7 @@ const dataFieldLabel = computed(() => {
                     "
                     class="form-field"
                   >
-                    <label :for="'t-data'">{{ dataFieldLabel }}</label>
+                    <label class="form-field__label" for="t-data">{{ dataFieldLabel }}</label>
                     <MacroInputField
                       id="t-data"
                       v-model="form.dataFields.data"
@@ -468,7 +475,7 @@ const dataFieldLabel = computed(() => {
                   </div>
 
                   <div v-if="toolType === 'snmp-table'" class="form-field">
-                    <label for="t-title-snmp">Title</label>
+                    <label class="form-field__label" for="t-title-snmp">Title</label>
                     <InputText
                       id="t-title-snmp"
                       v-model="form.dataFields.title"
@@ -477,7 +484,7 @@ const dataFieldLabel = computed(() => {
                   </div>
 
                   <div v-if="toolType === 'file-download'" class="form-field">
-                    <label for="t-remotefile">Remote file name</label>
+                    <label class="form-field__label" for="t-remotefile">Remote file name</label>
                     <MacroInputField
                       id="t-remotefile"
                       v-model="form.dataFields.remoteFileName"
@@ -488,7 +495,7 @@ const dataFieldLabel = computed(() => {
 
                   <template v-if="toolType === 'agent-list' || toolType === 'agent-table'">
                     <div class="form-field">
-                      <label for="t-title">Title</label>
+                      <label class="form-field__label" for="t-title">Title</label>
                       <MacroInputField
                         id="t-title"
                         v-model="form.dataFields.title"
@@ -497,7 +504,7 @@ const dataFieldLabel = computed(() => {
                       />
                     </div>
                     <div class="form-field">
-                      <label for="t-param">Parameter</label>
+                      <label class="form-field__label" for="t-param">Parameter</label>
                       <MacroInputField
                         id="t-param"
                         v-model="form.dataFields.parameter"
@@ -508,7 +515,7 @@ const dataFieldLabel = computed(() => {
                   </template>
 
                   <div v-if="toolType === 'agent-list'" class="form-field">
-                    <label for="t-regexp">Regular expression</label>
+                    <label class="form-field__label" for="t-regexp">Regular expression</label>
                     <InputText id="t-regexp" v-model="form.dataFields.regexp" class="form-input" />
                   </div>
                 </div>
@@ -543,7 +550,9 @@ const dataFieldLabel = computed(() => {
               <DetailCard v-if="toolType === 'file-download'" title="File Options">
                 <div class="card-opts">
                   <div class="form-field">
-                    <label for="t-maxsize">Max download size (bytes, 0 = unlimited)</label>
+                    <label class="form-field__label" for="t-maxsize"
+                      >Max download size (bytes, 0 = unlimited)</label
+                    >
                     <InputNumber
                       input-id="t-maxsize"
                       v-model="form.dataFields.maxSize"
@@ -583,7 +592,7 @@ const dataFieldLabel = computed(() => {
                       tool out of its Tools menus.
                     </p>
                     <div class="form-field">
-                      <label for="t-remoteport">Remote port</label>
+                      <label class="form-field__label" for="t-remoteport">Remote port</label>
                       <InputNumber
                         input-id="t-remoteport"
                         v-model="form.remotePort"
@@ -598,7 +607,7 @@ const dataFieldLabel = computed(() => {
                       <span>Connect to remote host</span>
                     </label>
                     <div v-if="form.flags.tcpTunnelToRemoteHost" class="form-field">
-                      <label for="t-remotehost">Remote host</label>
+                      <label class="form-field__label" for="t-remotehost">Remote host</label>
                       <InputText id="t-remotehost" v-model="form.remoteHost" class="form-input" />
                     </div>
                   </template>
@@ -612,7 +621,9 @@ const dataFieldLabel = computed(() => {
                     <span>Require confirmation before execution</span>
                   </label>
                   <div v-if="form.flags.askConfirmation" class="form-field">
-                    <label for="t-confirm-msg">Confirmation message</label>
+                    <label class="form-field__label" for="t-confirm-msg"
+                      >Confirmation message</label
+                    >
                     <MacroInputField
                       id="t-confirm-msg"
                       v-model="form.confirmationMessage"
@@ -631,11 +642,11 @@ const dataFieldLabel = computed(() => {
                   </label>
                   <template v-if="form.flags.showInCommands">
                     <div class="form-field">
-                      <label for="t-cmdname">Command name</label>
+                      <label class="form-field__label" for="t-cmdname">Command name</label>
                       <InputText id="t-cmdname" v-model="form.commandName" class="form-input" />
                     </div>
                     <div class="form-field">
-                      <label for="t-cmdshort">Short name</label>
+                      <label class="form-field__label" for="t-cmdshort">Short name</label>
                       <InputText
                         id="t-cmdshort"
                         v-model="form.commandShortName"
@@ -837,7 +848,7 @@ const dataFieldLabel = computed(() => {
                     severity="primary"
                     @click="openAddInputField"
                   />
-                  <Button
+                  <ToolbarButton
                     label="Remove"
                     icon="pi pi-minus"
                     size="small"
@@ -902,7 +913,7 @@ const dataFieldLabel = computed(() => {
                     severity="primary"
                     @click="openAddColumn"
                   />
-                  <Button
+                  <ToolbarButton
                     label="Remove"
                     icon="pi pi-minus"
                     size="small"
@@ -1028,29 +1039,8 @@ const dataFieldLabel = computed(() => {
   padding: 1.5rem;
   align-content: start;
   background: var(--p-surface-ground);
-}
-
-.form-field {
-  display: flex;
-  /* The global .form-field in forms.css sets `column`. */
-  flex-direction: row;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1rem;
-  padding: 0.3rem 0;
-  border-bottom: 1px solid var(--p-surface-border);
-}
-
-.form-field:last-child {
-  border-bottom: none;
-}
-
-.form-field label {
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--p-text-muted-color);
-  width: 10.5rem;
-  flex-shrink: 0;
+  --form-rows-label-width: 10.5rem;
+  --form-rows-padding-y: 0.3rem;
 }
 
 .form-input {
@@ -1283,27 +1273,10 @@ const dataFieldLabel = computed(() => {
   background: var(--p-surface-ground);
 }
 
-.tab-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 0.75rem;
-}
-
-.tab-toolbar-title {
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
 .count {
   font-weight: 400;
   color: var(--p-text-muted-color);
   margin-left: 0.25rem;
-}
-
-.tab-toolbar-actions {
-  display: flex;
-  gap: 0.25rem;
 }
 
 .list-table {

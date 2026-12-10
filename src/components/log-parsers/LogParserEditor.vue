@@ -199,12 +199,12 @@ function removeMacro(i) {
           <div class="detail-header">
             <h2 class="detail-title">Parser settings</h2>
           </div>
-          <div class="detail-cards-grid">
+          <div class="detail-cards-grid form-rows">
             <DetailCard title="General" wide>
-              <FormField class="detail-field" label="Name" v-slot="{ id }">
+              <FormField label="Name" v-slot="{ id }">
                 <InputText :id="id" v-model="model.name" class="field-input" />
               </FormField>
-              <FormField class="detail-field detail-field--check-top" label="Processing" group>
+              <FormField class="form-field--top" label="Processing" group>
                 <div class="field-input field-with-hint">
                   <label class="checkbox-label">
                     <Checkbox v-model="model.processAll" binary />
@@ -492,6 +492,7 @@ function removeMacro(i) {
 }
 
 .detail-cards-grid {
+  --form-rows-label-width: 8.5rem;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -499,33 +500,6 @@ function removeMacro(i) {
   gap: 1rem;
   padding: 1.5rem;
   align-content: start;
-}
-
-.detail-field {
-  display: flex;
-  /* Explicit: the global .form-field in forms.css is column. */
-  flex-direction: row;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1rem;
-  padding: 0.5rem 0;
-  border-bottom: 1px solid var(--p-surface-border);
-}
-
-.detail-field:last-child {
-  border-bottom: none;
-}
-
-.detail-field > :deep(.form-field__label) {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--p-text-muted-color);
-  width: 8.5rem;
-  flex-shrink: 0;
-}
-
-.detail-field--check-top {
-  align-items: flex-start;
 }
 
 .field-input {

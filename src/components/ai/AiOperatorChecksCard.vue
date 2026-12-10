@@ -7,6 +7,7 @@
  */
 import { ref, computed, watch } from 'vue'
 import Button from 'primevue/button'
+import ToolbarButton from '@/components/common/ToolbarButton.vue'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import AppLink from '@/components/common/AppLink.vue'
@@ -167,7 +168,7 @@ function confirmDelete() {
 
     <div class="checks-toolbar">
       <Button label="Add" icon="pi pi-plus" size="small" @click="openCreate" />
-      <Button
+      <ToolbarButton
         label="Edit"
         icon="pi pi-pencil"
         size="small"
@@ -176,7 +177,7 @@ function confirmDelete() {
         :disabled="!singleSelected"
         @click="openEdit(singleSelected)"
       />
-      <Button
+      <ToolbarButton
         :label="singleSelected?.locked ? 'Unlock' : 'Lock'"
         :icon="singleSelected?.locked ? 'pi pi-lock-open' : 'pi pi-lock'"
         size="small"
@@ -185,7 +186,7 @@ function confirmDelete() {
         :disabled="!singleSelected || isUpdating"
         @click="toggleLock"
       />
-      <Button
+      <ToolbarButton
         label="Delete"
         icon="pi pi-trash"
         size="small"

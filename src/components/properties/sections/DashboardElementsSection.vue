@@ -166,6 +166,8 @@ function widgetTitleDisplay(widget) {
 
 .elements-toolbar {
   display: flex;
+  flex-wrap: wrap;
+  row-gap: 0.5rem;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 0.75rem;

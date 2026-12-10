@@ -40,3 +40,84 @@
   font-size: 0.75rem;
   color: var(--p-red-500);
 }
+
+/*
+ * Label-left forms. `form-rows` goes on the element as wide as the form (a card, the form
+ * itself): while it is 32rem or wider each `.form-field` inside reads label | control, below that
+ * the label sits above the control. A hand-rolled field marks its label `form-field__label`.
+ * The element must take its width from its parent (inline-size containment); a shrink-to-fit
+ * box collapses to nothing.
+ */
+.form-rows {
+  container: form-rows / inline-size;
+  --form-rows-label-width: 10rem;
+  --form-rows-padding-y: 0.5rem;
+}
+
+.form-rows .form-field {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 1rem;
+  padding: var(--form-rows-padding-y) 0;
+  border-bottom: 1px solid var(--p-surface-border);
+}
+
+.form-rows .form-field:last-child {
+  border-bottom: none;
+}
+
+.form-rows .form-field__label {
+  width: var(--form-rows-label-width);
+  flex-shrink: 0;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--p-text-muted-color);
+}
+
+/* Under the control, not beside it. */
+.form-rows .form-field__hint,
+.form-rows .form-field__error {
+  flex-basis: 100%;
+  max-width: none;
+  padding-inline-start: calc(var(--form-rows-label-width) + 1rem);
+}
+
+/* Label level with the top of a tall control (a list, an editor). */
+.form-rows .form-field--top {
+  align-items: flex-start;
+}
+
+/* Label above at every width, for a control that needs the whole row. */
+.form-rows .form-field--block {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+}
+
+.form-rows .form-field--block > .form-field__label {
+  width: auto;
+}
+
+.form-rows .form-field--block > .form-field__hint,
+.form-rows .form-field--block > .form-field__error {
+  flex-basis: auto;
+  padding-inline-start: 0;
+}
+
+@container form-rows (width < 32rem) {
+  .form-rows .form-field__label {
+    width: 100%;
+  }
+
+  /* A spacer that lines a hint up with the controls. */
+  .form-rows .form-field__label:empty {
+    display: none;
+  }
+
+  .form-rows .form-field__hint,
+  .form-rows .form-field__error {
+    padding-inline-start: 0;
+  }
+}

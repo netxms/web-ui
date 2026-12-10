@@ -1,6 +1,7 @@
 <script setup>
 import { ref, watch, computed } from 'vue'
 import Button from 'primevue/button'
+import ToolbarButton from '@/components/common/ToolbarButton.vue'
 import SelectButton from 'primevue/selectbutton'
 import { useToast } from 'primevue/usetoast'
 import { useLogParser, useUpdateLogParser } from '@/queries/useLogParserQueries'
@@ -127,7 +128,7 @@ function save() {
           @change="(e) => handleTabChange(e.value)"
         />
         <template v-if="isDirty">
-          <Button
+          <ToolbarButton
             label="Discard"
             icon="pi pi-times"
             size="small"
@@ -185,6 +186,7 @@ function save() {
 
 .parser-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   flex-shrink: 0;

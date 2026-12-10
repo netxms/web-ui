@@ -12,6 +12,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import Button from 'primevue/button'
+import ToolbarButton from '@/components/common/ToolbarButton.vue'
 import { useConfirm } from 'primevue/useconfirm'
 import AppLink from '@/components/common/AppLink.vue'
 import AppTable from '@/components/common/AppTable.vue'
@@ -271,7 +272,7 @@ const emptyState = computed(() => {
       <div class="panel-toolbar">
         <span class="status-text">{{ statusText }}</span>
         <div class="toolbar-actions">
-          <Button
+          <ToolbarButton
             v-if="previewSelection"
             label="Clear preview"
             icon="pi pi-eraser"
@@ -282,7 +283,7 @@ const emptyState = computed(() => {
           />
           <!-- A disabled button gets no pointer events, so the wrapper carries the tooltip. -->
           <span v-tooltip.bottom="problem">
-            <Button
+            <ToolbarButton
               label="Preview"
               icon="pi pi-search"
               size="small"
@@ -403,6 +404,7 @@ const emptyState = computed(() => {
 
 .panel-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   min-height: 2rem;
@@ -433,6 +435,7 @@ const emptyState = computed(() => {
 
 .preview-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 0.75rem;

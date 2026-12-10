@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router'
 import AlarmAiCommentDialog from '@/components/alarms/AlarmAiCommentDialog.vue'
 import AlarmIconLabel from '@/components/alarms/AlarmIconLabel.vue'
 import Button from 'primevue/button'
+import ToolbarButton from '@/components/common/ToolbarButton.vue'
 import Skeleton from 'primevue/skeleton'
 import AppTable from '@/components/common/AppTable.vue'
 import ColumnChooser from '@/components/common/ColumnChooser.vue'
@@ -446,7 +447,7 @@ function onActionsClick(event, rowData) {
         <span v-if="!isLoading" class="item-count">{{
           actions.progressText.value ?? $plural(filteredAlarms.length, 'alarm')
         }}</span>
-        <Button
+        <ToolbarButton
           v-if="!compact"
           icon="pi pi-download"
           :label="selectedAlarms.length ? 'Export selected' : 'Export'"
@@ -720,6 +721,7 @@ function onActionsClick(event, rowData) {
 
 .section-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   padding: 0.75rem;

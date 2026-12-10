@@ -46,6 +46,7 @@ const { data: mapData, isLoading, error, refetch } = useNetworkMap(() => props.m
 
 .context-view-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 1rem;
   padding: 0.5rem 1rem;

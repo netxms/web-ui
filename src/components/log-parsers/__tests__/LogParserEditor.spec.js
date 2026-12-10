@@ -45,7 +45,7 @@ const rows = (wrapper) => wrapper.findAll('.rule-row')
 const selectedTitle = (wrapper) => wrapper.find('.rule-form-title').text()
 const field = (wrapper, label) =>
   wrapper
-    .findAll('.detail-field')
+    .findAll('.form-field')
     .find((f) => f.find('.form-field__label').text() === label)
     .find('input')
 const nameInput = (wrapper) => field(wrapper, 'Name')

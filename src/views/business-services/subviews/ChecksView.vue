@@ -2,6 +2,7 @@
 import { ref, computed, inject, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
+import ToolbarButton from '@/components/common/ToolbarButton.vue'
 import Menu from 'primevue/menu'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
@@ -408,7 +409,7 @@ const serviceNoun = computed(() => (isPrototype.value ? 'prototype' : 'business 
         $plural(filteredRows.length, 'check')
       }}</span>
       <div v-if="canModify" class="toolbar-actions">
-        <Button
+        <ToolbarButton
           label="Add Multiple"
           icon="pi pi-chevron-down"
           icon-pos="right"
@@ -431,7 +432,7 @@ const serviceNoun = computed(() => (isPrototype.value ? 'prototype' : 'business 
 
     <div v-if="selectedRows.length" class="selection-bar">
       <span class="selection-count">{{ $plural(selectedRows.length, 'check') }} selected</span>
-      <Button
+      <ToolbarButton
         v-if="canModify"
         label="Delete"
         icon="pi pi-trash"
@@ -560,6 +561,7 @@ const serviceNoun = computed(() => (isPrototype.value ? 'prototype' : 'business 
 
 .checks-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   padding: 0.75rem;

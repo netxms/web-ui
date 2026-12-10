@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import Button from 'primevue/button'
+import ToolbarButton from '@/components/common/ToolbarButton.vue'
 import Message from 'primevue/message'
 import Select from 'primevue/select'
 import Skeleton from 'primevue/skeleton'
@@ -506,7 +507,7 @@ function rowClass(row) {
           <span class="selection-count">
             {{ $plural(selectedVariables.length, 'variable') }} selected
           </span>
-          <Button
+          <ToolbarButton
             label="Reset to default"
             icon="pi pi-undo"
             size="small"
@@ -514,7 +515,7 @@ function rowClass(row) {
             outlined
             @click="confirmReset(selectedVariables)"
           />
-          <Button
+          <ToolbarButton
             label="Delete"
             icon="pi pi-trash"
             size="small"
@@ -522,7 +523,7 @@ function rowClass(row) {
             outlined
             @click="confirmDelete(selectedVariables)"
           />
-          <Button
+          <ToolbarButton
             label="Export"
             icon="pi pi-file-export"
             size="small"
@@ -737,6 +738,7 @@ function rowClass(row) {
 
 .section-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   padding: 0.75rem;

@@ -53,7 +53,7 @@ function mountView(props = {}) {
 
 const nameInput = (wrapper) =>
   wrapper
-    .findAll('.detail-field')
+    .findAll('.form-field')
     .find((f) => f.find('.form-field__label').text() === 'Name')
     .find('input')
 
@@ -89,7 +89,7 @@ describe('LogParserView when the parser cannot be read', () => {
     await flushPromises()
 
     expect(wrapper.find('log-parser-xml-editor-stub').exists()).toBe(false)
-    expect(wrapper.find('.detail-field').exists()).toBe(false)
+    expect(wrapper.find('.form-field').exists()).toBe(false)
   })
 
   it('keeps an open editor when a later refresh fails', async () => {

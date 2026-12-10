@@ -2,6 +2,7 @@
 import { ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
+import ToolbarButton from '@/components/common/ToolbarButton.vue'
 import Checkbox from 'primevue/checkbox'
 import Skeleton from 'primevue/skeleton'
 import Tag from 'primevue/tag'
@@ -464,7 +465,7 @@ function pendingText(entry) {
 
     <div v-if="selectedRows.length" class="selection-bar">
       <span class="selection-count">{{ plural(selectedRows.length) }} selected</span>
-      <Button
+      <ToolbarButton
         :label="selectedBound.length ? `Unbind (${selectedBound.length})` : 'Unbind'"
         icon="pi pi-times-circle"
         size="small"
@@ -473,7 +474,7 @@ function pendingText(entry) {
         :disabled="selectedBound.length === 0"
         @click="confirmUnbind(selectedRows)"
       />
-      <Button
+      <ToolbarButton
         label="Export"
         icon="pi pi-file-export"
         size="small"

@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import Button from 'primevue/button'
+import ToolbarButton from '@/components/common/ToolbarButton.vue'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
 import ToggleSwitch from 'primevue/toggleswitch'
@@ -208,7 +209,7 @@ const title = computed(() => (isNew.value ? 'New Action' : (props.action?.name ?
   <div class="server-action-detail">
     <EntityDetailHeader :title="title" subtitle="Server Action" @back="emit('close')">
       <template v-if="!readonly" #actions>
-        <Button
+        <ToolbarButton
           label="Discard"
           icon="pi pi-times"
           severity="secondary"
@@ -237,9 +238,9 @@ const title = computed(() => (isNew.value ? 'New Action' : (props.action?.name ?
 
       <!-- As in EppRuleDetailView: one disabled fieldset instead of a binding on each control. -->
       <fieldset class="detail-form" :disabled="readonly">
-        <div class="detail-cards-grid">
+        <div class="detail-cards-grid form-rows">
           <DetailCard title="General" :wide="!typeConfig.dynamicLabel && !typeConfig.showChannel">
-            <FormField class="detail-field" label="Name" v-slot="{ id }">
+            <FormField label="Name" v-slot="{ id }">
               <InputText
                 :id="id"
                 v-model="form.name"
@@ -247,7 +248,7 @@ const title = computed(() => (isNew.value ? 'New Action' : (props.action?.name ?
                 class="field-input"
               />
             </FormField>
-            <FormField class="detail-field" label="Type" v-slot="{ id }">
+            <FormField label="Type" v-slot="{ id }">
               <Select
                 :input-id="id"
                 id="action-type"
@@ -259,7 +260,7 @@ const title = computed(() => (isNew.value ? 'New Action' : (props.action?.name ?
                 class="field-input"
               />
             </FormField>
-            <FormField class="detail-field" label="Options" group>
+            <FormField label="Options" group>
               <div class="toggle-field">
                 <ToggleSwitch v-model="form.isDisabled" input-id="action-disabled" />
                 <label for="action-disabled" class="toggle-label">Action is disabled</label>
@@ -268,12 +269,7 @@ const title = computed(() => (isNew.value ? 'New Action' : (props.action?.name ?
           </DetailCard>
 
           <DetailCard v-if="typeConfig.dynamicLabel || typeConfig.showChannel" title="Destination">
-            <FormField
-              v-if="typeConfig.showChannel"
-              class="detail-field"
-              :label="`${channelLabel}`"
-              v-slot="{ id }"
-            >
+            <FormField v-if="typeConfig.showChannel" :label="`${channelLabel}`" v-slot="{ id }">
               <Select
                 :input-id="id"
                 id="action-channel"
@@ -289,7 +285,6 @@ const title = computed(() => (isNew.value ? 'New Action' : (props.action?.name ?
             </FormField>
             <FormField
               v-if="showDynamicField"
-              class="detail-field"
               :label="`${typeConfig.dynamicLabel}`"
               v-slot="{ id }"
             >
@@ -300,7 +295,7 @@ const title = computed(() => (isNew.value ? 'New Action' : (props.action?.name ?
                 class="field-input"
               />
             </FormField>
-            <FormField v-if="showSubject" class="detail-field" label="Subject" group>
+            <FormField v-if="showSubject" label="Subject" group>
               <MacroInputField
                 id="action-subject"
                 v-model="form.emailSubject"
@@ -316,7 +311,7 @@ const title = computed(() => (isNew.value ? 'New Action' : (props.action?.name ?
             :title="typeConfig.textareaLabel"
             :wide="true"
           >
-            <div class="detail-field detail-field-block">
+            <div class="form-field form-field--block">
               <MacroTextareaField
                 v-model="form.data"
                 :macros="GLOBAL_MACROS"
@@ -368,38 +363,6 @@ const title = computed(() => (isNew.value ? 'New Action' : (props.action?.name ?
   gap: 1rem;
   padding: 1.5rem;
   align-content: start;
-}
-
-.detail-field {
-  display: flex;
-  /* The global .form-field in forms.css is column. */
-  flex-direction: row;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1rem;
-  padding: 0.5rem 0;
-  border-bottom: 1px solid var(--p-surface-border);
-}
-
-.detail-field:last-child {
-  border-bottom: none;
-}
-
-.detail-field > label:first-child,
-/* FormField's own label carries its scope id, not this file's. */
-.detail-field > :deep(.form-field__label) {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--p-text-muted-color);
-  width: 10rem;
-  flex-shrink: 0;
-}
-
-.detail-field-block {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.5rem;
-  padding-top: 0.75rem;
 }
 
 .field-input {

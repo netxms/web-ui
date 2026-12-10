@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, useId } from 'vue'
 import Button from 'primevue/button'
+import ToolbarButton from '@/components/common/ToolbarButton.vue'
 import Checkbox from 'primevue/checkbox'
 import Popover from 'primevue/popover'
 import { isDefaultOrder, orderColumns } from '@/utils/columnOrder'
@@ -84,7 +85,7 @@ function cancel() {
 </script>
 
 <template>
-  <Button
+  <ToolbarButton
     v-bind="$attrs"
     icon="pi pi-table"
     :label="`Columns (${shownCount})`"

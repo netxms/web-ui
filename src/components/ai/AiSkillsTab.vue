@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import Button from 'primevue/button'
+import ToolbarButton from '@/components/common/ToolbarButton.vue'
 import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
@@ -8,6 +9,7 @@ import Skeleton from 'primevue/skeleton'
 import Tag from 'primevue/tag'
 import { useToast } from 'primevue/usetoast'
 import AppTable from '@/components/common/AppTable.vue'
+import EllipsisText from '@/components/common/EllipsisText.vue'
 import RefetchIndicator from '@/components/common/RefetchIndicator.vue'
 import QueryErrorState from '@/components/common/QueryErrorState.vue'
 import { useAiSkillsAndTools, useDisableAiItem, useEnableAiItem } from '@/queries/useAiQueries'
@@ -235,7 +237,7 @@ function futureRowClass(row) {
     <RefetchIndicator :is-fetching="isFetching && !isLoading" />
 
     <div class="tab-toolbar">
-      <span class="tab-toolbar-title">Skills &amp; Tools</span>
+      <EllipsisText text="Skills & Tools" class="tab-toolbar-title" />
       <div class="tab-toolbar-actions">
         <Button
           v-tooltip.bottom="'Refresh'"
@@ -255,7 +257,7 @@ function futureRowClass(row) {
             severity="primary"
             @click="openDisableDialog"
           />
-          <Button
+          <ToolbarButton
             label="Disable"
             icon="pi pi-ban"
             size="small"
@@ -264,7 +266,7 @@ function futureRowClass(row) {
             :loading="isDisabling"
             @click="disableSelected"
           />
-          <Button
+          <ToolbarButton
             label="Enable"
             icon="pi pi-check"
             size="small"
@@ -274,7 +276,7 @@ function futureRowClass(row) {
             :loading="isEnabling && selectedItem?.registered && selectedItem?.disabled"
             @click="enableSelected"
           />
-          <Button
+          <ToolbarButton
             label="Remove"
             icon="pi pi-trash"
             size="small"

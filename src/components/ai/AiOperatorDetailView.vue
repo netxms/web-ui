@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import Button from 'primevue/button'
+import ToolbarButton from '@/components/common/ToolbarButton.vue'
 import InputText from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
 import Select from 'primevue/select'
@@ -37,6 +38,7 @@ import {
 } from '@/utils/aiOperatorDisplay'
 import { formatDurationCompact, formatAgeCompact, formatDateTime } from '@/utils/timeFormat'
 import FormField from '@/components/common/FormField.vue'
+import { provideToolbarFold } from '@/composables/useToolbarFold'
 
 const props = defineProps({
   /** AI operator instance to edit, or null to create a new one. */
@@ -204,13 +206,16 @@ function confirmReset() {
 const title = computed(() =>
   isNew.value ? 'New AI Operator' : (props.operator?.name ?? 'AI Operator'),
 )
+
+const foldRoot = ref(null)
+provideToolbarFold(foldRoot)
 </script>
 
 <template>
-  <div class="ai-operator-detail">
+  <div ref="foldRoot" class="ai-operator-detail">
     <EntityDetailHeader :title="title" subtitle="AI Operator" @back="emit('close')">
       <template #actions>
-        <Button
+        <ToolbarButton
           label="Discard"
           icon="pi pi-times"
           severity="secondary"
@@ -230,11 +235,11 @@ const title = computed(() =>
       </template>
     </EntityDetailHeader>
 
-    <div class="detail-cards-grid">
+    <div class="detail-cards-grid form-rows">
       <MutationErrorState :error="saveError" class="grid-message" />
 
       <DetailCard title="General">
-        <FormField class="detail-field" :class="{ 'field-error': errors.name }" label="Name" group>
+        <FormField :class="{ 'field-error': errors.name }" label="Name" group>
           <div class="field-input field-with-hint">
             <InputText
               id="op-name"
@@ -246,7 +251,7 @@ const title = computed(() =>
             <small v-if="errors.name" class="error-text">{{ errors.name }}</small>
           </div>
         </FormField>
-        <FormField class="detail-field" label="Description" v-slot="{ id }">
+        <FormField label="Description" v-slot="{ id }">
           <InputText
             :id="id"
             v-model="form.description"
@@ -254,7 +259,7 @@ const title = computed(() =>
             class="field-input"
           />
         </FormField>
-        <FormField class="detail-field" label="Owner" v-slot="{ id }">
+        <FormField label="Owner" v-slot="{ id }">
           <div class="field-input field-with-hint">
             <Select
               v-model="form.ownerUserId"
@@ -270,13 +275,13 @@ const title = computed(() =>
             <small class="hint-text">{{ ownerHint }}</small>
           </div>
         </FormField>
-        <FormField class="detail-field" label="State" group>
+        <FormField label="State" group>
           <div class="toggle-field">
             <ToggleSwitch v-model="form.enabled" input-id="op-enabled" />
             <label for="op-enabled" class="toggle-label">Instance is enabled</label>
           </div>
         </FormField>
-        <FormField class="detail-field" label="Model slot" group>
+        <FormField label="Model slot" group>
           <div class="field-input field-with-hint">
             <InputText
               id="op-model-slot"
@@ -290,7 +295,7 @@ const title = computed(() =>
             </small>
           </div>
         </FormField>
-        <FormField class="detail-field" label="Scope filter" group>
+        <FormField label="Scope filter" group>
           <div class="field-input field-with-hint">
             <InputText
               id="op-scope"
@@ -306,12 +311,7 @@ const title = computed(() =>
       </DetailCard>
 
       <DetailCard title="Schedule &amp; Budget">
-        <FormField
-          class="detail-field"
-          :class="{ 'field-error': errors.minInterval }"
-          label="Minimum interval"
-          group
-        >
+        <FormField :class="{ 'field-error': errors.minInterval }" label="Minimum interval" group>
           <div class="field-input field-with-hint">
             <InputNumber
               input-id="op-min-interval"
@@ -329,12 +329,7 @@ const title = computed(() =>
             >
           </div>
         </FormField>
-        <FormField
-          class="detail-field"
-          :class="{ 'field-error': errors.maxInterval }"
-          label="Maximum interval"
-          group
-        >
+        <FormField :class="{ 'field-error': errors.maxInterval }" label="Maximum interval" group>
           <div class="field-input field-with-hint">
             <InputNumber
               input-id="op-max-interval"
@@ -352,7 +347,7 @@ const title = computed(() =>
             >
           </div>
         </FormField>
-        <FormField class="detail-field" label="Daily token budget" group>
+        <FormField label="Daily token budget" group>
           <div class="field-input field-with-hint">
             <InputNumber
               input-id="op-budget"
@@ -369,7 +364,7 @@ const title = computed(() =>
       </DetailCard>
 
       <DetailCard title="Observations">
-        <FormField class="detail-field" label="Retention" group>
+        <FormField label="Retention" group>
           <div class="field-input field-with-hint">
             <InputNumber
               input-id="op-retention"
@@ -383,7 +378,7 @@ const title = computed(() =>
             <small class="hint-text">0 = server default.</small>
           </div>
         </FormField>
-        <FormField class="detail-field" label="Record limit" group>
+        <FormField label="Record limit" group>
           <div class="field-input field-with-hint">
             <InputNumber
               input-id="op-max-records"
@@ -400,7 +395,7 @@ const title = computed(() =>
       </DetailCard>
 
       <DetailCard title="Persona" wide>
-        <div class="detail-field detail-field-block">
+        <div class="form-field form-field--block">
           <Textarea
             v-model="form.personaPrompt"
             :rows="8"
@@ -426,66 +421,66 @@ const title = computed(() =>
 
       <DetailCard v-if="!isNew" title="Runtime State" wide>
         <div class="runtime-grid">
-          <FormField class="detail-field" label="State" group>
+          <FormField label="State" group>
             <span class="status-badge" :class="state.class">
               <i :class="state.icon" />
               {{ state.label }}
             </span>
           </FormField>
-          <FormField class="detail-field" label="Cycle" group>
+          <FormField label="Cycle" group>
             <span class="field-value">{{ operator.cycle ?? 0 }}</span>
           </FormField>
-          <FormField class="detail-field" label="Consecutive failures" group>
+          <FormField label="Consecutive failures" group>
             <span
               class="field-value"
               :class="{ 'text-danger': (operator.consecutiveFailures ?? 0) > 0 }"
               >{{ operator.consecutiveFailures ?? 0 }}</span
             >
           </FormField>
-          <FormField class="detail-field" label="Tokens used today" group>
+          <FormField label="Tokens used today" group>
             <span class="field-value">
               {{ (operator.tokensUsedToday ?? 0).toLocaleString() }} /
               {{ formatTokenBudget(operator.dailyTokenBudget) }}
             </span>
           </FormField>
-          <FormField class="detail-field" label="Last execution" group>
+          <FormField label="Last execution" group>
             <span v-tooltip.top="formatDateTime(operator.lastExecutionTime)" class="field-value">
               {{ formatAgeCompact(operator.lastExecutionTime) || 'Never' }}
             </span>
           </FormField>
-          <FormField class="detail-field" label="Next execution" group>
+          <FormField label="Next execution" group>
             <span class="field-value">{{
               formatDateTime(operator.nextExecutionTime) || 'Not scheduled'
             }}</span>
           </FormField>
-          <FormField class="detail-field" label="Created" group>
+          <FormField label="Created" group>
             <span class="field-value">{{ formatDateTime(operator.created) || '—' }}</span>
           </FormField>
-          <FormField class="detail-field" label="Modified" group>
+          <FormField label="Modified" group>
             <span class="field-value">{{ formatDateTime(operator.modified) || '—' }}</span>
           </FormField>
         </div>
 
-        <div class="detail-field detail-field-block">
-          <span class="block-label">Current focus</span>
+        <div class="form-field form-field--block">
+          <span class="form-field__label">Current focus</span>
           <p class="state-text" :class="{ 'text-muted': !operator.currentFocus }">
             {{ operator.currentFocus || 'Not set' }}
           </p>
         </div>
-        <div class="detail-field detail-field-block">
-          <span class="block-label">Watch list</span>
+        <div class="form-field form-field--block">
+          <span class="form-field__label">Watch list</span>
           <p class="state-text" :class="{ 'text-muted': !operator.watchList }">
             {{ operator.watchList || 'Empty' }}
           </p>
         </div>
-        <div class="detail-field detail-field-block">
-          <span class="block-label">Memento</span>
+        <div class="form-field form-field--block">
+          <span class="form-field__label">Memento</span>
           <p class="state-text state-text--mono" :class="{ 'text-muted': !operator.memento }">
             {{ operator.memento || 'Empty' }}
           </p>
         </div>
-        <div class="detail-field detail-field-block">
-          <span class="block-label">Last explanation</span>
+        <div class="form-field form-field--block">
+          <span class="form-field__label">Last explanation</span>
           <p class="state-text" :class="{ 'text-muted': !operator.lastExplanation }">
             {{ operator.lastExplanation || 'None' }}
           </p>
@@ -528,47 +523,6 @@ const title = computed(() =>
 .grid-message {
   grid-column: 1 / -1;
   margin: 0;
-}
-
-.detail-field {
-  display: flex;
-  /* Stated explicitly: the global .form-field in forms.css is column, and a scoped rule only
-     overrides the properties it names. */
-  flex-direction: row;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1rem;
-  padding: 0.5rem 0;
-  border-bottom: 1px solid var(--p-surface-border);
-}
-
-.detail-field:last-child {
-  border-bottom: none;
-}
-
-.detail-field > label:first-child,
-/* The read-only rows caption a <p>, not a control, so their caption is a <span> — it still
-   needs the same column treatment. */
-.detail-field > .block-label,
-/* FormField renders the label itself, so it carries the component's scope id rather than
-   this file's — the same rule has to be repeated through :deep to reach it. */
-.detail-field > :deep(.form-field__label) {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--p-text-muted-color);
-  width: 10rem;
-  flex-shrink: 0;
-}
-
-.detail-field-block {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.5rem;
-  padding-top: 0.75rem;
-}
-
-.detail-field-block > .block-label {
-  width: auto;
 }
 
 .field-input {

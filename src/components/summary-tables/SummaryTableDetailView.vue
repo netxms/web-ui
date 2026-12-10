@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import Button from 'primevue/button'
+import ToolbarButton from '@/components/common/ToolbarButton.vue'
 import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
 import ToggleSwitch from 'primevue/toggleswitch'
@@ -14,6 +15,7 @@ import ColumnEditDialog from './ColumnEditDialog.vue'
 import DciPickerDialog from '@/components/objects/DciPickerDialog.vue'
 import { useCreateSummaryTable, useUpdateSummaryTable } from '@/queries/useSummaryTableQueries'
 import FormField from '@/components/common/FormField.vue'
+import { provideToolbarFold } from '@/composables/useToolbarFold'
 
 const FLAG_TABLE_DCI_SOURCE = 1
 
@@ -136,13 +138,16 @@ function getColumnFlagBadges(flags) {
   if (flags & COL_FLAG_MATCH_DESCRIPTION) badges.push({ label: 'Desc', severity: 'secondary' })
   return badges
 }
+
+const foldRoot = ref(null)
+provideToolbarFold(foldRoot)
 </script>
 
 <template>
-  <div class="summary-table-detail">
+  <div ref="foldRoot" class="summary-table-detail">
     <EntityDetailHeader :title="title" subtitle="DCI Summary Table" @back="emit('close')">
       <template #actions>
-        <Button
+        <ToolbarButton
           label="Discard"
           icon="pi pi-times"
           severity="secondary"
@@ -165,19 +170,21 @@ function getColumnFlagBadges(flags) {
     <div class="detail-content">
       <MutationErrorState :error="mutationError" class="error-message" />
 
-      <div class="detail-cards-grid">
+      <div class="detail-cards-grid form-rows">
         <DetailCard v-if="!isNew" title="Identification">
-          <FormField class="detail-field" label="ID" v-slot="{ id }">
+          <FormField label="ID" v-slot="{ id }">
             <InputText :id="id" :model-value="String(table.id)" disabled class="field-input" />
           </FormField>
-          <FormField class="detail-field" label="GUID" v-slot="{ id }">
+          <FormField label="GUID" v-slot="{ id }">
             <InputText :id="id" :model-value="table.guid" disabled class="field-input" />
           </FormField>
         </DetailCard>
 
         <DetailCard title="General" :wide="isNew">
-          <div class="detail-field">
-            <label for="table-title">Title <span class="required">*</span></label>
+          <div class="form-field">
+            <label for="table-title" class="form-field__label"
+              >Title <span class="required">*</span></label
+            >
             <InputText
               id="table-title"
               v-model="form.title"
@@ -186,7 +193,7 @@ function getColumnFlagBadges(flags) {
               autofocus
             />
           </div>
-          <FormField class="detail-field" label="Menu path" v-slot="{ id }">
+          <FormField label="Menu path" v-slot="{ id }">
             <InputText
               :id="id"
               v-model="form.menuPath"
@@ -194,18 +201,13 @@ function getColumnFlagBadges(flags) {
               class="field-input"
             />
           </FormField>
-          <FormField class="detail-field" label="Table type" group>
+          <FormField label="Table type" group>
             <div class="toggle-field">
               <ToggleSwitch v-model="form.isTableType" input-id="table-type-toggle" />
               <label for="table-type-toggle" class="toggle-label"> Table DCI source </label>
             </div>
           </FormField>
-          <FormField
-            v-if="form.isTableType"
-            class="detail-field"
-            label="Table DCI name"
-            v-slot="{ id }"
-          >
+          <FormField v-if="form.isTableType" label="Table DCI name" v-slot="{ id }">
             <InputText
               :id="id"
               v-model="form.tableDciName"
@@ -245,14 +247,14 @@ function getColumnFlagBadges(flags) {
         >
           <div class="columns-body">
             <div class="columns-toolbar">
-              <Button
+              <ToolbarButton
                 label="Add Column"
                 icon="pi pi-plus"
                 size="small"
                 severity="secondary"
                 @click="openAddColumn"
               />
-              <Button
+              <ToolbarButton
                 label="Import from DCI"
                 icon="pi pi-download"
                 size="small"
@@ -382,31 +384,6 @@ function getColumnFlagBadges(flags) {
   align-content: start;
 }
 
-.detail-field {
-  display: flex;
-  /* The global .form-field in forms.css is column. */
-  flex-direction: row;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1rem;
-  padding: 0.5rem 0;
-  border-bottom: 1px solid var(--p-surface-border);
-}
-
-.detail-field:last-child {
-  border-bottom: none;
-}
-
-.detail-field > label:first-child,
-/* FormField's own label carries its scope id, not this file's. */
-.detail-field > :deep(.form-field__label) {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--p-text-muted-color);
-  width: 10rem;
-  flex-shrink: 0;
-}
-
 .field-input {
   flex: 1;
   min-width: 7rem;
@@ -467,6 +444,7 @@ function getColumnFlagBadges(flags) {
 
 .columns-toolbar {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   margin-bottom: 0.5rem;
 }

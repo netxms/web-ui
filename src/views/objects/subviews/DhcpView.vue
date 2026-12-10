@@ -331,6 +331,7 @@ const LEASE_COPY_FIELDS = LEASE_COLUMNS.map((col) => col.field)
 
 .dhcp-scopes-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 0.75rem;

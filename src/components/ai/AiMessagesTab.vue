@@ -489,12 +489,15 @@ function onRowContextMenu({ event, row }) {
 <style scoped>
 .tab-toolbar-filters {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
+  min-width: 0;
 }
 
 .filter-input {
   width: 300px;
+  max-width: 100%;
 }
 
 .view-filter {

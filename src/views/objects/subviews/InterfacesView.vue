@@ -6,7 +6,7 @@
  */
 import { computed, inject, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import Button from 'primevue/button'
+import ToolbarButton from '@/components/common/ToolbarButton.vue'
 import IconField from 'primevue/iconfield'
 import InputIcon from 'primevue/inputicon'
 import InputText from 'primevue/inputtext'
@@ -503,9 +503,9 @@ function cellText(row, col) {
       </IconField>
       <span v-if="!isLoading" class="interfaces-count">{{ countText }}</span>
       <!-- Lit while subinterfaces are hidden; the accessible name says what pressing does. -->
-      <Button
+      <ToolbarButton
         v-if="hasSubInterfaces"
-        v-tooltip.bottom="hideSubInterfaces ? 'Show subinterfaces' : 'Hide subinterfaces'"
+        :tooltip="hideSubInterfaces ? 'Show subinterfaces' : 'Hide subinterfaces'"
         :icon="hideSubInterfaces ? 'pi pi-eye-slash' : 'pi pi-eye'"
         label="Subinterfaces"
         aria-label="Hide subinterfaces"
@@ -516,7 +516,7 @@ function cellText(row, col) {
         class="subinterfaces-toggle"
         @click="hideSubInterfaces = !hideSubInterfaces"
       />
-      <Button
+      <ToolbarButton
         icon="pi pi-download"
         :label="selectedRows.length ? 'Export selected' : 'Export'"
         severity="secondary"
@@ -623,6 +623,7 @@ function cellText(row, col) {
 
 .interfaces-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 0.75rem;

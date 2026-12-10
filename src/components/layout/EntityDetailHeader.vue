@@ -1,5 +1,8 @@
 <script setup>
+import { ref } from 'vue'
 import Button from 'primevue/button'
+import EllipsisText from '@/components/common/EllipsisText.vue'
+import { provideToolbarFold } from '@/composables/useToolbarFold'
 
 defineProps({
   title: {
@@ -17,10 +20,13 @@ defineProps({
 })
 
 const emit = defineEmits(['back'])
+
+const header = ref(null)
+provideToolbarFold(header)
 </script>
 
 <template>
-  <div class="entity-detail-header">
+  <div ref="header" class="entity-detail-header">
     <div class="entity-detail-header-left">
       <Button
         :aria-label="backLabel"
@@ -33,8 +39,8 @@ const emit = defineEmits(['back'])
         @click="emit('back')"
       />
       <div class="entity-detail-header-info">
-        <span class="entity-detail-header-title">{{ title }}</span>
-        <span v-if="subtitle" class="entity-detail-header-subtitle">{{ subtitle }}</span>
+        <EllipsisText :text="title" class="entity-detail-header-title" />
+        <EllipsisText v-if="subtitle" :text="subtitle" class="entity-detail-header-subtitle" />
       </div>
     </div>
     <div class="entity-detail-header-actions">
@@ -79,17 +85,13 @@ const emit = defineEmits(['back'])
   font-weight: 600;
   font-size: 0.9375rem;
   color: var(--p-text-color);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
+/* The title gives way to the subtitle last. */
 .entity-detail-header-subtitle {
+  flex-shrink: 100;
   font-size: 0.8125rem;
   color: var(--p-text-muted-color);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .entity-detail-header-actions {

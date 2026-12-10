@@ -208,6 +208,7 @@ const filteredAssets = computed(() => {
 
 .assets-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   padding: 0.625rem 0.75rem;

@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import Button from 'primevue/button'
+import ToolbarButton from '@/components/common/ToolbarButton.vue'
 import InputText from 'primevue/inputtext'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
@@ -30,6 +31,7 @@ import {
   parameterSource,
   toParameterRequest,
 } from '@/utils/snmpTrapMappings'
+import { provideToolbarFold } from '@/composables/useToolbarFold'
 
 /**
  * Save sends the whole mapping in one PUT (the parameter list replaces the stored one).
@@ -197,13 +199,16 @@ function moveParameter(index, delta) {
   ;[next[index], next[target]] = [next[target], next[index]]
   parameters.value = next
 }
+
+const foldRoot = ref(null)
+provideToolbarFold(foldRoot)
 </script>
 
 <template>
-  <div class="trap-mapping-detail">
+  <div ref="foldRoot" class="trap-mapping-detail">
     <EntityDetailHeader :title="title" subtitle="SNMP Trap" @back="emit('close')">
       <template #actions>
-        <Button
+        <ToolbarButton
           label="Discard"
           icon="pi pi-times"
           severity="secondary"
@@ -226,18 +231,18 @@ function moveParameter(index, delta) {
     <div class="detail-content">
       <MutationErrorState :error="mutationError" class="error-message" />
 
-      <div class="detail-cards-grid">
+      <div class="detail-cards-grid form-rows">
         <DetailCard v-if="!isNew" title="Identification">
-          <FormField class="detail-field" label="ID" v-slot="{ id }">
+          <FormField label="ID" v-slot="{ id }">
             <InputText :id="id" :model-value="String(mapping.id)" disabled class="field-input" />
           </FormField>
-          <FormField class="detail-field" label="GUID" v-slot="{ id }">
+          <FormField label="GUID" v-slot="{ id }">
             <InputText :id="id" :model-value="mapping.guid" disabled class="field-input" />
           </FormField>
         </DetailCard>
 
         <DetailCard title="General" :wide="isNew">
-          <FormField class="detail-field" label="Description" v-slot="{ id }">
+          <FormField label="Description" v-slot="{ id }">
             <InputText
               :id="id"
               v-model="form.description"
@@ -247,7 +252,6 @@ function moveParameter(index, delta) {
             />
           </FormField>
           <FormField
-            class="detail-field"
             label="Trap OID"
             required
             :error="shownOidError"
@@ -275,10 +279,10 @@ function moveParameter(index, delta) {
               />
             </div>
           </FormField>
-          <FormField class="detail-field" label="Event" required :error="eventError" group>
+          <FormField label="Event" required :error="eventError" group>
             <EventSelectField v-model="form.eventCode" />
           </FormField>
-          <FormField class="detail-field" label="Event Tag" v-slot="{ id }">
+          <FormField label="Event Tag" v-slot="{ id }">
             <InputText
               :id="id"
               v-model="form.eventTag"
@@ -292,7 +296,7 @@ function moveParameter(index, delta) {
         <DetailCard :title="`Parameters (${parameters.length})`" wide>
           <div class="parameters-body">
             <div class="parameters-toolbar">
-              <Button
+              <ToolbarButton
                 label="Add Parameter"
                 icon="pi pi-plus"
                 size="small"
@@ -456,30 +460,6 @@ function moveParameter(index, delta) {
   gap: 1rem;
   padding: 1.5rem;
   align-content: start;
-}
-
-.detail-field {
-  display: flex;
-  /* The global .form-field in forms.css is column. */
-  flex-direction: row;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1rem;
-  padding: 0.5rem 0;
-  border-bottom: 1px solid var(--p-surface-border);
-}
-
-.detail-field:last-child {
-  border-bottom: none;
-}
-
-/* The label is rendered by FormField, so it carries that component's scope id. */
-.detail-field > :deep(.form-field__label) {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--p-text-muted-color);
-  width: 10rem;
-  flex-shrink: 0;
 }
 
 .field-input {
