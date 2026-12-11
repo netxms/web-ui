@@ -87,15 +87,22 @@ test.describe('on the fixtures', () => {
     expect(requests).toEqual([])
   })
 
-  test('an asset is linked to a rack and unlinked again', async ({
-    page,
-  }) => {
-    const requests = linkRequests(page)
-    // A built bundle serves /assets/* as its own files, so the asset is opened from the tree.
+  test('the Assets root lists the assets directly under it', async ({ page }) => {
     await page.goto('/assets')
-    await page.locator('.tree-node-row', { hasText: 'Assets' }).locator('.tree-toggle').click()
-    await page.locator('.tree-node-row', { hasText: 'spare-ssd-01' }).click()
-    await expect(page).toHaveURL(new RegExp(`/assets/${SPARE_ASSET}`))
+    await expect(page.locator('.tree-node-row.selected')).toHaveAttribute('data-path', '5')
+    await expect(page.getByText('2 assets', { exact: true })).toBeVisible()
+  })
+
+  test('an asset opened from its own address is shown in its group', async ({ page }) => {
+    await page.goto('/assets/850')
+    await expect(page.locator('.object-header-name')).toHaveText('srv-dc-01')
+    await expect(page.locator('.tree-node-row.selected')).toHaveAttribute('data-path', '849-850')
+  })
+
+  test('an asset is linked to a rack and unlinked again', async ({ page }) => {
+    const requests = linkRequests(page)
+    await page.goto(`/assets/${SPARE_ASSET}`)
+    await expect(page.locator('.tree-node-row.selected')).toContainText('spare-ssd-01')
     await expect(page.getByText('Linked to')).toHaveCount(0)
 
     await page.locator('.tree-node-row.selected').click({ button: 'right' })

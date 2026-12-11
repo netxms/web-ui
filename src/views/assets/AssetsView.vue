@@ -117,6 +117,11 @@ const { data: rootObject } = useObject(rootId)
 const { data: treeData, isLoading: loadingTree } = useObjectTree(rootId)
 const objectTree = computed(() => treeData.value ?? [])
 
+// Selected like a tree node, whose children are objects; the root's own record lists only ids.
+const rootNode = computed(() =>
+  rootObject.value ? { ...rootObject.value, children: objectTree.value } : null,
+)
+
 const filterState = ref({ text: '', tokens: [] })
 
 useWorkingState('tree', { view: { filterState } })
@@ -315,7 +320,7 @@ watch(
     // The root object lives outside the subtree.
     if (numericId === rootId.value) {
       selectedPath.value = String(rootId.value)
-      if (rootObject.value) selectionStore.selectPrimary(rootObject.value)
+      if (rootNode.value) selectionStore.selectPrimary(rootNode.value)
       return
     }
 
@@ -358,10 +363,10 @@ watch(
 )
 
 // The root object may load after the route watcher fires.
-watch(rootObject, (obj) => {
-  if (!obj) return
+watch(rootNode, (node) => {
+  if (!node) return
   if (Number(objectIdFromRoute.value) === rootId.value) {
-    selectionStore.selectPrimary(obj)
+    selectionStore.selectPrimary(node)
   }
 })
 

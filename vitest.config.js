@@ -14,15 +14,7 @@ export default defineConfig({
     __APP_BUILD_DATE__: JSON.stringify('1970-01-01'),
   },
   resolve: {
-    alias: [
-      { find: '@', replacement: fileURLToPath(new URL('./src', import.meta.url)) },
-      // Without a dev server, a root-absolute public/ asset URL in a template fails the whole
-      // spec file; point it back at public/. A relative import arrives as /src/..., a real file.
-      {
-        find: /^\/(?!src\/)([^/].*\.(?:png|jpe?g|gif|svg|webp|ico))$/,
-        replacement: `${fileURLToPath(new URL('./public', import.meta.url))}/$1`,
-      },
-    ],
+    alias: [{ find: '@', replacement: fileURLToPath(new URL('./src', import.meta.url)) }],
   },
   test: {
     environment: 'jsdom',

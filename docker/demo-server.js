@@ -55,7 +55,7 @@ http
     const file = path.join(DIST_DIR, path.normalize(urlPath))
     if (file.startsWith(DIST_DIR + path.sep) && isFile(file)) {
       sendFile(res, file)
-    } else if (urlPath.startsWith('/assets/')) {
+    } else if (urlPath.startsWith('/static/')) {
       res.statusCode = 404
       res.end()
     } else {

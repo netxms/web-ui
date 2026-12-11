@@ -31,10 +31,13 @@ export default defineConfig(({ mode }) => {
       isDev && vueDevTools(),
       useMocks && mockApiPlugin({ modules }),
       netxmsModules({ modules }),
-      netxmsBrand({ brand: env.VITE_BUILD_VARIANT }),
+      netxmsBrand({ brand: env.VITE_BUILD_VARIANT, vendorBranding: env.VITE_VENDOR_BRANDING }),
       netxmsDemo({ enabled: env.VITE_DEMO_CONTENT !== 'false' }),
     ].filter(Boolean),
     build: {
+      // Not the default `assets`: that is the Assets view's route, and the servers answer a
+      // missing file in the bundle folder with a 404 instead of index.html.
+      assetsDir: 'static',
       sourcemap,
       rollupOptions: {
         output: {

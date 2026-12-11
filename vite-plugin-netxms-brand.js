@@ -3,7 +3,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const VIRTUAL_ID = 'virtual:netxms-brand'
-const RESOLVED_ID = `\0${VIRTUAL_ID}`
+const VENDOR_LOGO_ID = 'virtual:netxms-vendor-logo'
+const VENDOR_LOGO_FILE = 'netxms-logo.png'
 const DEFAULT_BRANDS_DIR = fileURLToPath(new URL('./src/brands', import.meta.url))
 const BRAND_ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/
 
@@ -15,9 +16,17 @@ export const DEFAULT_BRAND = 'netxms'
  * fails a build in which another brand's file reached the bundle. Files directly in
  * `src/brands/` are shared.
  *
- * @param {{ brand?: string, brandsDir?: string }} [options]
+ * Also serves `virtual:netxms-vendor-logo`: the NetXMS logo of the "Built on NetXMS" mark, or
+ * null unless `vendorBranding` (VITE_VENDOR_BRANDING) is "true". Vite emits every image it
+ * imports, used or not, so only leaving the import out keeps the file out of dist/.
+ *
+ * @param {{ brand?: string, vendorBranding?: string, brandsDir?: string }} [options]
  */
-export default function netxmsBrand({ brand, brandsDir = DEFAULT_BRANDS_DIR } = {}) {
+export default function netxmsBrand({
+  brand,
+  vendorBranding,
+  brandsDir = DEFAULT_BRANDS_DIR,
+} = {}) {
   const id = !brand || brand === 'default' ? DEFAULT_BRAND : brand
   const dir = path.join(brandsDir, id)
   const manifest = path.join(dir, 'index.js')
@@ -31,14 +40,17 @@ export default function netxmsBrand({ brand, brandsDir = DEFAULT_BRANDS_DIR } = 
   return {
     name: 'netxms-brand',
     resolveId(source) {
-      return source === VIRTUAL_ID ? RESOLVED_ID : undefined
+      return source === VIRTUAL_ID || source === VENDOR_LOGO_ID ? `\0${source}` : undefined
     },
     load(loadId) {
-      if (loadId !== RESOLVED_ID) return undefined
-      return `export { default } from ${JSON.stringify(toPosix(manifest))}\n`
+      if (loadId === `\0${VIRTUAL_ID}`) return reexport(manifest)
+      if (loadId !== `\0${VENDOR_LOGO_ID}`) return undefined
+      return vendorBranding === 'true'
+        ? reexport(path.join(brandsDir, VENDOR_LOGO_FILE))
+        : 'export default null\n'
     },
     transformIndexHtml(html) {
-      return rewriteIndexHtml(html, meta, dir)
+      return { html: writeTitle(html, meta), tags: faviconTags(meta.favicon, dir) }
     },
     generateBundle(_options, bundle) {
       for (const output of Object.values(bundle)) {
@@ -57,24 +69,33 @@ export default function netxmsBrand({ brand, brandsDir = DEFAULT_BRANDS_DIR } = 
   }
 }
 
-/** Title from `htmlTitle` (default `productName`); favicon links only when the brand has one. */
-function rewriteIndexHtml(html, meta, dir) {
+/** Title from `htmlTitle` (default `productName`). */
+function writeTitle(html, meta) {
   const title = escapeHtml(meta.htmlTitle ?? meta.productName)
-  let out = html.replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)
-  if (meta.favicon) {
-    // SVG last: browsers that render SVG icons pick it, the rest fall back to the PNG.
-    const links = []
-    if (meta.favicon.png) {
-      const href = dataUri(path.join(dir, meta.favicon.png), 'image/png')
-      links.push(`<link rel="icon" type="image/png" sizes="32x32" href="${href}">`)
-    }
-    if (meta.favicon.svg) {
-      const href = dataUri(path.join(dir, meta.favicon.svg), 'image/svg+xml')
-      links.push(`<link rel="icon" type="image/svg+xml" href="${href}">`)
-    }
-    out = out.replace(/<link rel="icon"[^>]*>/, links.join('\n    '))
-  }
-  return out
+  return html.replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)
+}
+
+// Most capable last: browsers that render SVG icons pick the SVG, the rest the PNG, then the ICO.
+const FAVICON_FORMATS = [
+  ['ico', { type: 'image/x-icon' }],
+  ['png', { type: 'image/png', sizes: '32x32' }],
+  ['svg', { type: 'image/svg+xml' }],
+]
+
+/**
+ * The brand's `favicon` files ({ ico, png, svg }, each optional) inlined as icon links, so dist/
+ * holds no icon file. At the end of head: the charset meta must stay in the first 1024 bytes.
+ */
+function faviconTags(favicon = {}, dir) {
+  return FAVICON_FORMATS.filter(([format]) => favicon[format]).map(([format, attrs]) => ({
+    tag: 'link',
+    attrs: { rel: 'icon', ...attrs, href: dataUri(path.join(dir, favicon[format]), attrs.type) },
+    injectTo: 'head',
+  }))
+}
+
+function reexport(file) {
+  return `export { default } from ${JSON.stringify(toPosix(file))}\n`
 }
 
 function dataUri(file, type) {

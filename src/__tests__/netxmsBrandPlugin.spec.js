@@ -7,12 +7,7 @@ import path from 'node:path'
 import netxmsBrand from '../../vite-plugin-netxms-brand.js'
 
 const VIRTUAL_ID = 'virtual:netxms-brand'
-const HTML = [
-  '<head>',
-  '    <link rel="icon" href="/favicon.ico">',
-  '    <title>NetXMS Console</title>',
-  '  </head>',
-].join('\n')
+const HTML = ['<head>', '    <title>NetXMS Console</title>', '  </head>'].join('\n')
 const posix = (file) => file.split(path.sep).join('/')
 let brandsDir
 
@@ -31,8 +26,11 @@ beforeAll(() => {
   writeBrand('netxms', { productName: 'NetXMS', htmlTitle: 'NetXMS Console' })
   writeBrand(
     'acme',
-    { productName: 'Acme <Ops> & Co', favicon: { svg: 'favicon.svg', png: 'favicon-32.png' } },
-    { 'favicon.svg': '<svg/>', 'favicon-32.png': 'PNG' },
+    {
+      productName: 'Acme <Ops> & Co',
+      favicon: { svg: 'favicon.svg', png: 'favicon-32.png', ico: 'favicon.ico' },
+    },
+    { 'favicon.svg': '<svg/>', 'favicon-32.png': 'PNG', 'favicon.ico': 'ICO' },
   )
   // A folder without a manifest is not a brand and must not be offered as one.
   fs.mkdirSync(path.join(brandsDir, 'not-a-brand'))
@@ -60,6 +58,23 @@ describe('netxmsBrand', () => {
     expect(load(value)).toContain('/netxms/index.js')
   })
 
+  describe('vendor logo', () => {
+    function loadLogo(vendorBranding) {
+      const plugin = netxmsBrand({ brand: 'acme', vendorBranding, brandsDir })
+      return plugin.load(plugin.resolveId('virtual:netxms-vendor-logo'))
+    }
+
+    it('re-exports the shared NetXMS logo when the build sets VITE_VENDOR_BRANDING=true', () => {
+      const file = posix(path.join(brandsDir, 'netxms-logo.png'))
+      expect(loadLogo('true')).toBe(`export { default } from ${JSON.stringify(file)}\n`)
+    })
+
+    // An import that no code uses still puts the image into dist/.
+    it.each([undefined, '', 'false', 'yes'])('imports no image for %j', (value) => {
+      expect(loadLogo(value)).toBe('export default null\n')
+    })
+  })
+
   it('leaves every other id to the rest of the pipeline', () => {
     const plugin = netxmsBrand({ brand: 'netxms', brandsDir })
     expect(plugin.resolveId('vue')).toBeUndefined()
@@ -82,26 +97,29 @@ describe('netxmsBrand', () => {
   describe('index.html', () => {
     const transform = (brand) => netxmsBrand({ brand, brandsDir }).transformIndexHtml(HTML)
 
-    it('leaves the NetXMS page exactly as it is', () => {
-      expect(transform('netxms')).toBe(HTML)
+    it('leaves the page as it is for a brand with this title and no favicon', () => {
+      expect(transform('netxms')).toEqual({ html: HTML, tags: [] })
     })
 
     it('writes the product name as the title, escaped', () => {
-      expect(transform('acme')).toContain('<title>Acme &lt;Ops&gt; &amp; Co</title>')
+      expect(transform('acme').html).toContain('<title>Acme &lt;Ops&gt; &amp; Co</title>')
     })
 
-    it('replaces the icon link with inline PNG and SVG favicons, PNG first', () => {
-      const html = transform('acme')
-      const png = Buffer.from('PNG').toString('base64')
-      const svg = Buffer.from('<svg/>').toString('base64')
-      expect(html).not.toContain('/favicon.ico')
-      expect(html).toContain(
-        `<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,${png}">`,
-      )
-      expect(html).toContain(
-        `<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,${svg}">`,
-      )
-      expect(html.indexOf('image/png')).toBeLessThan(html.indexOf('image/svg+xml'))
+    it('inlines the favicons as icon links at the end of head, ICO, PNG, SVG', () => {
+      const link = (attrs, content) => ({
+        tag: 'link',
+        attrs: {
+          rel: 'icon',
+          ...attrs,
+          href: `data:${attrs.type};base64,${Buffer.from(content).toString('base64')}`,
+        },
+        injectTo: 'head',
+      })
+      expect(transform('acme').tags).toEqual([
+        link({ type: 'image/x-icon' }, 'ICO'),
+        link({ type: 'image/png', sizes: '32x32' }, 'PNG'),
+        link({ type: 'image/svg+xml' }, '<svg/>'),
+      ])
     })
   })
 
