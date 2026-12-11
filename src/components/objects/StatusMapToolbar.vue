@@ -1,6 +1,7 @@
 <script setup>
 /**
- * Floating controls over a status map's top-right corner. The host gives the map holder
+ * A status map's controls, floating over its top-right corner, or with `floating` off in a row
+ * of their own above it. A floating toolbar collapses; its host gives the map holder
  * `position: relative` and keeps the toolbar outside any scroll container.
  */
 import { computed, ref } from 'vue'
@@ -30,6 +31,7 @@ const props = defineProps({
   /** e.g. `widget:<element guid>` */
   storageKey: { type: String, required: true },
   defaultCollapsed: { type: Boolean, default: false },
+  floating: { type: Boolean, default: true },
 })
 
 const emit = defineEmits(['update:layout', 'update:sortBy'])
@@ -67,6 +69,8 @@ function readCollapsedMap() {
 }
 
 const collapsed = ref(readCollapsedMap()[props.storageKey] ?? props.defaultCollapsed)
+// A row of its own covers nothing, so there is nothing to collapse for.
+const isCollapsed = computed(() => props.floating && collapsed.value)
 
 function setCollapsed(value) {
   collapsed.value = value
@@ -75,9 +79,15 @@ function setCollapsed(value) {
 </script>
 
 <template>
-  <div class="status-map-toolbar" :class="{ 'status-map-toolbar--collapsed': collapsed }">
+  <div
+    class="status-map-toolbar"
+    :class="{
+      'status-map-toolbar--collapsed': isCollapsed,
+      'status-map-toolbar--docked': !floating,
+    }"
+  >
     <Button
-      v-if="collapsed"
+      v-if="isCollapsed"
       severity="secondary"
       text
       rounded
@@ -139,8 +149,9 @@ function setCollapsed(value) {
         </span>
       </template>
 
-      <div v-if="showPicker || showSort || count != null" class="smt-divider" />
+      <div v-if="floating && (showPicker || showSort || count != null)" class="smt-divider" />
       <Button
+        v-if="floating"
         severity="secondary"
         text
         rounded
@@ -175,6 +186,18 @@ function setCollapsed(value) {
   border-radius: 8px;
   background: var(--p-surface-card);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.status-map-toolbar--docked {
+  position: static;
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.75rem;
+}
+
+.status-map-toolbar--docked .smt-card {
+  flex-wrap: wrap;
+  box-shadow: none;
 }
 
 .status-map-toolbar--collapsed {

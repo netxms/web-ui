@@ -71,6 +71,7 @@ function navigateToObject(id) {
       :count="isLoading ? null : objectCount"
       :refreshing="isFetching && !isLoading"
       storage-key="object-view"
+      :floating="false"
     />
 
     <div v-if="isLoading" class="status-map-loading">
@@ -118,7 +119,6 @@ function navigateToObject(id) {
 
 <style scoped>
 .status-map-view {
-  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;

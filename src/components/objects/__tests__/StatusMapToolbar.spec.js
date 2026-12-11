@@ -86,6 +86,17 @@ describe('StatusMapToolbar', () => {
     expect(button(mountToolbar({ defaultCollapsed: true }), 'Flat').exists()).toBe(true)
   })
 
+  it('in a row of its own, never collapses, whatever was stored', async () => {
+    await button(mountToolbar({ storageKey: 'object-view' }), 'Hide controls').trigger('click')
+    const docked = mountToolbar({ storageKey: 'object-view', floating: false, count: 12 })
+
+    expect(docked.classes()).toContain('status-map-toolbar--docked')
+    expect(button(docked, 'Flat').exists()).toBe(true)
+    expect(button(docked, 'Hide controls').exists()).toBe(false)
+    expect(button(docked, 'Show controls').exists()).toBe(false)
+    expect(docked.text()).toContain('12 objects')
+  })
+
   it('survives a corrupt stored value', () => {
     prefs.set('statusMap.toolbarCollapsed', 'nonsense')
     expect(button(mountToolbar(), 'Flat').exists()).toBe(true)

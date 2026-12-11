@@ -12,6 +12,8 @@ const MOCK_TARGETS = {
   dhcpServer: 395,
   agentNode: 516,
   snmpNode: 522,
+  // No fixture is a switch: a spec on the fixtures routes this node into one.
+  bridge: 502,
 }
 
 /**
@@ -51,6 +53,9 @@ async function findTargets(page) {
       const count = values?.values?.length ?? 0
       if (count > dciCount) [dciNode, dciCount] = [node.id, count]
     }
+    const bridgeIds = new Set(
+      (await queryObjects('type == NODE and $node.isBridge')).map((entry) => entry.object?.id),
+    )
     const first = async (root, objectClass) =>
       unique(flatten(await getJson(`/v1/objects/${root}/sub-tree`))).find(
         (object) => object.class === objectClass,
@@ -72,6 +77,7 @@ async function findTargets(page) {
       dhcpServer: (await queryObjects('type == NODE and $node.isDHCPServer'))[0]?.object?.id,
       agentNode: (await queryObjects('type == NODE and $node.isNativeAgent'))[0]?.object?.id,
       snmpNode: (await queryObjects('type == NODE and $node.isSNMP'))[0]?.object?.id,
+      bridge: nodes.find((node) => bridgeIds.has(node.id))?.id,
     }
   })
 }

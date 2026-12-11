@@ -1,8 +1,10 @@
 <script setup>
 import { ref, computed, inject, watch, onMounted, onUnmounted } from 'vue'
 import AppTable from '@/components/common/AppTable.vue'
+import PortSlot from '@/components/objects/PortSlot.vue'
 import { useObject, useObjectChildren } from '@/queries/useObjectQueries'
-import { getStatusInfo, formatSpeed } from '@/utils/objectUtils'
+import { formatSpeed } from '@/utils/objectUtils'
+import { operStateLabel } from '@/utils/portGrid'
 
 const props = defineProps({
   object: { type: Object, required: true },
@@ -156,17 +158,6 @@ const skeletonGrid = computed(() => {
   )
 })
 
-const operLabel = (state) => {
-  const labels = { 0: 'Unknown', 1: 'Up', 2: 'Down', 3: 'Testing', 4: 'Dormant', 5: 'N/P' }
-  return labels[state] ?? '?'
-}
-
-function operStateStyle(operState) {
-  if (operState === 1) return { bg: 'var(--p-green-100)', color: 'var(--p-green-700)' }
-  if (operState === 2) return { bg: 'var(--p-red-100)', color: 'var(--p-red-600)' }
-  return { bg: 'var(--p-surface-200)', color: 'var(--p-text-muted-color)' }
-}
-
 const adminLabel = (state) => {
   const labels = { 0: 'Unknown', 1: 'Up', 2: 'Down', 3: 'Testing' }
   return labels[state] ?? '?'
@@ -209,10 +200,10 @@ function selectVlan(row) {
 }
 
 const VLAN_COLUMNS = [
-  { id: 'id', label: 'ID', field: 'id', sortable: true, width: 5 },
-  { id: 'name', label: 'Name', field: 'name', sortable: true, width: 10 },
-  { id: 'ports', label: 'Ports', width: 15 },
-  { id: 'interfaces', label: 'Interfaces', width: 70 },
+  { id: 'id', label: 'ID', field: 'id', sortable: true, width: 70 },
+  { id: 'name', label: 'Name', field: 'name', sortable: true, width: 140 },
+  { id: 'ports', label: 'Ports', width: 210 },
+  { id: 'interfaces', label: 'Interfaces', width: 980 },
 ]
 
 function vlanRowClass(row) {
@@ -224,7 +215,9 @@ function vlanRowClass(row) {
 
 function formatPortRanges(ports) {
   const groups = new Map()
+  // As legacy: a port with no known location is left out.
   for (const port of ports) {
+    if (!port.physicalLocation) continue
     const { chassis, module, pic, port: portNum } = port.physicalLocation
     const prefix = `${chassis}/${module}/${pic}`
     if (!groups.has(prefix)) groups.set(prefix, [])
@@ -252,16 +245,7 @@ function formatPortRanges(ports) {
 <template>
   <div class="ports-view">
     <!-- Visible during all loading phases -->
-    <template v-if="showPortSkeleton">
-      <div class="ports-skeleton">
-        <div class="port-slot__label">Loading…</div>
-        <div class="port-slot__body">
-          <div v-for="(row, i) in skeletonGrid" :key="i" class="port-row">
-            <div v-for="n in row" :key="n" class="port-box port-box--skeleton" />
-          </div>
-        </div>
-      </div>
-    </template>
+    <PortSlot v-if="showPortSkeleton" label="Loading…" :grid="skeletonGrid" loading />
 
     <div v-else-if="hasNoPhysicalPorts" class="ports-empty">
       <i class="pi pi-th-large ports-empty__icon" />
@@ -269,88 +253,16 @@ function formatPortRanges(ports) {
     </div>
 
     <div v-else-if="isBridge" class="ports-body">
-      <div class="ports-left">
-        <div class="ports-panel">
-          <div v-for="slot in slotGrids" :key="slot.key" class="port-slot">
-            <div class="port-slot__label">{{ slot.label }}</div>
-            <div class="port-slot__body">
-              <div v-for="(row, rowIdx) in slot.grid" :key="rowIdx" class="port-row">
-                <button
-                  v-for="(port, colIdx) in row"
-                  :key="colIdx"
-                  class="port-box"
-                  :class="{
-                    'port-box--empty': !port,
-                    'port-box--selected': port && selectedPort?.id === port.id,
-                    'port-box--admin-down': port && port.adminState === 2,
-                    'port-box--vlan-highlight': port && highlightedPortIds.has(port.id),
-                  }"
-                  :style="
-                    port
-                      ? {
-                          '--port-status-color': getStatusInfo(port.status).color,
-                          '--port-status-bg': getStatusInfo(port.status).bgColor,
-                          '--port-state-bg': operStateStyle(port.operState).bg,
-                          '--port-state-color': operStateStyle(port.operState).color,
-                        }
-                      : {}
-                  "
-                  :disabled="!port"
-                  :title="port ? port.name : undefined"
-                  @click="port && selectPort(port)"
-                >
-                  <template v-if="port">
-                    <div class="port-box__top">
-                      <span class="port-box__state-label">{{ operLabel(port.operState) }}</span>
-                    </div>
-                    <div class="port-box__mid">
-                      <span class="port-box__num">{{
-                        port.physicalLocation.port || port.bridgePortNumber || '-'
-                      }}</span>
-                    </div>
-                    <div class="port-box__bot">
-                      <span class="port-box__status-label">{{
-                        getStatusInfo(port.status).label
-                      }}</span>
-                    </div>
-                  </template>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div v-if="vlanRows.length > 0" class="separator"></div>
-
-        <div v-if="vlanRows.length > 0" ref="vlanTableEl" class="ports-vlans">
-          <div class="ports-vlans__header">VLANs</div>
-          <AppTable
-            :columns="VLAN_COLUMNS"
-            :rows="vlanRows"
-            :page-size="50"
-            storage-key="vlans"
-            resizeFit
-            :row-class="vlanRowClass"
-            @row-click="selectVlan"
-            @row-mouseenter="(row) => (hoveredVlan = row)"
-            @row-mouseleave="() => (hoveredVlan = null)"
-          >
-            <template #cell="{ col, row }">
-              <template v-if="col.id === 'ports'">{{ formatPortRanges(row.ports) }}</template>
-              <template v-else-if="col.id === 'interfaces'">{{
-                row.ports
-                  .map((p) => interfacesById.get(p.objectId)?.name ?? `ifIndex:${p.ifIndex}`)
-                  .join(', ')
-              }}</template>
-              <template v-else>{{ row[col.field] }}</template>
-            </template>
-            <template #empty>
-              <span class="ports-vlans__empty"
-                >VLAN data is not yet available for this switch.</span
-              >
-            </template>
-          </AppTable>
-        </div>
+      <div class="ports-panel">
+        <PortSlot
+          v-for="slot in slotGrids"
+          :key="slot.key"
+          :label="slot.label"
+          :grid="slot.grid"
+          :selected-id="selectedPort?.id ?? null"
+          :highlighted-ids="highlightedPortIds"
+          @select="selectPort"
+        />
       </div>
 
       <!-- Detail panel, always present -->
@@ -370,7 +282,7 @@ function formatPortRanges(ports) {
             <dt>Admin State</dt>
             <dd>{{ adminLabel(selectedPort.adminState) }}</dd>
             <dt>Oper State</dt>
-            <dd>{{ operLabel(selectedPort.operState) }}</dd>
+            <dd>{{ operStateLabel(selectedPort.operState) }}</dd>
             <dt>STP State</dt>
             <dd>{{ selectedPort.stpPortStateText || '-' }}</dd>
             <template v-if="selectedPort.speed">
@@ -408,23 +320,51 @@ function formatPortRanges(ports) {
           <span>Select a port to view details</span>
         </div>
       </div>
+
+      <div v-if="vlanRows.length > 0" class="ports-vlans-area">
+        <div class="separator"></div>
+
+        <div ref="vlanTableEl" class="ports-vlans">
+          <div class="ports-vlans__header">VLANs</div>
+          <AppTable
+            :columns="VLAN_COLUMNS"
+            :rows="vlanRows"
+            :page-size="50"
+            storage-key="vlans"
+            resizeFit
+            :row-class="vlanRowClass"
+            @row-click="selectVlan"
+            @row-mouseenter="(row) => (hoveredVlan = row)"
+            @row-mouseleave="() => (hoveredVlan = null)"
+          >
+            <template #cell="{ col, row }">
+              <template v-if="col.id === 'ports'">{{ formatPortRanges(row.ports) }}</template>
+              <template v-else-if="col.id === 'interfaces'">{{
+                row.ports
+                  .map((p) => interfacesById.get(p.objectId)?.name ?? `ifIndex:${p.ifIndex}`)
+                  .join(', ')
+              }}</template>
+              <template v-else>{{ row[col.field] }}</template>
+            </template>
+            <template #empty>
+              <span class="ports-vlans__empty"
+                >VLAN data is not yet available for this switch.</span
+              >
+            </template>
+          </AppTable>
+        </div>
+      </div>
     </div>
   </div>
 </template>
 
 <style scoped>
+/* A container cannot query itself: the 48rem step is read by the body. */
 .ports-view {
-  display: flex;
-  flex-direction: column;
+  container-type: inline-size;
   height: 100%;
   overflow: auto;
   padding: 1rem;
-}
-
-.ports-skeleton {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
 }
 
 .ports-empty {
@@ -440,164 +380,36 @@ function formatPortRanges(ports) {
   font-size: 1.25rem;
 }
 
+/* The detail spans both rows; the 1fr row takes its extra height, so VLANs stay under the ports. */
 .ports-body {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16rem;
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    'slots detail'
+    'vlans detail';
   gap: 1rem;
-  align-items: flex-start;
-}
-
-.ports-left {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.ports-right {
-  width: 16rem;
-  flex-shrink: 0;
-  position: sticky;
-  top: 1.5rem;
+  align-items: start;
 }
 
 .ports-panel {
+  grid-area: slots;
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
 }
 
-.port-slot__label {
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--p-text-muted-color);
-  margin-bottom: 0.5rem;
+.ports-right {
+  grid-area: detail;
+  position: sticky;
+  top: 1.5rem;
 }
 
-.port-slot__body {
-  display: inline-flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  align-items: baseline;
-  width: 100%;
-  background: var(--p-surface-100);
-  border: 1px solid var(--p-surface-border);
-  border-radius: 6px;
-  padding: 0.5rem;
-  overflow: auto;
-}
-
-.port-row {
-  display: flex;
-  gap: 0.25rem;
-}
-
-.port-box {
-  position: relative;
-  width: 5rem;
-  height: 5.5rem;
-  border-radius: 4px;
-  border: 1.5px solid var(--port-status-color, var(--p-surface-300));
+.ports-vlans-area {
+  grid-area: vlans;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-  cursor: pointer;
-  padding: 0;
-  transition:
-    transform 0.1s,
-    box-shadow 0.1s;
-}
-
-.port-box:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
-}
-
-.port-box--selected {
-  outline: 3px solid var(--p-primary-color);
-  outline-offset: 2px;
-  box-shadow: 0 0 0 5px color-mix(in srgb, var(--p-primary-color) 20%, transparent);
-}
-
-.port-box--empty {
-  border-color: transparent;
-  cursor: default;
-}
-
-.port-box--skeleton {
-  border: 1.5px dashed var(--p-surface-300);
-  background: var(--p-surface-50);
-  cursor: default;
-  pointer-events: none;
-}
-
-/* Dimmed overlay for admin-down ports */
-.port-box--admin-down {
-  opacity: 0.45;
-}
-
-/* Top half: oper state */
-.port-box__top {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--port-state-bg, var(--p-surface-200));
-}
-
-.port-box__state-label {
-  font-size: 0.55rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--port-state-color, var(--p-text-muted-color));
-  white-space: nowrap;
-  overflow: hidden;
-}
-
-/* Middle divider: port number */
-.port-box__mid {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.1rem 0;
-  background: var(--p-surface-card);
-  border-top: 1px solid rgba(0, 0, 0, 0.1);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
-}
-
-:global(.app-dark) .port-box__mid {
-  border-top-color: rgba(255, 255, 255, 0.08);
-  border-bottom-color: rgba(255, 255, 255, 0.08);
-}
-
-.port-box__num {
-  font-size: 0.65rem;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--p-text-color);
-}
-
-/* Bottom half: NetXMS status */
-.port-box__bot {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--port-status-bg, var(--p-surface-200));
-}
-
-.port-box__status-label {
-  font-size: 0.55rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--port-status-color, var(--p-text-muted-color));
-  white-space: nowrap;
-  overflow: hidden;
+  gap: 1rem;
 }
 
 .ports-detail {
@@ -685,19 +497,6 @@ function formatPortRanges(ports) {
   font-size: 1.25rem;
 }
 
-.port-box--vlan-highlight {
-  box-shadow: 0 0 10px 2px color-mix(in srgb, var(--p-orange-400) 55%, transparent);
-}
-
-.port-box--vlan-highlight::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: color-mix(in srgb, var(--p-orange-400) 28%, transparent);
-  pointer-events: none;
-  z-index: 1;
-}
-
 .separator {
   border-bottom: 1px solid var(--p-surface-border);
   width: 100%;
@@ -743,5 +542,30 @@ function formatPortRanges(ports) {
 :deep(.vlan-row--selected td) {
   color: var(--p-primary-color);
   font-weight: 500;
+}
+
+/* Below 48rem the detail goes under the ports, above the VLANs. */
+@container (width < 48rem) {
+  .ports-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas:
+      'slots'
+      'detail'
+      'vlans';
+  }
+
+  .ports-right {
+    position: static;
+  }
+
+  .ports-detail {
+    width: auto;
+  }
+
+  .ports-detail-placeholder {
+    flex-direction: row;
+    padding: 0.75rem 1rem;
+  }
 }
 </style>

@@ -39,6 +39,10 @@ describe('StatusMapView', () => {
     expect(toolbar(mountView()).props()).toMatchObject({ layout: 'flat', sortBy: 'status' })
   })
 
+  it('gives the toolbar a row of its own', () => {
+    expect(toolbar(mountView()).props('floating')).toBe(false)
+  })
+
   it('remembers the layout and sort picked', async () => {
     const wrapper = mountView()
     toolbar(wrapper).vm.$emit('update:layout', 'honeycomb')
