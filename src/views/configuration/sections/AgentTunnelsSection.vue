@@ -23,7 +23,12 @@ import { useWorkingState } from '@/composables/useWorkingState'
 import { useAgentTunnels, useUnbindAgentTunnels } from '@/queries/useAgentTunnelQueries'
 import { useObjects, useObjectsByIds, useZoneNames } from '@/queries/useObjectQueries'
 import { useAgentTunnelTableStore } from '@/stores/agentTunnelTableStore'
-import { bindBlockedReason, hasProxyFunction, tunnelFilterFields } from '@/utils/agentTunnels'
+import {
+  bindBlockedReason,
+  hasProxyFunction,
+  mismatchLabel,
+  tunnelFilterFields,
+} from '@/utils/agentTunnels'
 import { toCsv, downloadCsv } from '@/utils/csvExport'
 import { ipSortKey } from '@/utils/objectUtils'
 import { objectTarget } from '@/utils/routeTargets'
@@ -67,6 +72,7 @@ const rows = computed(() =>
       nodeName: tunnel.bound ? (node?.name ?? `[${tunnel.nodeId}]`) : '',
       stateLabel: tunnel.bound ? 'Bound' : 'Unbound',
       boundSort: tunnel.bound ? 1 : 0,
+      mismatchLabel: mismatchLabel(tunnel),
       addressSort: ipSortKey(tunnel.addressObject),
       channels: tunnel.bound ? tunnel.activeChannelCount : null,
       channelsText: tunnel.bound ? String(tunnel.activeChannelCount) : '',
@@ -240,6 +246,7 @@ const ALL_COLUMNS = [
     width: 120,
     mandatory: true,
   },
+  { id: 'mismatch', field: 'mismatchLabel', label: 'Mismatch', sortable: true, width: 110 },
   { id: 'node', field: 'nodeName', label: 'Node', sortable: true, width: 200 },
   {
     id: 'address',

@@ -8,6 +8,8 @@
  * @property {number} id - tunnel id, unique among the tunnels currently connected
  * @property {number} nodeId - 0 while unbound
  * @property {boolean} bound
+ * @property {string} mismatch - why a tunnel with a node's certificate was left unbound:
+ *   'identity', 'address', or '' when there is no mismatch
  * @property {boolean} inbound - opened by the agent (the usual case) rather than by the server
  * @property {string} address - peer IP address, '' when the server sent none
  * @property {{ address?: string }|null} addressObject - as sent, for `ipSortKey`
@@ -48,6 +50,7 @@ export function adaptAgentTunnel(raw) {
     id: Number(raw?.id) || 0,
     nodeId,
     bound: raw?.bound ?? nodeId !== 0,
+    mismatch: typeof raw?.mismatch === 'string' ? raw.mismatch : '',
     inbound: raw?.inbound !== false,
     address: raw?.address?.address ?? '',
     addressObject: raw?.address ?? null,
@@ -75,6 +78,18 @@ export function adaptAgentTunnel(raw) {
   }
 }
 
+const MISMATCH_LABELS = { identity: 'Identity', address: 'Address' }
+
+/**
+ * A reason this build does not know is shown as the server sent it.
+ *
+ * @param {AgentTunnel} tunnel
+ * @returns {string} '' when there is no mismatch
+ */
+export function mismatchLabel(tunnel) {
+  return MISMATCH_LABELS[tunnel.mismatch] ?? tunnel.mismatch
+}
+
 export function hasProxyFunction(tunnel) {
   return tunnel.agentProxy || tunnel.snmpProxy || tunnel.snmpTrapProxy || tunnel.syslogProxy
 }
@@ -99,6 +114,7 @@ export function tunnelFilterFields(tunnel, nodeName) {
   return [
     String(tunnel.id),
     tunnel.bound ? 'bound' : 'unbound',
+    mismatchLabel(tunnel),
     tunnel.bound ? nodeName : '',
     tunnel.address,
     tunnel.bound ? String(tunnel.activeChannelCount) : '',

@@ -4,6 +4,7 @@ import {
   adaptAgentTunnel,
   bindBlockedReason,
   hasProxyFunction,
+  mismatchLabel,
   tunnelFilterFields,
   waitForBoundTunnel,
 } from '../agentTunnels'
@@ -43,6 +44,12 @@ describe('adaptAgentTunnel', () => {
     })
   })
 
+  it('reads the mismatch reason, and none from null or a server that does not send it', () => {
+    expect(adaptAgentTunnel({ ...RAW, mismatch: 'address' }).mismatch).toBe('address')
+    expect(adaptAgentTunnel({ ...RAW, mismatch: null }).mismatch).toBe('')
+    expect(adaptAgentTunnel(RAW).mismatch).toBe('')
+  })
+
   it('treats the null GUID as no agent id', () => {
     const tunnel = adaptAgentTunnel({ ...RAW, agentId: '00000000-0000-0000-0000-000000000000' })
     expect(tunnel.agentId).toBe('')
@@ -56,6 +63,18 @@ describe('adaptAgentTunnel', () => {
 
   it('survives an address the server left out', () => {
     expect(adaptAgentTunnel({ ...RAW, address: null }).address).toBe('')
+  })
+})
+
+describe('mismatchLabel', () => {
+  it('names the two reasons and is empty without one', () => {
+    expect(mismatchLabel(adaptAgentTunnel({ ...RAW, mismatch: 'identity' }))).toBe('Identity')
+    expect(mismatchLabel(adaptAgentTunnel({ ...RAW, mismatch: 'address' }))).toBe('Address')
+    expect(mismatchLabel(adaptAgentTunnel(RAW))).toBe('')
+  })
+
+  it('shows a reason it does not know as sent', () => {
+    expect(mismatchLabel(adaptAgentTunnel({ ...RAW, mismatch: 'zone' }))).toBe('zone')
   })
 })
 
@@ -90,6 +109,11 @@ describe('tunnelFilterFields', () => {
     expect(fields).toContain('unbound')
     expect(fields).toContain('203.0.113.24')
     expect(fields).not.toContain('ignored')
+  })
+
+  it('matches the mismatch reason', () => {
+    const fields = tunnelFilterFields(adaptAgentTunnel({ ...RAW, mismatch: 'address' }), '')
+    expect(fields).toContain('Address')
   })
 
   it('includes the node name and channel count of a bound tunnel', () => {
