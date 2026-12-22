@@ -7,16 +7,17 @@ import { useToast } from 'primevue/usetoast'
 import CreateDialogShell from '@/components/objects/CreateDialogShell.vue'
 import FormField from '@/components/common/FormField.vue'
 import { useCreateObjectDialog } from '@/composables/useCreateObjectDialog'
-import { useUpdateDataCenterGroup } from '@/queries/useDataCenterQueries'
+import { useComputationProviders, useUpdateDataCenterGroup } from '@/queries/useDataCenterQueries'
 import { getClassLabel } from '@/utils/objectUtils'
 import {
   COOLING_ZONE_TYPE_OPTIONS,
   FEED_TAG_MAX_LENGTH,
   LIMITS,
   NEW_ROOM_GRID,
+  NO_PROVIDER_LABEL,
   POWER_DOMAIN_TYPE_OPTIONS,
-  PROVIDER_ID_MAX_LENGTH,
   ROOM_TYPE_OPTIONS,
+  computationProviderOptions,
   createFormDefaults,
   createPayloadFields,
 } from '@/utils/dataCenterProperties'
@@ -38,6 +39,15 @@ const form = ref(createFormDefaults(props.objectClass))
 
 const classLabel = computed(() => getClassLabel(props.objectClass))
 const isValid = computed(() => name.value.trim().length > 0)
+
+const {
+  data: providers,
+  isLoading: providersLoading,
+  isError: providersFailed,
+} = useComputationProviders({
+  enabled: () => props.visible && props.objectClass === 'Facility',
+})
+const providerOptions = computed(() => computationProviderOptions(providers.value))
 
 function resetForm() {
   name.value = ''
@@ -112,13 +122,17 @@ async function onCreate() {
     <template v-if="objectClass === 'Facility'">
       <FormField
         label="Computation provider"
-        hint="Leave empty to turn the KPI engine off for this facility."
+        :error="providersFailed ? 'Cannot read the list of providers from the server.' : ''"
         v-slot="{ id, describedBy }"
       >
-        <InputText
-          :id="id"
+        <Select
           v-model="form.providerId"
-          :maxlength="PROVIDER_ID_MAX_LENGTH"
+          :input-id="id"
+          :options="providerOptions"
+          :placeholder="NO_PROVIDER_LABEL"
+          option-label="label"
+          option-value="value"
+          :loading="providersLoading"
           :aria-describedby="describedBy"
           size="small"
         />

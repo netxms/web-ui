@@ -1,16 +1,23 @@
 <script setup>
+import { computed } from 'vue'
 import InputNumber from 'primevue/inputnumber'
-import InputText from 'primevue/inputtext'
+import Select from 'primevue/select'
 import FormField from '@/components/common/FormField.vue'
-import { LIMITS, PROVIDER_ID_MAX_LENGTH } from '@/utils/dataCenterProperties'
+import { useComputationProviders } from '@/queries/useDataCenterQueries'
+import { LIMITS, NO_PROVIDER_LABEL, computationProviderOptions } from '@/utils/dataCenterProperties'
 
 /* eslint-disable vue/no-mutating-props */
-defineProps({
+const props = defineProps({
   draft: { type: Object, required: true },
   object: { type: Object, required: true },
   sectionId: { type: String, required: true },
   sectionLabel: { type: String, required: true },
 })
+
+const { data: providers, isLoading, isError } = useComputationProviders()
+const providerOptions = computed(() =>
+  computationProviderOptions(providers.value, props.object.facility?.providerId ?? ''),
+)
 </script>
 
 <template>
@@ -20,15 +27,19 @@ defineProps({
       <div class="form-fields">
         <FormField
           label="Computation provider"
-          hint="Leave empty to turn the KPI engine off for this facility."
+          :error="isError ? 'Cannot read the list of providers from the server.' : ''"
           v-slot="{ id, describedBy }"
         >
-          <InputText
-            :id="id"
+          <Select
             v-model="draft.facility.providerId"
-            :maxlength="PROVIDER_ID_MAX_LENGTH"
+            :input-id="id"
+            :options="providerOptions"
+            :placeholder="NO_PROVIDER_LABEL"
+            option-label="label"
+            option-value="value"
+            :loading="isLoading"
             :aria-describedby="describedBy"
-            class="form-input monospace"
+            class="provider-input"
           />
         </FormField>
         <FormField
@@ -56,3 +67,10 @@ defineProps({
 </template>
 
 <style src="./dataCenterSection.css" scoped />
+
+<style scoped>
+.provider-input {
+  width: 26rem;
+  max-width: 100%;
+}
+</style>

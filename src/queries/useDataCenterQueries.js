@@ -14,7 +14,7 @@ import { dciValueKey } from '@/utils/dciValues'
 import { mapConcurrent } from '@/utils/concurrencyLimit'
 import { dciStatusCode } from '@/utils/dciCodes'
 import { metricItems, namedItems, taggedItems } from '@/utils/dataCenter'
-import { MODERATE_TIER, VOLATILE_TIER } from './config'
+import { MODERATE_TIER, STATIC_TIER, VOLATILE_TIER } from './config'
 
 export const dataCenterKeys = {
   all: () => ['dataCenter'],
@@ -24,6 +24,7 @@ export const dataCenterKeys = {
   values: (keys) => ['dataCenter', 'values', keys],
   powerDomain: (id) => ['dataCenter', 'powerDomain', id],
   coolingZone: (id) => ['dataCenter', 'coolingZone', id],
+  kpiCatalog: () => ['dataCenter', 'kpiCatalog'],
 }
 
 /** Rack statuses change while geometry does not, hence the poll. */
@@ -206,6 +207,21 @@ export function useSaveFloorPlan() {
         }
       }
     },
+  })
+}
+
+/**
+ * KPI computation providers registered on the server, ordered by id.
+ *
+ * @param {{ enabled?: import('vue').MaybeRefOrGetter<boolean> }} [options]
+ */
+export function useComputationProviders({ enabled = true } = {}) {
+  return useQuery({
+    queryKey: dataCenterKeys.kpiCatalog(),
+    queryFn: ({ signal }) => dataCenterApi.getKpiCatalog({ signal }),
+    select: (catalog) => catalog.providers ?? [],
+    enabled: computed(() => toValue(enabled)),
+    ...STATIC_TIER,
   })
 }
 

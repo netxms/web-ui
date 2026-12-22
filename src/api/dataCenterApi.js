@@ -95,6 +95,11 @@ const roomPlacement = configGroup('room-placement', 'roomPlacement')
 export const getFacilityConfig = facility.read
 export const updateFacilityConfig = facility.update
 
+/** `{ slots, providers, definitionSets, declarationKeys }` of the server's KPI engine. */
+export function getKpiCatalog(options) {
+  return get('/v1/kpi/catalog', options)
+}
+
 /** `{ domainType, feedTag, ratedPower }`, rated power in watts (0 = undeclared). */
 export const getPowerDomainConfig = powerDomain.read
 export const updatePowerDomainConfig = powerDomain.update

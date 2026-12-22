@@ -10,9 +10,10 @@ window.matchMedia ??= () => ({
   removeEventListener: () => {},
 })
 
-const { mutateAsync, updateGroup, toastAdd } = vi.hoisted(() => ({
+const { mutateAsync, updateGroup, useComputationProviders, toastAdd } = vi.hoisted(() => ({
   mutateAsync: vi.fn(),
   updateGroup: vi.fn(),
+  useComputationProviders: vi.fn(),
   toastAdd: vi.fn(),
 }))
 
@@ -22,6 +23,7 @@ vi.mock('@/queries/useObjectQueries', () => ({
 }))
 vi.mock('@/queries/useDataCenterQueries', () => ({
   useUpdateDataCenterGroup: () => ({ mutateAsync: updateGroup }),
+  useComputationProviders,
 }))
 
 const CreateDataCenterObjectDialog = (await import('../CreateDataCenterObjectDialog.vue')).default
@@ -61,6 +63,12 @@ beforeEach(() => {
   updateGroup.mockReset()
   updateGroup.mockResolvedValue({})
   toastAdd.mockReset()
+  useComputationProviders.mockReset()
+  useComputationProviders.mockReturnValue({
+    data: ref([{ id: 'kpidirect', version: '1.0', displayName: 'Direct computation' }]),
+    isLoading: ref(false),
+    isError: ref(false),
+  })
 })
 
 describe('CreateDataCenterObjectDialog', () => {
@@ -128,6 +136,43 @@ describe('CreateDataCenterObjectDialog', () => {
       parentId: 2,
       settlementLag: 5,
     })
+  })
+
+  it('offers the registered computation providers and posts the selected one', async () => {
+    const wrapper = await mountDialog('Facility', { id: 2, class: 'ServiceRoot' })
+    const provider = wrapper.findComponent({ name: 'Select' })
+    expect(provider.text()).toContain('None (KPI engine disabled)')
+    expect(provider.props('options').map((option) => option.label)).toEqual([
+      'None (KPI engine disabled)',
+      'Direct computation (kpidirect 1.0)',
+    ])
+
+    provider.vm.$emit('update:modelValue', 'kpidirect')
+    await create(wrapper, 'DC-Gamma')
+    expect(mutateAsync.mock.calls[0][0]).toMatchObject({
+      class: 'Facility',
+      providerId: 'kpidirect',
+    })
+  })
+
+  it('says when the providers cannot be read, and still creates the facility', async () => {
+    useComputationProviders.mockReturnValue({
+      data: ref(undefined),
+      isLoading: ref(false),
+      isError: ref(true),
+    })
+    const wrapper = await mountDialog('Facility', { id: 2, class: 'ServiceRoot' })
+    expect(wrapper.find('[role="alert"]').text()).toContain('Cannot read the list of providers')
+    await create(wrapper, 'DC-Delta')
+    expect(mutateAsync.mock.calls[0][0]).not.toHaveProperty('providerId')
+  })
+
+  it('reads the providers only for a facility', async () => {
+    const enabled = () => useComputationProviders.mock.lastCall[0].enabled()
+    await mountDialog('CoolingZone')
+    expect(enabled()).toBe(false)
+    await mountDialog('Facility')
+    expect(enabled()).toBe(true)
   })
 
   it('does not post without a name', async () => {

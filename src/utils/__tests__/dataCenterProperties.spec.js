@@ -2,6 +2,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   adaptPropertyGroup,
+  computationProviderOptions,
   createFormDefaults,
   createPayloadFields,
   propertyGroupPatch,
@@ -93,5 +94,31 @@ describe('createPayloadFields', () => {
     expect(
       createPayloadFields('PowerDomain', { domainType: 'UPS', feedTag: '', ratedPower: 0 }),
     ).toEqual({ domainType: 'UPS', ratedPower: 0 })
+  })
+})
+
+describe('computationProviderOptions', () => {
+  const none = { value: '', label: 'None (KPI engine disabled)' }
+  const providers = [{ id: 'kpidirect', version: '1.0', displayName: 'Direct computation' }]
+  const direct = { value: 'kpidirect', label: 'Direct computation (kpidirect 1.0)' }
+
+  it('lists the registered providers after the empty choice', () => {
+    expect(computationProviderOptions(providers)).toEqual([none, direct])
+    expect(computationProviderOptions(providers, 'kpidirect')).toEqual([none, direct])
+  })
+
+  it('keeps a current provider that is not registered', () => {
+    expect(computationProviderOptions(providers, 'eed')).toEqual([
+      none,
+      direct,
+      { value: 'eed', label: 'eed (not registered)' },
+    ])
+  })
+
+  it('does not call the current provider unregistered before the list is read', () => {
+    expect(computationProviderOptions(undefined, 'eed')).toEqual([
+      none,
+      { value: 'eed', label: 'eed' },
+    ])
   })
 })

@@ -1,0 +1,14 @@
+{
+  "slots": [],
+  "providers": [
+    {
+      "id": "kpidirect",
+      "version": "1.0",
+      "displayName": "Direct computation",
+      "commercial": false,
+      "coverageLevel": null
+    }
+  ],
+  "definitionSets": [],
+  "declarationKeys": []
+}

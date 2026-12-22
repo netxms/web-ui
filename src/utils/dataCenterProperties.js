@@ -38,9 +38,35 @@ export function optionLabel(options, value) {
   return options.find((option) => option.value === value)?.label ?? value ?? ''
 }
 
-/** Server limits: `m_feedTag[16]`, `m_providerId` column width. */
+// Also the selector's placeholder: PrimeVue's Select shows no label for an empty string value.
+export const NO_PROVIDER_LABEL = 'None (KPI engine disabled)'
+
+/**
+ * Choices for a facility's computation provider; the empty id turns the KPI engine off.
+ *
+ * @param {Array<{id: string, version: string, displayName: string}>} [providers] - registered on
+ *   the server; undefined until they are read
+ * @param {string} [currentId] - the facility's provider, listed even when it is not registered
+ */
+export function computationProviderOptions(providers, currentId = '') {
+  const options = [
+    { value: '', label: NO_PROVIDER_LABEL },
+    ...(providers ?? []).map((p) => ({
+      value: p.id,
+      label: `${p.displayName} (${p.id} ${p.version})`,
+    })),
+  ]
+  if (!options.some((option) => option.value === currentId)) {
+    options.push({
+      value: currentId,
+      label: providers ? `${currentId} (not registered)` : currentId,
+    })
+  }
+  return options
+}
+
+/** Server limit: `m_feedTag[16]`. */
 export const FEED_TAG_MAX_LENGTH = 15
-export const PROVIDER_ID_MAX_LENGTH = 63
 
 export const LIMITS = {
   settlementLag: { min: 0, max: 365 },
