@@ -98,6 +98,7 @@ describe('describeMacHit', () => {
   it('carries the raw summaries through for per-cell links', () => {
     const row = describeMacHit(fullHit())
     expect(row.ownerObject?.id).toBe(101)
+    expect(row.ifaceObject?.id).toBe(202)
     expect(row.switchObject?.id).toBe(301)
     expect(row.portObject?.id).toBe(302)
   })

@@ -198,6 +198,12 @@ function onRowContextMenu({ event, row }) {
           >{{ row.ownerName }}</AppLink
         >
         <AppLink
+          v-else-if="col.id === 'interface' && cellTarget(row.ifaceObject)"
+          :to="cellTarget(row.ifaceObject)"
+          class="cell-link"
+          >{{ row.ifaceName }}</AppLink
+        >
+        <AppLink
           v-else-if="col.id === 'switch' && cellTarget(row.switchObject)"
           :to="cellTarget(row.switchObject)"
           class="cell-link"

@@ -42,6 +42,7 @@ export function describeMacHit(hit) {
     switchName: nameFor(swNode, hit.nodeId),
     portName: nameFor(swIface, hit.interfaceId),
     ownerObject: owner,
+    ifaceObject: ownerIface,
     switchObject: swNode,
     portObject: swIface,
     mac: hit.localMacAddress,
