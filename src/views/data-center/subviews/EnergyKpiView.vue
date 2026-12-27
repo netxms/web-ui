@@ -1,0 +1,247 @@
+<script setup>
+/**
+ * Energy KPIs of a facility: the derived results, and the gap map that explains what they lack.
+ * Section, period and selected slot live in the route query (`section`, `period`, `from`, `to`,
+ * `slot`).
+ */
+import { computed, inject, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import AppLink from '@/components/common/AppLink.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
+import QueryErrorState from '@/components/common/QueryErrorState.vue'
+import KpiGapMap from '@/components/data-center/kpi/KpiGapMap.vue'
+import KpiPeriodSelect from '@/components/data-center/kpi/KpiPeriodSelect.vue'
+import KpiResults from '@/components/data-center/kpi/KpiResults.vue'
+import { isDemoDataCenterId } from '@/api/dataCenterApi'
+import { useKpiGapMap, useKpiStatus, useKpiWindow } from '@/queries/useKpiQueries'
+import { kpiText, periodFromQuery, periodRange, periodToQuery } from '@/utils/kpiDisplay'
+import { objectTarget } from '@/utils/routeTargets'
+
+const props = defineProps({
+  /** Facility */
+  object: { type: Object, required: true },
+})
+
+const SECTIONS = [
+  { id: 'results', label: 'Results' },
+  { id: 'gaps', label: 'Gap map' },
+]
+
+const route = useRoute()
+const router = useRouter()
+
+const isDemo = computed(() => isDemoDataCenterId(props.object.id))
+/** Null for the demo facility, which the server does not have. */
+const facilityId = computed(() => (isDemo.value ? null : props.object.id))
+
+const section = computed(() => (route.query.section === 'gaps' ? 'gaps' : 'results'))
+const period = computed(() => periodFromQuery(route.query))
+const range = computed(() => periodRange(period.value))
+
+/** This view with parts of its query replaced. */
+function viewTarget(query) {
+  return { name: route.name, params: route.params, query: { ...route.query, ...query } }
+}
+
+const sectionTarget = (id) => viewTarget({ section: id === 'results' ? undefined : id })
+const slotTarget = (slot) => viewTarget({ section: 'gaps', slot })
+
+function setPeriod(value) {
+  router.replace(viewTarget(periodToQuery(value)))
+}
+
+const status = useKpiStatus(facilityId)
+const results = useKpiWindow(() => (section.value === 'results' ? facilityId.value : null), range)
+const gaps = useKpiGapMap(() => (section.value === 'gaps' ? facilityId.value : null), range)
+const active = computed(() => (section.value === 'gaps' ? gaps : results))
+
+const refreshSignal = inject('viewRefreshSignal', null)
+if (refreshSignal) {
+  watch(refreshSignal, () => {
+    if (!facilityId.value) return
+    status.refetch()
+    active.value.refetch()
+  })
+}
+
+const engine = computed(() => status.data.value ?? null)
+const skipReason = computed(() => {
+  if (!engine.value) return null
+  return engine.value.skipReason ?? (engine.value.enabled ? null : 'ENGINE_DISABLED')
+})
+const settingsTarget = computed(() =>
+  objectTarget(props.object, 'properties', { query: { section: 'facility' } }),
+)
+
+const engineFacts = computed(() => {
+  const s = engine.value
+  if (!s) return []
+  return [
+    {
+      label: 'Provider',
+      value: [s.providerId, s.methodVersion].filter(Boolean).join(' ') || 'none',
+    },
+    { label: 'Last computed day', value: s.lastComputedDay ?? 'none' },
+    { label: 'Last settled day', value: s.lastSettledDay ?? 'none' },
+    { label: 'Provisional days', value: s.provisionalDays },
+  ]
+})
+</script>
+
+<template>
+  <div class="energy-kpi">
+    <EmptyState
+      v-if="isDemo"
+      icon="pi pi-percentage"
+      title="No KPIs for the demo facility"
+      message="Energy KPIs are computed on the server, which does not have this facility."
+    />
+
+    <template v-else>
+      <div class="ek-toolbar">
+        <nav class="ek-sections" aria-label="Energy KPI sections">
+          <AppLink
+            v-for="entry in SECTIONS"
+            :key="entry.id"
+            :to="sectionTarget(entry.id)"
+            class="ek-section"
+            :class="{ 'ek-section--active': entry.id === section }"
+            :aria-current="entry.id === section ? 'page' : undefined"
+          >
+            {{ entry.label }}
+          </AppLink>
+        </nav>
+        <KpiPeriodSelect :model-value="period" @update:model-value="setPeriod" />
+        <i
+          v-if="active.isFetching.value"
+          class="pi pi-spin pi-spinner ek-muted"
+          aria-hidden="true"
+        />
+      </div>
+
+      <div v-if="skipReason" class="ek-banner" role="status">
+        <i class="pi pi-exclamation-triangle" aria-hidden="true" />
+        <span :title="skipReason">{{ kpiText('skip', skipReason) }}</span>
+        <AppLink v-if="skipReason === 'ENGINE_DISABLED'" :to="settingsTarget" class="ek-link">
+          Select a provider
+        </AppLink>
+      </div>
+
+      <QueryErrorState
+        v-if="status.isError.value"
+        :error="status.error.value"
+        :retrying="status.isFetching.value"
+        @retry="status.refetch()"
+      />
+      <dl v-else class="ek-facts">
+        <div v-for="fact in engineFacts" :key="fact.label">
+          <dt>{{ fact.label }}</dt>
+          <dd>{{ fact.value }}</dd>
+        </div>
+      </dl>
+
+      <KpiResults
+        v-if="section === 'results'"
+        :result="results.data.value ?? null"
+        :error="results.error.value"
+        :loading="results.isFetching.value"
+        :slot-target="slotTarget"
+        @retry="results.refetch()"
+      />
+      <KpiGapMap
+        v-else
+        :gap-map="gaps.data.value ?? null"
+        :error="gaps.error.value"
+        :loading="gaps.isFetching.value"
+        :selected-slot="typeof route.query.slot === 'string' ? route.query.slot : null"
+        :slot-target="slotTarget"
+        @retry="gaps.refetch()"
+      />
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.energy-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem;
+  height: 100%;
+  overflow-y: auto;
+  container-type: inline-size;
+}
+
+.energy-kpi > * {
+  flex-shrink: 0;
+}
+
+.ek-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.ek-sections {
+  display: inline-flex;
+  padding: 0.2rem;
+  border-radius: var(--p-border-radius-md);
+  background: color-mix(in srgb, var(--p-text-color) 7%, var(--p-content-background));
+}
+
+.ek-section {
+  padding: 0.3rem 0.75rem;
+  border-radius: var(--p-border-radius-sm);
+  font-size: 0.875rem;
+  color: var(--p-text-muted-color);
+}
+
+.ek-section--active {
+  background: var(--p-content-background);
+  color: var(--p-text-color);
+  font-weight: 600;
+}
+
+.ek-muted {
+  color: var(--p-text-muted-color);
+}
+
+.ek-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--p-border-radius-md);
+  font-size: 0.875rem;
+  background: var(--netxms-status-warning-bg);
+  color: var(--netxms-status-warning-text);
+}
+
+.ek-link {
+  text-decoration: underline;
+}
+
+.ek-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.ek-facts > div {
+  display: inline-flex;
+  gap: 0.375rem;
+}
+
+.ek-facts dt {
+  color: var(--p-text-muted-color);
+}
+
+.ek-facts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+</style>

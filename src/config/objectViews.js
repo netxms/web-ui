@@ -102,6 +102,13 @@ export const OBJECT_VIEW_GROUPS = {
         objectClasses: ['Facility', 'CoolingZone'],
         leading: true,
       },
+      {
+        id: 'energyKpi',
+        label: 'Energy KPI',
+        icon: 'pi pi-percentage',
+        objectClasses: ['Facility'],
+        leading: true,
+      },
     ],
   },
   monitoring: {

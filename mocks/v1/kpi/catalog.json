@@ -1,5 +1,168 @@
 {
-  "slots": [],
+  "slots": [
+    {
+      "tag": "eed.edc",
+      "kind": "ENERGY",
+      "unit": "kWh",
+      "tier": "FIRST_CLASS",
+      "component": "EDC_GROSS",
+      "bindableAt": [
+        "Facility",
+        "PowerDomain"
+      ],
+      "domainTypes": [
+        "GRID_ENTRY"
+      ],
+      "sourceKinds": [],
+      "qualifierRequiredAt": [],
+      "parent": null
+    },
+    {
+      "tag": "eed.edc_bg",
+      "kind": "ENERGY",
+      "unit": "kWh",
+      "tier": "FIRST_CLASS",
+      "component": "EDC_BG",
+      "bindableAt": [
+        "PowerDomain"
+      ],
+      "domainTypes": [
+        "GENERATOR"
+      ],
+      "sourceKinds": [
+        "NON_LOW_EMISSION"
+      ],
+      "qualifierRequiredAt": [],
+      "parent": "eed.edc"
+    },
+    {
+      "tag": "eed.res_os",
+      "kind": "ENERGY",
+      "unit": "kWh",
+      "tier": "FIRST_CLASS",
+      "component": "RES_OS",
+      "bindableAt": [
+        "Facility",
+        "PowerDomain"
+      ],
+      "domainTypes": [
+        "GENERATOR"
+      ],
+      "sourceKinds": [
+        "RENEWABLE"
+      ],
+      "qualifierRequiredAt": [],
+      "parent": "eed.edc"
+    },
+    {
+      "tag": "eed.eit",
+      "kind": "ENERGY",
+      "unit": "kWh",
+      "tier": "FIRST_CLASS",
+      "component": "EIT",
+      "bindableAt": [
+        "Facility",
+        "PowerDomain",
+        "Rack"
+      ],
+      "domainTypes": [],
+      "sourceKinds": [],
+      "qualifierRequiredAt": [
+        "Rack"
+      ],
+      "parent": null
+    },
+    {
+      "tag": "eed.win",
+      "kind": "VOLUME",
+      "unit": "m3",
+      "tier": "FIRST_CLASS",
+      "component": "WIN",
+      "bindableAt": [
+        "Facility"
+      ],
+      "domainTypes": [],
+      "sourceKinds": [],
+      "qualifierRequiredAt": [],
+      "parent": null
+    },
+    {
+      "tag": "eed.win_fre",
+      "kind": "VOLUME",
+      "unit": "m3",
+      "tier": "FIRST_CLASS",
+      "component": "WIN_FRE",
+      "bindableAt": [
+        "Facility"
+      ],
+      "domainTypes": [],
+      "sourceKinds": [],
+      "qualifierRequiredAt": [],
+      "parent": "eed.win"
+    },
+    {
+      "tag": "eed.reuse",
+      "kind": "ENERGY",
+      "unit": "kWh",
+      "tier": "FIRST_CLASS",
+      "component": "REUSE",
+      "bindableAt": [
+        "Facility",
+        "CoolingZone"
+      ],
+      "domainTypes": [],
+      "sourceKinds": [],
+      "qualifierRequiredAt": [],
+      "parent": null
+    },
+    {
+      "tag": "eed.reuse_upgrade",
+      "kind": "ENERGY",
+      "unit": "kWh",
+      "tier": "FIRST_CLASS",
+      "component": "HU",
+      "bindableAt": [
+        "Facility",
+        "CoolingZone"
+      ],
+      "domainTypes": [],
+      "sourceKinds": [],
+      "qualifierRequiredAt": [],
+      "parent": null
+    },
+    {
+      "tag": "power.feed",
+      "kind": "POWER",
+      "unit": "kW",
+      "tier": "FIRST_CLASS",
+      "component": null,
+      "bindableAt": [
+        "PowerDomain",
+        "Rack"
+      ],
+      "domainTypes": [],
+      "sourceKinds": [],
+      "qualifierRequiredAt": [
+        "Rack"
+      ],
+      "parent": null
+    },
+    {
+      "tag": "cooling.energy",
+      "kind": "ENERGY",
+      "unit": "kWh",
+      "tier": "FIRST_CLASS",
+      "component": null,
+      "bindableAt": [
+        "Facility",
+        "CoolingZone"
+      ],
+      "domainTypes": [],
+      "sourceKinds": [],
+      "qualifierRequiredAt": [],
+      "parent": null
+    }
+  ],
   "providers": [
     {
       "id": "kpidirect",
@@ -9,6 +172,19 @@
       "coverageLevel": null
     }
   ],
-  "definitionSets": [],
+  "definitionSets": [
+    {
+      "id": "EED-2026",
+      "version": "2",
+      "displayName": "Delegated Regulation (EU) 2024/1364 with data centre rating scheme",
+      "parameters": {
+        "minimumEitBasis": 2,
+        "wueUnitScale": 1000.0,
+        "classRoundingDecimals": -1,
+        "capLeef": false,
+        "ncMaxAssetAgeYears": 10
+      }
+    }
+  ],
   "declarationKeys": []
 }

@@ -738,6 +738,7 @@ const DEFAULT_VISIBLE_VIEW_IDS = [
   'floorPlan',
   'power',
   'cooling',
+  'energyKpi',
   'nodeTraffic',
   'pointTraffic',
   'conversations',
@@ -1474,6 +1475,7 @@ const viewComponents = {
   floorPlan: () => import('@/views/data-center/subviews/FloorPlanView.vue'),
   power: () => import('@/views/data-center/subviews/PowerChainView.vue'),
   cooling: () => import('@/views/data-center/subviews/CoolingView.vue'),
+  energyKpi: () => import('@/views/data-center/subviews/EnergyKpiView.vue'),
 }
 
 const activeViewComponent = computed(() => {
