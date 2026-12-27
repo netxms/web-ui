@@ -1,6 +1,6 @@
 /**
  * Per-object access rights (OBJECT_ACCESS_* bitmasks stored in each object's ACL) and user/group
- * id helpers; system-level rights are in systemRights.js. Bit 31 is in use and JS bitwise
+ * id helpers; system-level rights are in systemRights.js. Masks go past bit 31 and JS bitwise
  * operators are signed 32-bit, so the helpers do the math in BigInt and return plain Numbers.
  */
 
@@ -187,6 +187,13 @@ export const OBJECT_ACCESS_RIGHTS = Object.freeze([
     api: 'pushData',
     mask: 0x00000400,
     label: 'Push data',
+    group: 'Data',
+  },
+  {
+    key: 'MANAGE_KPI',
+    api: 'manageKpi',
+    mask: 0x100000000,
+    label: 'Manage energy KPI',
     group: 'Data',
   },
   {

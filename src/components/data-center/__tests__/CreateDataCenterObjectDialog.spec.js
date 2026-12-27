@@ -138,6 +138,23 @@ describe('CreateDataCenterObjectDialog', () => {
     })
   })
 
+  it('takes an energy source for a generator domain only', async () => {
+    const wrapper = await mountDialog('PowerDomain')
+    const [domainType, sourceKind] = wrapper.findAllComponents({ name: 'Select' })
+    expect(sourceKind.props('disabled')).toBe(true)
+
+    await domainType.vm.$emit('update:modelValue', 'GENERATOR')
+    await flushPromises()
+    expect(sourceKind.props('disabled')).toBe(false)
+    sourceKind.vm.$emit('update:modelValue', 'NON_LOW_EMISSION')
+    await create(wrapper, 'GEN-1')
+    expect(mutateAsync.mock.calls[0][0]).toMatchObject({
+      class: 'PowerDomain',
+      domainType: 'GENERATOR',
+      sourceKind: 'NON_LOW_EMISSION',
+    })
+  })
+
   it('offers the registered computation providers and posts the selected one', async () => {
     const wrapper = await mountDialog('Facility', { id: 2, class: 'ServiceRoot' })
     const provider = wrapper.findComponent({ name: 'Select' })

@@ -81,6 +81,7 @@
   "powerDomain": {
     "domainType": "GENERATOR",
     "feedTag": "",
-    "ratedPower": 1250000
+    "ratedPower": 1250000,
+    "sourceKind": "NON_LOW_EMISSION"
   }
 }

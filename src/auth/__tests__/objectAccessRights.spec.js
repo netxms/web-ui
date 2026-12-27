@@ -25,10 +25,10 @@ describe('isGroupId', () => {
 })
 
 describe('OBJECT_ACCESS_RIGHTS', () => {
-  it('defines 32 unique single-bit masks', () => {
-    expect(OBJECT_ACCESS_RIGHTS).toHaveLength(32)
+  it('defines 33 unique single-bit masks', () => {
+    expect(OBJECT_ACCESS_RIGHTS).toHaveLength(33)
     const masks = OBJECT_ACCESS_RIGHTS.map((r) => r.mask)
-    expect(new Set(masks).size).toBe(32)
+    expect(new Set(masks).size).toBe(33)
     for (const mask of masks) {
       // single bit set
       expect(BigInt(mask) & (BigInt(mask) - 1n)).toBe(0n)
@@ -36,9 +36,8 @@ describe('OBJECT_ACCESS_RIGHTS', () => {
     }
   })
 
-  it('covers all 32 low bits, including OBJECT_ACCESS_EXECUTE_SCRIPT', () => {
-    expect(FULL_ACCESS_MASK).toBe(0xffffffff)
-    expect(OBJECT_ACCESS_RIGHTS.some((r) => r.mask === 0x80000000)).toBe(true)
+  it('covers bits 0 to 32 without a gap', () => {
+    expect(FULL_ACCESS_MASK).toBe(0x1ffffffff)
   })
 
   it('names every right with a unique key', () => {
@@ -52,6 +51,7 @@ describe('OBJECT_ACCESS_RIGHTS', () => {
     expect(OBJECT_ACCESS.READ).toBe(0x00000001)
     expect(OBJECT_ACCESS.DELETE).toBe(0x00000008)
     expect(OBJECT_ACCESS.EXECUTE_SCRIPT).toBe(0x80000000)
+    expect(OBJECT_ACCESS.MANAGE_KPI).toBe(0x100000000)
   })
 
   it('FULL_ACCESS_MASK is the OR of all masks', () => {
@@ -86,6 +86,14 @@ describe('bit helpers', () => {
     expect(hasAccessBit(cleared, 0x80000000)).toBe(false)
   })
 
+  it('sets and clears bit 32 without touching the low bits', () => {
+    const access = setAccessBit(0xffffffff, 0x100000000, true)
+    expect(access).toBe(0x1ffffffff)
+    expect(setAccessBit(access, 0x100000000, false)).toBe(0xffffffff)
+    expect(setAccessBit(access, 0x1, false)).toBe(0x1fffffffe)
+    expect(hasAccessBit(0xffffffff, 0x100000000)).toBe(false)
+  })
+
   it('never produces a negative mask', () => {
     let access = 0
     for (const right of OBJECT_ACCESS_RIGHTS) {
@@ -103,6 +111,7 @@ describe('summarizeAccess', () => {
     expect(summarizeAccess(0x1 | 0x2 | 0x4 | 0x8 | 0x10)).toBe('Read +4')
     expect(summarizeAccess(FULL_ACCESS_MASK)).toBe('Full access')
     expect(summarizeAccess(0x80000000)).toBe('Execute scripts')
+    expect(summarizeAccess(0xffffffff)).toBe('Read +31')
   })
 })
 
@@ -152,6 +161,7 @@ describe('OBJECT_RIGHT_API_NAMES', () => {
     expect(new Set(names).size).toBe(names.length)
     expect(OBJECT_RIGHT_API_NAMES.EXECUTE_SCRIPT).toBe('executeScript')
     expect(OBJECT_RIGHT_API_NAMES.MAINTENANCE).toBe('controlMaintenanceMode')
+    expect(OBJECT_RIGHT_API_NAMES.MANAGE_KPI).toBe('manageKpi')
     expect(OBJECT_RIGHT_API_NAMES.CREATE).toBe('createChildObjects')
   })
 })

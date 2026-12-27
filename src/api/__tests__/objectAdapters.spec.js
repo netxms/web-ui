@@ -927,14 +927,20 @@ describe('adaptObject data center classes', () => {
     const raw = {
       id: 2090000010,
       class: 'PowerDomain',
-      name: 'UPS-A',
-      powerDomain: { domainType: 'UPS', feedTag: 'A', ratedPower: 300000 },
+      name: 'PV-A',
+      powerDomain: {
+        domainType: 'GENERATOR',
+        feedTag: 'A',
+        ratedPower: 300000,
+        sourceKind: 'RENEWABLE',
+      },
     }
     const domain = adaptObject(raw)
     expect(domain.powerDomain).toEqual({
       domainType: raw.powerDomain.domainType,
       feedTag: raw.powerDomain.feedTag,
       ratedPower: raw.powerDomain.ratedPower,
+      sourceKind: raw.powerDomain.sourceKind,
     })
     expect(domain.powerDomain).not.toBe(raw.powerDomain)
   })

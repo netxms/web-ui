@@ -13,6 +13,13 @@ export const POWER_DOMAIN_TYPE_OPTIONS = [
   { value: 'OTHER', label: 'Other' },
 ]
 
+export const POWER_SOURCE_KIND_OPTIONS = [
+  { value: 'UNDECLARED', label: 'Undeclared' },
+  { value: 'NON_LOW_EMISSION', label: 'Non-low-emission (diesel, gas)' },
+  { value: 'RENEWABLE', label: 'Renewable' },
+  { value: 'NUCLEAR', label: 'Nuclear' },
+]
+
 export const COOLING_ZONE_TYPE_OPTIONS = [
   { value: 'PLANT', label: 'Cooling plant' },
   { value: 'ZONE', label: 'Thermal zone' },
@@ -80,7 +87,10 @@ export const LIMITS = {
 /** Key of each class's property group in the object document and in its URL. */
 export const PROPERTY_GROUPS = {
   Facility: { key: 'facility', fields: ['settlementLag', 'providerId'] },
-  PowerDomain: { key: 'powerDomain', fields: ['domainType', 'feedTag', 'ratedPower'] },
+  PowerDomain: {
+    key: 'powerDomain',
+    fields: ['domainType', 'feedTag', 'ratedPower', 'sourceKind'],
+  },
   CoolingZone: { key: 'coolingZone', fields: ['zoneType', 'ratedCapacity'] },
   Room: {
     key: 'room',
@@ -113,6 +123,7 @@ export function adaptPropertyGroup(objectClass, group = {}) {
         domainType: group.domainType ?? 'OTHER',
         feedTag: group.feedTag ?? '',
         ratedPower: group.ratedPower ?? 0,
+        sourceKind: group.sourceKind ?? 'UNDECLARED',
       }
     case 'CoolingZone':
       return { zoneType: group.zoneType ?? 'OTHER', ratedCapacity: group.ratedCapacity ?? 0 }
@@ -181,7 +192,7 @@ export function createFormDefaults(objectClass) {
     case 'Facility':
       return { settlementLag: 5, providerId: '' }
     case 'PowerDomain':
-      return { domainType: 'OTHER', feedTag: '', ratedPower: 0 }
+      return { domainType: 'OTHER', feedTag: '', ratedPower: 0, sourceKind: 'UNDECLARED' }
     case 'CoolingZone':
       return { zoneType: 'OTHER', ratedCapacity: 0 }
     case 'Room':
@@ -216,6 +227,7 @@ export function createPayloadFields(objectClass, form) {
         domainType: form.domainType,
         ratedPower: form.ratedPower,
         ...(feedTag ? { feedTag } : {}),
+        ...(form.domainType === 'GENERATOR' ? { sourceKind: form.sourceKind } : {}),
       }
     }
     case 'CoolingZone':

@@ -16,6 +16,7 @@ const ROOM_TYPES = ['COMPUTER_ROOM', 'ELECTRICAL', 'MECHANICAL', 'TELECOM', 'OTH
 const GRID_LABELS = ['NONE', 'LETTERS_NUMBERS', 'NUMBERS_NUMBERS']
 const ELEMENT_TYPES = ['COLUMN', 'WALL', 'RAMP', 'STAIRS', 'DOOR', 'OTHER']
 const POWER_DOMAIN_TYPES = ['GRID_ENTRY', 'GENERATOR', 'UPS', 'PDU', 'BUSWAY', 'OTHER']
+const POWER_SOURCE_KINDS = ['UNDECLARED', 'NON_LOW_EMISSION', 'RENEWABLE', 'NUCLEAR']
 const COOLING_ZONE_TYPES = ['PLANT', 'ZONE', 'OTHER']
 
 /** The server accepts an enum as its name (any case) or its index, and sends the name. */
@@ -96,6 +97,10 @@ const GROUPS = {
       if ('domainType' in patch) {
         next.domainType = enumName(patch.domainType, POWER_DOMAIN_TYPES)
         if (!next.domainType) return null
+      }
+      if ('sourceKind' in patch) {
+        next.sourceKind = enumName(patch.sourceKind, POWER_SOURCE_KINDS)
+        if (!next.sourceKind) return null
       }
       if ('feedTag' in patch) {
         if (patch.feedTag !== null && typeof patch.feedTag !== 'string') return null
@@ -430,6 +435,7 @@ function createdFields(body) {
           domainType: enumName(body.domainType, POWER_DOMAIN_TYPES) ?? 'OTHER',
           feedTag: typeof body.feedTag === 'string' ? body.feedTag.slice(0, 15) : '',
           ratedPower: isInt(body.ratedPower) ? body.ratedPower : 0,
+          sourceKind: enumName(body.sourceKind, POWER_SOURCE_KINDS) ?? 'UNDECLARED',
         },
       }
     case 'CoolingZone':

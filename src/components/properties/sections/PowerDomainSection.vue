@@ -3,7 +3,11 @@ import InputNumber from 'primevue/inputnumber'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
 import FormField from '@/components/common/FormField.vue'
-import { FEED_TAG_MAX_LENGTH, POWER_DOMAIN_TYPE_OPTIONS } from '@/utils/dataCenterProperties'
+import {
+  FEED_TAG_MAX_LENGTH,
+  POWER_DOMAIN_TYPE_OPTIONS,
+  POWER_SOURCE_KIND_OPTIONS,
+} from '@/utils/dataCenterProperties'
 
 /* eslint-disable vue/no-mutating-props */
 defineProps({
@@ -26,6 +30,22 @@ defineProps({
             :options="POWER_DOMAIN_TYPE_OPTIONS"
             option-label="label"
             option-value="value"
+            class="select-input"
+          />
+        </FormField>
+        <FormField
+          label="Energy source"
+          hint="Generator domains only. Decides which generation meters count in energy KPIs."
+          v-slot="{ id, describedBy }"
+        >
+          <Select
+            v-model="draft.powerDomain.sourceKind"
+            :input-id="id"
+            :options="POWER_SOURCE_KIND_OPTIONS"
+            option-label="label"
+            option-value="value"
+            :disabled="draft.powerDomain.domainType !== 'GENERATOR'"
+            :aria-describedby="describedBy"
             class="select-input"
           />
         </FormField>

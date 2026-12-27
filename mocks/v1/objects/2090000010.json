@@ -84,6 +84,7 @@
   "powerDomain": {
     "domainType": "GRID_ENTRY",
     "feedTag": "",
-    "ratedPower": 2000000
+    "ratedPower": 2000000,
+    "sourceKind": "UNDECLARED"
   }
 }

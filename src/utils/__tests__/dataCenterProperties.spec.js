@@ -21,6 +21,16 @@ describe('propertyGroupPatch', () => {
     })
   })
 
+  it('sends a changed energy source', () => {
+    const orig = domain(adaptPropertyGroup('PowerDomain', { domainType: 'GENERATOR' }))
+    expect(orig.powerDomain.sourceKind).toBe('UNDECLARED')
+    const draft = domain({ ...orig.powerDomain, sourceKind: 'NON_LOW_EMISSION' })
+    expect(propertyGroupPatch(draft, orig)).toEqual({
+      group: 'powerDomain',
+      payload: { sourceKind: 'NON_LOW_EMISSION' },
+    })
+  })
+
   it('trims text, and sends cleared text as null', () => {
     const orig = domain({ domainType: 'PDU', feedTag: 'A', ratedPower: 0 })
     expect(propertyGroupPatch(domain({ ...orig.powerDomain, feedTag: ' B ' }), orig)).toEqual({
@@ -94,6 +104,14 @@ describe('createPayloadFields', () => {
     expect(
       createPayloadFields('PowerDomain', { domainType: 'UPS', feedTag: '', ratedPower: 0 }),
     ).toEqual({ domainType: 'UPS', ratedPower: 0 })
+  })
+
+  it('sends the energy source of a generator domain only', () => {
+    const form = { domainType: 'GENERATOR', feedTag: '', ratedPower: 0, sourceKind: 'RENEWABLE' }
+    expect(createPayloadFields('PowerDomain', form)).toMatchObject({ sourceKind: 'RENEWABLE' })
+    expect(createPayloadFields('PowerDomain', { ...form, domainType: 'UPS' })).not.toHaveProperty(
+      'sourceKind',
+    )
   })
 })
 

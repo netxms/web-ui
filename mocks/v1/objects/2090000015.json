@@ -90,6 +90,7 @@
   "powerDomain": {
     "domainType": "PDU",
     "feedTag": "B",
-    "ratedPower": 50000
+    "ratedPower": 50000,
+    "sourceKind": "UNDECLARED"
   }
 }

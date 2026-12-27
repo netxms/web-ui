@@ -16,6 +16,7 @@ import {
   NEW_ROOM_GRID,
   NO_PROVIDER_LABEL,
   POWER_DOMAIN_TYPE_OPTIONS,
+  POWER_SOURCE_KIND_OPTIONS,
   ROOM_TYPE_OPTIONS,
   computationProviderOptions,
   createFormDefaults,
@@ -173,6 +174,18 @@ async function onCreate() {
           />
         </FormField>
       </div>
+      <FormField label="Energy source" hint="Generator domains only" v-slot="{ id, describedBy }">
+        <Select
+          v-model="form.sourceKind"
+          :input-id="id"
+          :options="POWER_SOURCE_KIND_OPTIONS"
+          option-label="label"
+          option-value="value"
+          :disabled="form.domainType !== 'GENERATOR'"
+          :aria-describedby="describedBy"
+          size="small"
+        />
+      </FormField>
       <FormField label="Rated power" hint="0 = not declared" v-slot="{ id, describedBy }">
         <InputNumber
           v-model="form.ratedPower"

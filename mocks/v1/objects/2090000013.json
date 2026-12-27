@@ -84,6 +84,7 @@
   "powerDomain": {
     "domainType": "UPS",
     "feedTag": "B",
-    "ratedPower": 250000
+    "ratedPower": 250000,
+    "sourceKind": "UNDECLARED"
   }
 }

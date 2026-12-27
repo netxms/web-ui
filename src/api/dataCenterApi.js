@@ -100,7 +100,7 @@ export function getKpiCatalog(options) {
   return get('/v1/kpi/catalog', options)
 }
 
-/** `{ domainType, feedTag, ratedPower }`, rated power in watts (0 = undeclared). */
+/** `{ domainType, feedTag, ratedPower, sourceKind }`, rated power in watts (0 = undeclared). */
 export const getPowerDomainConfig = powerDomain.read
 export const updatePowerDomainConfig = powerDomain.update
 
