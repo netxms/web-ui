@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, shallowMount } from '@vue/test-utils'
 import { ref, toValue } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
+import KpiDailyRecords from '@/components/data-center/kpi/KpiDailyRecords.vue'
 import KpiDeclarations from '@/components/data-center/kpi/KpiDeclarations.vue'
 import KpiGapMap from '@/components/data-center/kpi/KpiGapMap.vue'
 import KpiMeteringProfile from '@/components/data-center/kpi/KpiMeteringProfile.vue'
@@ -29,15 +30,19 @@ vi.mock('@/queries/useKpiQueries', () => ({
   useKpiStatus: (id) => query('status', status)(id),
   useKpiWindow: (id, range) => query('window', ref(null))(id, range),
   useKpiGapMap: (id, range) => query('gapMap', ref(null))(id, range),
+  useKpiDailyRecords: (id, range) => query('records', ref(null))(id, range),
   useInvalidateKpi: () => vi.fn(),
 }))
 
 const details = ref(null)
 vi.mock('@/queries/useObjectQueries', () => ({ useObject: () => ({ data: details }) }))
 
+/** The inherited props of the real one are lost in a shallow stub. */
+const Menu = { props: ['model'], template: '<div />' }
+
 let router
 
-async function render(path, id = 7) {
+async function render(path, id = 7, stubs = {}) {
   router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -53,7 +58,7 @@ async function render(path, id = 7) {
     props: { object: { id, class: 'Facility', name: 'DC-1' } },
     global: {
       plugins: [router],
-      stubs: { AppLink: { props: ['to'], template: '<a><slot /></a>' } },
+      stubs: { AppLink: { props: ['to'], template: '<a><slot /></a>' }, Menu, ...stubs },
     },
   })
   await flushPromises()
@@ -78,6 +83,14 @@ describe('EnergyKpiView', () => {
     expect(gaps.findComponent(KpiGapMap).props('selectedSlot')).toBe('eed.edc')
     expect(asked.window().id).toBeNull()
     expect(asked.gapMap().id).toBe(7)
+    expect(asked.records().id).toBeNull()
+
+    const records = await render(
+      `${PAGE}?section=records&period=custom&from=2026-03-01&to=2026-03-31`,
+    )
+    expect(records.findComponent(KpiDailyRecords).exists()).toBe(true)
+    expect(asked.records()).toEqual({ id: 7, range: { from: '2026-03-01', to: '2026-03-31' } })
+    expect(asked.gapMap().id).toBeNull()
   })
 
   it('keeps the period in the URL beside the section', async () => {
@@ -106,12 +119,33 @@ describe('EnergyKpiView', () => {
   it('offers changes only with the right to manage energy KPI', async () => {
     const allowed = await render(`${PAGE}?section=gaps`)
     expect(allowed.findComponent(KpiGapMap).props('canManage')).toBe(true)
-    expect(allowed.find('.ek-recompute').exists()).toBe(true)
+    expect(allowed.find('.ek-compute').exists()).toBe(true)
 
     details.value = { id: 7, effectiveRights: { read: true, manageKpi: false } }
     const readOnly = await render(`${PAGE}?section=gaps`)
     expect(readOnly.findComponent(KpiGapMap).props('canManage')).toBe(false)
-    expect(readOnly.find('.ek-recompute').exists()).toBe(false)
+    expect(readOnly.find('.ek-compute').exists()).toBe(false)
+    expect(readOnly.findComponent(Menu).exists()).toBe(false)
+  })
+
+  it('starts each computation from the menu, and the missing days from the gap map', async () => {
+    const calls = []
+    const wrapper = await render(`${PAGE}?section=gaps`, 7, {
+      KpiComputation: {
+        name: 'KpiComputation',
+        setup: (_, { expose }) =>
+          expose({
+            running: false,
+            open: (...args) => calls.push(args),
+            rebuild: () => calls.push(['rebuild']),
+          }),
+        template: '<div />',
+      },
+    })
+    for (const item of wrapper.findComponent(Menu).props('model')) item.command?.()
+    const days = { from: '2026-03-01', to: '2026-03-31' }
+    wrapper.findComponent(KpiGapMap).vm.$emit('compute-missing', days)
+    expect(calls).toEqual([['missing'], ['recompute'], ['rebuild'], ['missing', days]])
   })
 
   it('says why the engine does not run, with a way to enable it', async () => {

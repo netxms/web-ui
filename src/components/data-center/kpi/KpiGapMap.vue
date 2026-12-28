@@ -8,26 +8,23 @@ import AppLink from '@/components/common/AppLink.vue'
 import AppTable from '@/components/common/AppTable.vue'
 import LoadingState from '@/components/common/LoadingState.vue'
 import StatusIcon from '@/components/common/StatusIcon.vue'
+import KpiDayFindings from './KpiDayFindings.vue'
 import KpiDeclarationDialog from './KpiDeclarationDialog.vue'
 import KpiProfileDialog from './KpiProfileDialog.vue'
 import KpiQuality from './KpiQuality.vue'
 import KpiQueryError from './KpiQueryError.vue'
 import { useKpiCatalog, useKpiDeclarations } from '@/queries/useKpiQueries'
+import { bindingEnds } from '@/utils/kpiBindings'
 import {
   COMPONENTS,
   NO_VALUE,
-  canOpen,
-  componentLabel,
   formatLevel,
   formatNumber,
   gapSummary,
   hasDayProblem,
   kpiText,
-  objectText,
   slotLabel,
 } from '@/utils/kpiDisplay'
-import { dciTarget, objectTarget } from '@/utils/routeTargets'
-import { formatDateTime } from '@/utils/timeFormat'
 
 const props = defineProps({
   facilityId: { type: Number, required: true },
@@ -46,8 +43,9 @@ const props = defineProps({
 /**
  * @event profile-changed {string} - slot tag
  * @event declaration-changed {{ key: string, value: string, previous: string|null }}
+ * @event compute-missing {{ from: string, to: string }} - days to offer
  */
-const emit = defineEmits(['retry', 'profile-changed', 'declaration-changed'])
+const emit = defineEmits(['retry', 'profile-changed', 'declaration-changed', 'compute-missing'])
 
 const router = useRouter()
 
@@ -167,23 +165,6 @@ const PROXY_COLUMNS = [
   { id: 'justification', field: 'justification', label: 'Justification', width: 340 },
 ]
 
-/** Both ends of a binding, with a link for each one the user can open. */
-function bindingEnds(b) {
-  const readable = canOpen(b.ownerId, b.ownerName)
-  const end = (id, name) => ({
-    text: objectText(id, name),
-    target: canOpen(id, name) ? objectTarget({ id }) : null,
-  })
-  return {
-    dci: {
-      text: b.dciName ?? `[${b.dciId}]`,
-      target: readable ? dciTarget({ id: b.ownerId }, b.dciId) : null,
-    },
-    owner: end(b.ownerId, b.ownerName),
-    boundTo: end(b.bindingObjectId, b.bindingObjectName),
-  }
-}
-
 function samplesText(samples) {
   if (!samples) return NO_VALUE
   const count = (n) => (n == null ? '?' : n.toLocaleString())
@@ -258,45 +239,6 @@ async function toggleDay(row) {
   await nextTick()
   findings.value?.scrollIntoView({ block: 'nearest' })
 }
-
-const DIAGNOSTIC_COLUMNS = [
-  { id: 'text', field: 'text', label: 'Finding', width: 330 },
-  { id: 'subject', field: 'subject', label: 'Concerns', width: 230 },
-  { id: 'time', field: 'time', label: 'Time', width: 300 },
-  { id: 'detail', field: 'detail', label: 'Detail', width: 110 },
-]
-
-const bindingsByDci = computed(
-  () =>
-    new Map(
-      props.gapMap.slots.flatMap((s) => s.bindings).map((b) => [b.dciId, bindingEnds(b).dci]),
-    ),
-)
-
-/** `detail` depends on the code; the coverage is the one that reads better as a share. */
-function detailText({ code, detail }) {
-  if (detail == null) return ''
-  if (code === 'INSUFFICIENT_COVERAGE') return `${formatNumber(detail * 100)} %`
-  if (code === 'UNCOVERED_TIME') return `${formatNumber(detail / 3600)} h`
-  return detail.toLocaleString()
-}
-
-const diagnosticRows = computed(() => {
-  const day = props.gapMap.days.find((d) => d.day === selectedDay.value)
-  return (day?.diagnostics ?? []).map((d, i) => ({
-    id: i,
-    text: kpiText('diagnostic', d.code),
-    code: d.code,
-    subject: d.dciId
-      ? (bindingsByDci.value.get(d.dciId) ?? { text: `[${d.dciId}]`, target: null })
-      : { text: componentLabel(d.component), target: null },
-    time: [d.from, d.to]
-      .map((t) => formatDateTime(t))
-      .filter(Boolean)
-      .join(' – '),
-    detail: detailText(d),
-  }))
-})
 
 const POINT_COLUMNS = [
   { id: 'id', field: 'id', label: 'Data point', width: 150 },
@@ -376,6 +318,13 @@ const pointRows = computed(() =>
           <span>
             {{ summary.daysLacking }} of {{ summary.daysTotal }} days have missing inputs or no
             record.
+            <Button
+              v-if="canManage && summary.daysWithoutRecord"
+              label="Compute missing days…"
+              size="small"
+              text
+              @click="emit('compute-missing', { from: gapMap.firstDay, to: gapMap.lastDay })"
+            />
           </span>
         </li>
       </ul>
@@ -488,19 +437,7 @@ const pointRows = computed(() =>
       </AppTable>
       <div v-if="selectedDay" ref="findings" class="kg-block">
         <h4 class="kg-subtitle">Findings of {{ selectedDay }}</h4>
-        <AppTable :columns="DIAGNOSTIC_COLUMNS" :rows="diagnosticRows" resize-fit>
-          <template #cell="{ col, row }">
-            <template v-if="col.id === 'subject'">
-              <AppLink v-if="row.subject.target" :to="row.subject.target" class="kg-link">
-                {{ row.subject.text }}
-              </AppLink>
-              <template v-else>{{ row.subject.text }}</template>
-            </template>
-            <span v-else-if="col.id === 'text'" :title="row.code">{{ row.text }}</span>
-            <template v-else>{{ row[col.field] }}</template>
-          </template>
-          <template #empty>The server recorded no findings for this day.</template>
-        </AppTable>
+        <KpiDayFindings :gap-map="gapMap" :day="selectedDay" />
       </div>
       <p v-else-if="dayRows.length" class="kg-muted">Select a day to see its findings.</p>
     </section>
@@ -609,6 +546,7 @@ const pointRows = computed(() =>
 .kg-attention li {
   display: grid;
   grid-template-columns: 14rem minmax(0, 1fr);
+  align-items: baseline;
   gap: 0.75rem;
   padding: 0.5rem 0.75rem;
   border-bottom: 1px solid var(--p-content-border-color);

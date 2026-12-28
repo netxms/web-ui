@@ -3,11 +3,12 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { ref } from 'vue'
 import PrimeVue from 'primevue/config'
 import { createMemoryHistory, createRouter } from 'vue-router'
+import KpiDailyRecords from '../KpiDailyRecords.vue'
 import KpiDeclarationDialog from '../KpiDeclarationDialog.vue'
 import KpiGapMap from '../KpiGapMap.vue'
 import KpiProfileDialog from '../KpiProfileDialog.vue'
 import KpiResults from '../KpiResults.vue'
-import { kpiGapMap, kpiWindow } from '../../../../../mocks/v1/_lib/kpi.js'
+import { kpiDailyRecords, kpiGapMap, kpiWindow } from '../../../../../mocks/v1/_lib/kpi.js'
 
 const catalog = ref({
   slots: [{ tag: 'eed.win_fre', component: 'WIN_FRE' }],
@@ -15,14 +16,19 @@ const catalog = ref({
   declarationKeys: [{ key: 'certification', format: 'CERTIFICATION', values: null }],
 })
 const declarations = ref([])
+const dayGapMap = ref(null)
+const downloadCsv = vi.hoisted(() => vi.fn())
+vi.mock('@/utils/csvExport', async (original) => ({ ...(await original()), downloadCsv }))
 const idle = () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: ref(false), error: ref(null) })
 vi.mock('@/queries/useKpiQueries', () => ({
   useKpiCatalog: () => ({ data: catalog }),
   useKpiDeclarations: () => ({ data: declarations }),
+  useKpiGapMap: () => ({ data: dayGapMap, error: ref(null), isFetching: ref(false) }),
   useSetKpiProfileRecord: () => idle(),
   useDeclareKpiValue: () => idle(),
 }))
 
+const $plural = (count, word) => `${count} ${word}s`
 const FACILITY = { id: 7, name: 'DC-1' }
 const THIS_YEAR = { url: '/kpi?from=2026-11-20&to=2026-12-10' }
 const LAST_YEAR = { url: '/kpi?from=2025-03-01&to=2025-03-10' }
@@ -35,7 +41,7 @@ let wrapper
 async function render(component, props) {
   wrapper = mount(component, {
     props: { slotTarget, ...(component === KpiGapMap && { facilityId: 7 }), ...props },
-    global: { plugins: [router, PrimeVue], directives: { tooltip: {} } },
+    global: { plugins: [router, PrimeVue], directives: { tooltip: {} }, mocks: { $plural } },
     attachTo: document.body,
   })
   await flushPromises()
@@ -178,5 +184,64 @@ describe('KpiGapMap', () => {
     await flushPromises()
     expect(wrapper.find('#kg-days').text()).toContain('Findings of 2026-12-10')
     expect(wrapper.find('#kg-days').text()).toContain('Number of meters differs')
+  })
+
+  it('offers to compute days without a record to a user who may do so', async () => {
+    const gapMap = kpiGapMap(FACILITY, { url: '/kpi?from=2024-12-01&to=2025-01-10' })
+    await render(KpiGapMap, { gapMap })
+    const button = () =>
+      wrapper.findAll('.kg-attention button').find((b) => b.text() === 'Compute missing days…')
+    expect(wrapper.find('.kg-attention').text()).toContain('31 of 41 days')
+    expect(button()).toBeUndefined()
+    await wrapper.setProps({ canManage: true })
+    await button().trigger('click')
+    expect(wrapper.emitted('compute-missing')).toEqual([[{ from: '2024-12-01', to: '2025-01-10' }]])
+  })
+})
+
+describe('KpiDailyRecords', () => {
+  const props = () => ({
+    facilityId: 7,
+    facilityName: 'DC-1',
+    records: kpiDailyRecords(FACILITY, THIS_YEAR),
+  })
+
+  it('shows the newest day first and marks what is not measured', async () => {
+    await render(KpiDailyRecords, props())
+    const [first] = wrapper.findAll('tbody tr')
+    expect(first.text()).toContain('2026-12-10')
+    expect(first.text()).toContain('Missing')
+    expect(first.text()).toContain('Proxy')
+    expect(first.text()).not.toContain('Measured')
+    expect(wrapper.text()).toContain('21 days')
+  })
+
+  it('shows the details and findings of a selected day', async () => {
+    dayGapMap.value = kpiGapMap(FACILITY, { url: '/kpi?from=2026-12-10&to=2026-12-10' })
+    await render(KpiDailyRecords, props())
+    await wrapper.find('tbody tr').trigger('click')
+    await flushPromises()
+    const details = wrapper.find('.kd-details').text()
+    expect(details).toContain('PDU or busway 12.0 %, rack 88.0 %')
+    expect(details).toContain('99.8 %')
+    expect(details).toContain('Number of meters differs')
+    await wrapper.setProps({ records: [] })
+    expect(wrapper.find('.kd-details').exists()).toBe(false)
+    expect(wrapper.text()).toContain('No day of this period has a record.')
+  })
+
+  it('exports the values in full precision with their quality', async () => {
+    const { records, ...rest } = props()
+    records[0].components.EIT.value = 2580.123456
+    await render(KpiDailyRecords, { ...rest, records })
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Export to CSV')
+      .trigger('click')
+    const [name, csv] = downloadCsv.mock.calls[0]
+    expect(name).toBe('DC-1-daily-KPI-records-2026-11-20-2026-12-10')
+    const [header, first] = csv.split('\r\n')
+    expect(header).toContain('IT equipment energy (kWh),"IT equipment energy, quality"')
+    expect(first).toContain('2026-11-20,Settled,2580.123456,Measured')
   })
 })

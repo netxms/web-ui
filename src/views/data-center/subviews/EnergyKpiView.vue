@@ -1,24 +1,32 @@
 <script setup>
 /**
- * Energy KPIs of a facility: the derived results, the gap map that explains what they lack, and
- * the metering profile and declarations they are computed from. Section, period and selected slot live in the route query (`section`, `period`, `from`, `to`,
- * `slot`).
+ * Energy KPIs of a facility: the derived results, the gap map that explains what they lack, the
+ * daily records, and the metering profile and declarations they are computed from. Section, period
+ * and selected slot live in the route query (`section`, `period`, `from`, `to`, `slot`).
  */
 import { computed, inject, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
+import Menu from 'primevue/menu'
 import AppLink from '@/components/common/AppLink.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import QueryErrorState from '@/components/common/QueryErrorState.vue'
+import KpiComputation from '@/components/data-center/kpi/KpiComputation.vue'
+import KpiDailyRecords from '@/components/data-center/kpi/KpiDailyRecords.vue'
 import KpiDeclarations from '@/components/data-center/kpi/KpiDeclarations.vue'
 import KpiGapMap from '@/components/data-center/kpi/KpiGapMap.vue'
 import KpiMeteringProfile from '@/components/data-center/kpi/KpiMeteringProfile.vue'
 import KpiPeriodSelect from '@/components/data-center/kpi/KpiPeriodSelect.vue'
-import KpiRecompute from '@/components/data-center/kpi/KpiRecompute.vue'
 import KpiResults from '@/components/data-center/kpi/KpiResults.vue'
 import { isDemoDataCenterId } from '@/api/dataCenterApi'
 import { hasObjectRight } from '@/auth/objectAccessRights'
-import { useInvalidateKpi, useKpiGapMap, useKpiStatus, useKpiWindow } from '@/queries/useKpiQueries'
+import {
+  useInvalidateKpi,
+  useKpiDailyRecords,
+  useKpiGapMap,
+  useKpiStatus,
+  useKpiWindow,
+} from '@/queries/useKpiQueries'
 import { useObject } from '@/queries/useObjectQueries'
 import { kpiText, periodFromQuery, periodRange, periodToQuery } from '@/utils/kpiDisplay'
 import { objectTarget } from '@/utils/routeTargets'
@@ -31,6 +39,7 @@ const props = defineProps({
 const SECTIONS = [
   { id: 'results', label: 'Results' },
   { id: 'gaps', label: 'Gap map' },
+  { id: 'records', label: 'Daily records' },
   { id: 'setup', label: 'Setup' },
 ]
 
@@ -43,7 +52,14 @@ const facilityId = computed(() => (isDemo.value ? null : props.object.id))
 
 const { data: details } = useObject(facilityId)
 const canManage = computed(() => hasObjectRight(details.value ?? props.object, 'MANAGE_KPI'))
-const recompute = ref(null)
+const computation = ref(null)
+const computeMenu = ref(null)
+const COMPUTE_ITEMS = [
+  { label: 'Compute missing days…', command: () => computation.value.open('missing') },
+  { label: 'Recompute days…', command: () => computation.value.open('recompute') },
+  { separator: true },
+  { label: 'Rebuild mirrored metrics…', command: () => computation.value.rebuild() },
+]
 
 const section = computed(() =>
   SECTIONS.some((entry) => entry.id === route.query.section) ? route.query.section : 'results',
@@ -66,9 +82,11 @@ function setPeriod(value) {
 const status = useKpiStatus(facilityId)
 const results = useKpiWindow(() => (section.value === 'results' ? facilityId.value : null), range)
 const gaps = useKpiGapMap(() => (section.value === 'gaps' ? facilityId.value : null), range)
-const loading = computed(() =>
-  section.value === 'gaps' ? gaps.isFetching.value : results.isFetching.value,
+const records = useKpiDailyRecords(
+  () => (section.value === 'records' ? facilityId.value : null),
+  range,
 )
+const loading = computed(() => [results, gaps, records].some((query) => query.isFetching.value))
 
 const invalidate = useInvalidateKpi()
 const refreshSignal = inject('viewRefreshSignal', null)
@@ -132,20 +150,25 @@ const engineFacts = computed(() => {
           @update:model-value="setPeriod"
         />
         <i v-if="loading" class="pi pi-spin pi-spinner ek-muted" aria-hidden="true" />
-        <Button
-          v-if="canManage"
-          label="Recompute…"
-          icon="pi pi-refresh"
-          size="small"
-          severity="secondary"
-          outlined
-          class="ek-recompute"
-          :disabled="recompute?.running"
-          @click="recompute?.open()"
-        />
+        <template v-if="canManage">
+          <Button
+            label="Compute"
+            icon="pi pi-angle-down"
+            icon-pos="right"
+            size="small"
+            severity="secondary"
+            outlined
+            class="ek-compute"
+            aria-haspopup="true"
+            aria-controls="kpi-compute-menu"
+            :disabled="computation?.running"
+            @click="computeMenu.toggle($event)"
+          />
+          <Menu id="kpi-compute-menu" ref="computeMenu" :model="COMPUTE_ITEMS" popup />
+        </template>
       </div>
 
-      <KpiRecompute ref="recompute" :key="object.id" :facility-id="object.id" :range="range" />
+      <KpiComputation ref="computation" :key="object.id" :facility-id="object.id" :range="range" />
 
       <div v-if="skipReason" class="ek-banner" role="status">
         <i class="pi pi-exclamation-triangle" aria-hidden="true" />
@@ -186,8 +209,18 @@ const engineFacts = computed(() => {
         :selected-slot="typeof route.query.slot === 'string' ? route.query.slot : null"
         :slot-target="slotTarget"
         @retry="gaps.refetch()"
-        @profile-changed="recompute?.profileChanged($event)"
-        @declaration-changed="recompute?.declarationChanged($event)"
+        @profile-changed="computation?.profileChanged($event)"
+        @declaration-changed="computation?.declarationChanged($event)"
+        @compute-missing="computation?.open('missing', $event)"
+      />
+      <KpiDailyRecords
+        v-else-if="section === 'records'"
+        :facility-id="object.id"
+        :facility-name="object.name"
+        :records="records.data.value ?? null"
+        :error="records.error.value"
+        :loading="records.isFetching.value"
+        @retry="records.refetch()"
       />
       <template v-else>
         <section class="ek-setup">
@@ -195,7 +228,7 @@ const engineFacts = computed(() => {
           <KpiMeteringProfile
             :facility-id="object.id"
             :can-manage="canManage"
-            @changed="recompute?.profileChanged($event)"
+            @changed="computation?.profileChanged($event)"
           />
         </section>
         <section class="ek-setup">
@@ -203,7 +236,7 @@ const engineFacts = computed(() => {
           <KpiDeclarations
             :facility-id="object.id"
             :can-manage="canManage"
-            @changed="recompute?.declarationChanged($event)"
+            @changed="computation?.declarationChanged($event)"
           />
         </section>
       </template>
@@ -253,7 +286,7 @@ const engineFacts = computed(() => {
   font-weight: 600;
 }
 
-.ek-recompute {
+.ek-compute {
   margin-left: auto;
 }
 

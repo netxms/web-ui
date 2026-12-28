@@ -35,6 +35,17 @@ export function getKpiGapMap(facilityId, range, options) {
 }
 
 /**
+ * Stored daily records, oldest first; a day without a record is left out. Same defaults as
+ * `getKpiWindow`.
+ *
+ * @returns {Promise<Array<{ day: string, state: 'PROVISIONAL'|'SETTLED', computedAt: string,
+ *   components: Record<string, object> }>>}
+ */
+export function getKpiDailyRecords(facilityId, range, options) {
+  return get(`/v1/objects/${facilityId}/kpi/records${rangeQuery(range)}`, options)
+}
+
+/**
  * @typedef {object} KpiProfileRecord
  * @property {string} slot
  * @property {'METERED'|'PROXIED'|'ABSENT'|'NOT_APPLICABLE'} state
@@ -88,4 +99,20 @@ export function declareKpiValue(facilityId, declaration) {
  */
 export function recomputeKpiDays(facilityId, request) {
   return post(`/v1/objects/${facilityId}/kpi/recompute`, request)
+}
+
+/**
+ * Computes the days without a record and leaves the others alone; runs as `recomputeKpiDays`.
+ *
+ * @param {number} facilityId
+ * @param {{ from: string, to: string }} request
+ * @returns {Promise<{ taskId: number|null, computedDays?: number }>} no count from a background task
+ */
+export function computeMissingKpiDays(facilityId, request) {
+  return post(`/v1/objects/${facilityId}/kpi/compute`, request)
+}
+
+/** Rewrites the data of the metrics that mirror the daily records (data origin "Computed"). */
+export function rebuildKpiMetrics(facilityId) {
+  return post(`/v1/objects/${facilityId}/kpi/resync`)
 }

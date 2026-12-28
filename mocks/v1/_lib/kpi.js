@@ -1,8 +1,8 @@
 // KPI engine answers for the facility fixture (kpi_json.cpp and kpi_gapmap.cpp in the server's
 // core). The previous year is complete; this year a freshwater meter is rejected and silent since
-// December 1, and the certification and the generator emission factor are not declared. Setup
-// changes are kept until the dev server restarts: with one freshwater meter expected, recomputed
-// days have their freshwater intake.
+// December 1, and the certification and the generator emission factor are not declared. Days before
+// the previous year have no record until they are computed. Setup changes are kept until the dev
+// server restarts: with one freshwater meter expected, recomputed days have their freshwater intake.
 import fs from 'node:fs'
 import path from 'node:path'
 import { fail, readBody } from './dataCenter.js'
@@ -94,6 +94,7 @@ function seedSetup() {
       declaration('emissionFactorBasis', 'National residual mix, location-based'),
     ],
     recomputed: [],
+    computed: [],
   }
 }
 
@@ -106,10 +107,19 @@ function setupOf(id) {
 }
 
 function lacksFreshwater(id, day) {
-  return (
-    day >= `${thisYear()}-12-01` &&
-    !setupOf(id).recomputed.some((range) => range.from <= day && day <= range.to)
-  )
+  return day >= `${thisYear()}-12-01` && !setupOf(id).recomputed.some(inRange(day))
+}
+
+const inRange = (day) => (range) => range.from <= day && day <= range.to
+
+const hasRecord = (id, day) =>
+  day >= `${thisYear() - 1}-01-01` || setupOf(id).computed.some(inRange(day))
+
+const dayState = (day) => (Date.now() - Date.parse(day) < 6 * DAY_MS ? 'PROVISIONAL' : 'SETTLED')
+
+function qualityOf(facilityId, id, day) {
+  if (id === 'REUSE') return 'PROXY'
+  return id === 'WIN_FRE' && lacksFreshwater(facilityId, day) ? 'MISSING' : 'MEASURED'
 }
 
 function declared(id, key, day) {
@@ -159,6 +169,7 @@ export function kpiWindow(facility, req) {
   const water = days.filter((day) => lacksFreshwater(facility.id, day)).length
   const generatorFactor = factorOf(facility.id, 'generatorEmissionFactor', to)
   const sum = (id) => COMPONENTS[id] * days.length
+  const unrecorded = days.filter((day) => !hasRecord(facility.id, day)).length
   const kpis = {
     PUE: defined(sum('EDC_GROSS') / sum('EIT'), 0.012),
     WUE: water ? missing('MISSING_INPUT') : defined((sum('WIN_FRE') / sum('EIT')) * 1000, 0.03),
@@ -166,6 +177,7 @@ export function kpiWindow(facility, req) {
     REF: defined(0.41),
     LEEF: defined(0.41),
   }
+  if (unrecorded) for (const id of Object.keys(kpis)) kpis[id] = missing('MISSING_INPUT')
   const grid = (sum('EDC_GROSS') - sum('EDC_BG') - sum('RES_OS')) * 0.0925
   const generator =
     generatorFactor == null
@@ -182,7 +194,7 @@ export function kpiWindow(facility, req) {
     setVersion: '2',
     components: Object.fromEntries(
       Object.keys(COMPONENTS).map((id) => {
-        const lost = id === 'WIN_FRE' ? water : 0
+        const lost = Math.max(unrecorded, id === 'WIN_FRE' ? water : 0)
         const value = (sum(id) / days.length) * (days.length - lost)
         return [
           id,
@@ -312,14 +324,12 @@ export function kpiGapMap(facility, req) {
     engine: kpiStatus(facility),
     days: days.map((day) => {
       const lost = lacksFreshwater(facility.id, day)
+      if (!hasRecord(facility.id, day)) return { day, state: null }
       return {
         day,
-        state: Date.now() - Date.parse(day) < 6 * DAY_MS ? 'PROVISIONAL' : 'SETTLED',
+        state: dayState(day),
         components: Object.fromEntries(
-          Object.keys(COMPONENTS).map((id) => [
-            id,
-            id === 'REUSE' ? 'PROXY' : id === 'WIN_FRE' && lost ? 'MISSING' : 'MEASURED',
-          ]),
+          Object.keys(COMPONENTS).map((id) => [id, qualityOf(facility.id, id, day)]),
         ),
         diagnostics: lost
           ? [
@@ -403,6 +413,43 @@ export function kpiGapMap(facility, req) {
           .filter((key) => declared(facility.id, key, to) == null)
       : [],
   }
+}
+
+/** Differs between days, and is lower at weekends. */
+function dailyFactor(day) {
+  const ms = Date.parse(day)
+  const weekend = [0, 6].includes(new Date(ms).getUTCDay())
+  return (weekend ? 0.94 : 1) + 0.03 * Math.sin(ms / DAY_MS)
+}
+
+export function kpiDailyRecords(facility, req) {
+  return daysOf(range(req))
+    .filter((day) => hasRecord(facility.id, day))
+    .map((day) => ({
+      day,
+      state: dayState(day),
+      inputDigest: '',
+      computedAt: new Date(Date.parse(day) + DAY_MS + 7200000).toISOString(),
+      components: Object.fromEntries(
+        Object.entries(COMPONENTS).map(([id, average]) => {
+          const quality = qualityOf(facility.id, id, day)
+          const value = quality === 'MISSING' ? null : average * dailyFactor(day)
+          const bounded = quality === 'MEASURED'
+          return [
+            id,
+            {
+              value,
+              quality,
+              lower: bounded ? value * 0.99 : null,
+              upper: bounded ? value * 1.01 : null,
+              completeness: quality === 'MISSING' ? 0 : 0.998,
+              methodId: 1,
+              ...(id === 'EIT' && { basis: { lowest: 2, shares: [0, 0, 0.12, 0.88] } }),
+            },
+          ]
+        }),
+      ),
+    }))
 }
 
 /** Handler of a facility's KPI document. */
@@ -493,25 +540,42 @@ export const kpiDeclareHandler = changeHandler((facility, { key, value, effectiv
 const TASK_SECONDS = 5
 const tasks = new Map()
 
+const BUSY = 'Computation of daily KPI records is running for the facility'
+const isBusy = () => [...tasks.values()].some((task) => taskState(task) === 'running')
+
+/** Runs `finish` at once or, for a long period, at the end of a background task. */
+function compute(facility, { from, to }, action, finish) {
+  if (!from || !to || from > to) return [400, 'Invalid window']
+  if (isBusy()) return [409, BUSY]
+  if (daysOf({ from, to }).length <= 31) return [200, { taskId: null, ...finish() }]
+  const taskId = tasks.size + 1
+  tasks.set(taskId, {
+    started: Date.now(),
+    finish,
+    description: `${action} KPI days of facility ${facility.name}`,
+  })
+  return [202, { taskId }]
+}
+
 export const kpiRecomputeHandler = changeHandler((facility, { from, to, reason }) => {
   if (!reason?.trim()) return [400, 'Reason is mandatory']
-  if (!from || !to || from > to) return [400, 'Invalid window']
-  if ([...tasks.values()].some((task) => taskState(task) === 'running')) {
-    return [409, 'Computation of daily KPI records is running for the facility']
-  }
   const setup = setupOf(facility.id)
   const expected = setup.profile.find((r) => r.slot === 'eed.win_fre')?.expectedBindings
-  const finish = () => {
+  return compute(facility, { from, to }, 'Recompute', () => {
+    setup.computed.push({ from, to })
     if (expected === 1) setup.recomputed.push({ from, to })
-  }
-  if (daysOf({ from, to }).length <= 31) {
-    finish()
-    return [200, { taskId: null }]
-  }
-  const taskId = tasks.size + 1
-  tasks.set(taskId, { started: Date.now(), finish, name: facility.name })
-  return [202, { taskId }]
+  })
 })
+
+export const kpiComputeHandler = changeHandler((facility, { from, to }) =>
+  compute(facility, { from, to }, 'Compute missing', () => {
+    const computedDays = daysOf({ from, to }).filter((day) => !hasRecord(facility.id, day)).length
+    setupOf(facility.id).computed.push({ from, to })
+    return { computedDays }
+  }),
+)
+
+export const kpiResyncHandler = changeHandler(() => (isBusy() ? [409, BUSY] : [204]))
 
 function taskState(task) {
   return Date.now() - task.started < TASK_SECONDS * 1000 ? 'running' : 'completed'
@@ -528,7 +592,7 @@ export function backgroundTaskHandler(req, res) {
   }
   return {
     id,
-    description: `Recompute KPI days of facility ${task.name}`,
+    description: task.description,
     state,
     progress: state === 'completed' ? 100 : 0,
     completionTime: null,

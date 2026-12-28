@@ -1,12 +1,12 @@
 /** Metering profile and declarations of a facility, as the setup tables and dialogs show them. */
 import { POWER_DOMAIN_TYPE_OPTIONS } from './dataCenterProperties'
-import { formatLevel, kpiText, toDay } from './kpiDisplay'
+import { formatLevel, kpiText, parseDay, toDay } from './kpiDisplay'
 
 export const MAX_COMMENT_LENGTH = 255
 export const MAX_DECLARATION_LENGTH = 255
 /** g CO2eq per kWh */
 export const MAX_EMISSION_FACTOR = 5000
-/** The server recomputes longer periods in the background. */
+/** The server computes longer periods in the background. */
 export const MAX_DIRECT_DAYS = 31
 
 const STATES = ['METERED', 'PROXIED', 'ABSENT', 'NOT_APPLICABLE']
@@ -103,12 +103,22 @@ export function defaultEffectiveDay(current, now = new Date()) {
   return current ? toDay(now) : `${now.getFullYear()}-01-01`
 }
 
-/** The engine never goes back before its first record on its own. */
-export function opensEarlierDays(previous, next) {
+/**
+ * Days that an earlier entry into operation adds; the engine never goes back before its first
+ * record on its own.
+ *
+ * @param {string|null} previous - declared values
+ * @param {string} next
+ * @returns {{ from: string, to: string }|null}
+ */
+export function addedDays(previous, next) {
   // Not a day when in design; a month means its first day.
   const dayOf = (value) => (/^\d{4}-/.test(value ?? '') ? value.padEnd(10, '-01') : null)
   const [before, after] = [dayOf(previous), dayOf(next)]
-  return !!before && !!after && after < before
+  if (!before || !after || after >= before) return null
+  const last = parseDay(before)
+  last.setDate(last.getDate() - 1)
+  return { from: after, to: toDay(last) }
 }
 
 /** Days to name in a request that has no defaults. @param {{ from?: string, to?: string }} range */

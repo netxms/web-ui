@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import KpiDeclarations from '@/components/data-center/kpi/KpiDeclarations.vue'
-import KpiRecompute from '@/components/data-center/kpi/KpiRecompute.vue'
+import KpiComputation from '@/components/data-center/kpi/KpiComputation.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import { isDemoDataCenterId } from '@/api/dataCenterApi'
 import { hasObjectRight } from '@/auth/objectAccessRights'
@@ -13,7 +13,7 @@ const props = defineProps({
   sectionLabel: { type: String, required: true },
 })
 
-const recompute = ref(null)
+const computation = ref(null)
 const isDemo = computed(() => isDemoDataCenterId(props.object.id))
 const canManage = computed(() => hasObjectRight(props.object, 'MANAGE_KPI'))
 </script>
@@ -25,11 +25,11 @@ const canManage = computed(() => hasObjectRight(props.object, 'MANAGE_KPI'))
   />
   <div v-else class="data-center-section">
     <p v-if="canManage" class="section-hint">Changes here apply immediately.</p>
-    <KpiRecompute ref="recompute" :facility-id="object.id" />
+    <KpiComputation ref="computation" :facility-id="object.id" />
     <KpiDeclarations
       :facility-id="object.id"
       :can-manage="canManage"
-      @changed="recompute?.declarationChanged($event)"
+      @changed="computation?.declarationChanged($event)"
     />
   </div>
 </template>

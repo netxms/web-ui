@@ -10,6 +10,7 @@ export const kpiKeys = {
   status: (facilityId) => ['kpi', 'status', facilityId],
   window: (facilityId, range) => ['kpi', 'window', facilityId, range],
   gapMap: (facilityId, range) => ['kpi', 'gapMap', facilityId, range],
+  records: (facilityId, range) => ['kpi', 'records', facilityId, range],
   profile: (facilityId) => ['kpi', 'profile', facilityId],
   declarations: (facilityId) => ['kpi', 'declarations', facilityId],
 }
@@ -68,6 +69,11 @@ export function useKpiGapMap(facilityId, range) {
   return useRangeQuery(kpiKeys.gapMap, kpiApi.getKpiGapMap, facilityId, range)
 }
 
+/** Parameters as `useKpiWindow`. */
+export function useKpiDailyRecords(facilityId, range) {
+  return useRangeQuery(kpiKeys.records, kpiApi.getKpiDailyRecords, facilityId, range)
+}
+
 /** `{ slots, providers, definitionSets, declarationKeys }`. */
 export function useKpiCatalog() {
   return useQuery({
@@ -106,7 +112,25 @@ export function useDeclareKpiValue() {
   )
 }
 
+/** A run that fails at some day keeps the days before it. */
+function useKpiComputation(compute) {
+  return useMutation({
+    mutationFn: ({ facilityId, request }) => compute(facilityId, request),
+    onSettled: useInvalidateKpi(),
+  })
+}
+
 /** Variables: `{ facilityId, request }`. With a `taskId` in the answer the days change later. */
 export function useRecomputeKpiDays() {
-  return useKpiMutation(({ facilityId, request }) => kpiApi.recomputeKpiDays(facilityId, request))
+  return useKpiComputation(kpiApi.recomputeKpiDays)
+}
+
+/** As `useRecomputeKpiDays`. */
+export function useComputeMissingKpiDays() {
+  return useKpiComputation(kpiApi.computeMissingKpiDays)
+}
+
+/** Variables: the facility id. */
+export function useRebuildKpiMetrics() {
+  return useMutation({ mutationFn: (facilityId) => kpiApi.rebuildKpiMetrics(facilityId) })
 }

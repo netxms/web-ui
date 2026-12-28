@@ -164,7 +164,13 @@ describe('gapSummary', () => {
         days: [{ day: '2026-01-01', state: 'SETTLED', components: { EIT: 'MEASURED' } }],
       }),
     )
-    expect(summary).toEqual({ slots: [], declarations: [], daysLacking: 0, daysTotal: 1 })
+    expect(summary).toEqual({
+      slots: [],
+      declarations: [],
+      daysLacking: 0,
+      daysWithoutRecord: 0,
+      daysTotal: 1,
+    })
   })
 
   it('says why a required quantity has no source', () => {

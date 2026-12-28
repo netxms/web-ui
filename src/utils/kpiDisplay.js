@@ -18,6 +18,9 @@ export const COMPONENTS = [
 
 const COMPONENT_LABEL = Object.fromEntries(COMPONENTS.map((c) => [c.id, c.label]))
 
+export const componentUnit = ({ water }) => (water ? 'm³' : 'kWh')
+export const componentDigits = ({ water }) => (water ? 3 : 1)
+
 /** @param {string|null} id */
 export function componentLabel(id) {
   return COMPONENT_LABEL[id] ?? id ?? ''
@@ -197,7 +200,7 @@ export function kpiText(kind, code) {
 }
 
 /** Measurement basis of IT energy, by the server's index. */
-export const EIT_BASIS_LABELS = ['other', 'UPS', 'PDU or busway', 'rack']
+const EIT_BASIS_LABELS = ['other', 'UPS', 'PDU or busway', 'rack']
 
 export const NO_VALUE = '—'
 
@@ -332,6 +335,16 @@ function inOperation(day, clipDay) {
   return !clipDay || day.day >= clipDay
 }
 
+/** What share of the IT energy is measured at which level. @param {object|null} basis */
+export function formatEitBasis(basis) {
+  if (basis?.lowest == null) return ''
+  return basis.shares
+    .map((share, i) => ({ share, label: EIT_BASIS_LABELS[i] }))
+    .filter(({ share }) => share > 0)
+    .map(({ share, label }) => `${label} ${formatShare(share)}`)
+    .join(', ')
+}
+
 /** The day has no record, or a component without a value. */
 export function lacksInput(day, clipDay) {
   if (!inOperation(day, clipDay)) return false
@@ -423,7 +436,7 @@ function hasNoSource(slot) {
  *
  * @param {object} gapMap
  * @returns {{ slots: Array<{ tag: string, problems: Array<{ text: string, code?: string }> }>, declarations: string[],
- *   daysLacking: number, daysTotal: number }}
+ *   daysLacking: number, daysWithoutRecord: number, daysTotal: number }}
  */
 export function gapSummary(gapMap) {
   const clipDay = gapMap.engine?.clipDay
@@ -435,6 +448,7 @@ export function gapSummary(gapMap) {
       .filter((slot) => slot.problems.length),
     declarations: gapMap.missingDeclarations ?? [],
     daysLacking: days.filter((day) => lacksInput(day)).length,
+    daysWithoutRecord: days.filter((day) => !day.state).length,
     daysTotal: days.length,
   }
 }

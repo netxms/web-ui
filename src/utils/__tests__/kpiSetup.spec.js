@@ -1,12 +1,12 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import {
+  addedDays,
   configurableSlots,
   declarationsAround,
   declarationValueText,
   defaultEffectiveDay,
   explicitRange,
-  opensEarlierDays,
   profileStateOptions,
   summingLevelOptions,
 } from '../kpiSetup'
@@ -71,11 +71,12 @@ describe('declarations', () => {
   })
 
   it('tells when an entry into operation adds days before the known ones', () => {
-    expect(opensEarlierDays('2026-04', '2026-03-15')).toBe(true)
-    expect(opensEarlierDays('2026-04-01', '2026-04')).toBe(false)
-    expect(opensEarlierDays('2026-04', '2026-05')).toBe(false)
-    expect(opensEarlierDays('DESIGN:2027', '2026-05')).toBe(false)
-    expect(opensEarlierDays(null, '2026-05')).toBe(false)
+    expect(addedDays('2026-04', '2026-03-15')).toEqual({ from: '2026-03-15', to: '2026-03-31' })
+    expect(addedDays('2026-01', '2025-12')).toEqual({ from: '2025-12-01', to: '2025-12-31' })
+    expect(addedDays('2026-04-01', '2026-04')).toBeNull()
+    expect(addedDays('2026-04', '2026-05')).toBeNull()
+    expect(addedDays('DESIGN:2027', '2026-05')).toBeNull()
+    expect(addedDays(null, '2026-05')).toBeNull()
   })
 })
 

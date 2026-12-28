@@ -11,9 +11,11 @@ import KpiQueryError from './KpiQueryError.vue'
 import { useKpiCatalog } from '@/queries/useKpiQueries'
 import {
   COMPONENTS,
-  EIT_BASIS_LABELS,
   NO_VALUE,
+  componentDigits,
+  componentUnit,
   formatBounds,
+  formatEitBasis,
   formatEmissionFactors,
   formatNumber,
   formatRatingClass,
@@ -136,16 +138,17 @@ const COMPONENT_COLUMNS = [
 ]
 
 const componentRows = computed(() =>
-  COMPONENTS.filter(({ id }) => props.result.components?.[id]).map(({ id, label, water }) => {
+  COMPONENTS.filter(({ id }) => props.result.components?.[id]).map((component) => {
+    const { id, label } = component
     const total = props.result.components[id]
-    const digits = water ? 3 : 1
+    const digits = componentDigits(component)
     return {
       id,
       label,
       value:
         total.value == null
           ? NO_VALUE
-          : `${formatNumber(total.value, digits)} ${water ? 'm³' : 'kWh'}`,
+          : `${formatNumber(total.value, digits)} ${componentUnit(component)}`,
       quality: total.quality,
       bounds: formatBounds(total, digits),
       completeness: formatShare(total.completeness),
@@ -158,15 +161,7 @@ const componentRows = computed(() =>
   }),
 )
 
-const basisText = computed(() => {
-  const basis = props.result.eitBasis
-  if (basis?.lowest == null) return ''
-  return basis.shares
-    .map((share, i) => ({ share, label: EIT_BASIS_LABELS[i] }))
-    .filter(({ share }) => share > 0)
-    .map(({ share, label }) => `${label} ${formatShare(share)}`)
-    .join(', ')
-})
+const basisText = computed(() => formatEitBasis(props.result.eitBasis))
 
 function emissionText(value) {
   if (value?.value == null) return kpiText('undefinedValue', value?.undefined) || NO_VALUE
