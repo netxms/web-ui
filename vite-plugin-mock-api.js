@@ -47,11 +47,14 @@ export function createMockHandler({
     //   parent/_        for the last segment  (…/urls/{id})
     //   parent/_/child  for the id before it  (…/chains/{id}/rules)
     //   every numeric segment as `_`, JS only (.../objects/{id}/floor-plan/passive-elements/{id})
+    //   and the last one as well             (.../objects/{id}/kpi/metering-profile/{slot})
     const parts = urlPath.split('/')
     const wildcardPath = [...parts.slice(0, -1), '_'].join('/')
     const parentWildcardPath =
       parts.length >= 2 ? [...parts.slice(0, -2), '_', parts[parts.length - 1]].join('/') : null
-    const idsWildcardPath = parts.map((part) => (/^\d+$/.test(part) ? '_' : part)).join('/')
+    const idParts = parts.map((part) => (/^\d+$/.test(part) ? '_' : part))
+    const idsWildcardPath = idParts.join('/')
+    const idsAndLastWildcardPath = [...idParts.slice(0, -1), '_'].join('/')
     const jsCandidates = [
       path.join(dir, `${urlPath}.${method}.js`),
       path.join(dir, `${urlPath}.js`),
@@ -69,6 +72,8 @@ export function createMockHandler({
         : []),
       path.join(dir, `${idsWildcardPath}.${method}.js`),
       path.join(dir, `${idsWildcardPath}.js`),
+      path.join(dir, `${idsAndLastWildcardPath}.${method}.js`),
+      path.join(dir, `${idsAndLastWildcardPath}.js`),
     ]
 
     for (const filePath of jsCandidates) {

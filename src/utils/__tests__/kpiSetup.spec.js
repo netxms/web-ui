@@ -1,0 +1,93 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest'
+import {
+  configurableSlots,
+  declarationsAround,
+  declarationValueText,
+  defaultEffectiveDay,
+  explicitRange,
+  opensEarlierDays,
+  profileStateOptions,
+  summingLevelOptions,
+} from '../kpiSetup'
+import catalog from '../../../mocks/v1/kpi/catalog.json'
+
+const slot = (tag) => catalog.slots.find((s) => s.tag === tag)
+const values = (options) => options.map((option) => option.value)
+
+describe('metering profile options', () => {
+  it('offers only levels the server accepts, a power domain always with its type', () => {
+    expect(values(summingLevelOptions(slot('eed.edc')))).toEqual([
+      'NONE',
+      'Facility',
+      'PowerDomain/GRID_ENTRY',
+    ])
+    const eit = summingLevelOptions(slot('eed.eit'))
+    expect(values(eit)).not.toContain('PowerDomain')
+    expect(eit).toHaveLength(1 + 1 + 6 + 1)
+    expect(eit.at(-1)).toEqual({
+      value: 'Rack',
+      label: 'Rack',
+      level: { class: 'Rack', domainType: null },
+    })
+  })
+
+  it('does not offer "Not applicable" for energy every facility has', () => {
+    expect(values(profileStateOptions(slot('eed.eit')))).not.toContain('NOT_APPLICABLE')
+    expect(values(profileStateOptions(slot('eed.edc')))).not.toContain('NOT_APPLICABLE')
+    expect(values(profileStateOptions(slot('eed.reuse')))).toContain('NOT_APPLICABLE')
+  })
+
+  it('leaves out slots without a profile', () => {
+    expect(configurableSlots([{ tier: 'FIRST_CLASS' }, { tier: 'DEFERRED' }])).toHaveLength(1)
+    expect(configurableSlots(undefined)).toEqual([])
+  })
+})
+
+describe('declarations', () => {
+  const records = [
+    { effectiveFrom: '2027-01-01', value: 'c' },
+    { effectiveFrom: '2025-01-01', value: 'a' },
+    { effectiveFrom: '2026-01-01', value: 'b' },
+  ]
+
+  it('finds the value in force on a day and the one after it', () => {
+    const around = declarationsAround(records, '2026-01-01')
+    expect([around.current.value, around.next.value]).toEqual(['b', 'c'])
+    expect(declarationsAround(records, '2024-12-31').current).toBeNull()
+    expect(declarationsAround(records, '2028-01-01').next).toBeNull()
+  })
+
+  it('starts a first value with the year and a changed one today', () => {
+    const now = new Date(2026, 11, 28)
+    expect(defaultEffectiveDay(null, now)).toBe('2026-01-01')
+    expect(defaultEffectiveDay(records[0], now)).toBe('2026-12-28')
+  })
+
+  it('shows codes as texts and declared text as it is', () => {
+    expect(declarationValueText('YES_NO', 'YES')).toBe('Yes')
+    expect(declarationValueText('TEXT', 'YES')).toBe('YES')
+    expect(declarationValueText('EMISSION_FACTOR', '92.5')).toMatch(/^92[.,]5 g CO2eq\/kWh$/)
+  })
+
+  it('tells when an entry into operation adds days before the known ones', () => {
+    expect(opensEarlierDays('2026-04', '2026-03-15')).toBe(true)
+    expect(opensEarlierDays('2026-04-01', '2026-04')).toBe(false)
+    expect(opensEarlierDays('2026-04', '2026-05')).toBe(false)
+    expect(opensEarlierDays('DESIGN:2027', '2026-05')).toBe(false)
+    expect(opensEarlierDays(null, '2026-05')).toBe(false)
+  })
+})
+
+describe('explicitRange', () => {
+  it('names the days an open range stands for', () => {
+    expect(explicitRange({}, new Date(2026, 11, 28))).toEqual({
+      from: '2026-01-01',
+      to: '2026-12-27',
+    })
+    expect(explicitRange({}, new Date(2027, 0, 1))).toEqual({
+      from: '2026-01-01',
+      to: '2026-12-31',
+    })
+  })
+})

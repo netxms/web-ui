@@ -1,14 +1,17 @@
 import { computed, toValue } from 'vue'
-import { useQuery } from '@tanstack/vue-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import * as kpiApi from '@/api/kpiApi'
 import { getKpiCatalog } from '@/api/dataCenterApi'
 import { dataCenterKeys } from './useDataCenterQueries'
 import { MODERATE_TIER, NO_RETRY_STATUSES, STATIC_TIER } from './config'
 
 export const kpiKeys = {
+  all: () => ['kpi'],
   status: (facilityId) => ['kpi', 'status', facilityId],
   window: (facilityId, range) => ['kpi', 'window', facilityId, range],
   gapMap: (facilityId, range) => ['kpi', 'gapMap', facilityId, range],
+  profile: (facilityId) => ['kpi', 'profile', facilityId],
+  declarations: (facilityId) => ['kpi', 'declarations', facilityId],
 }
 
 /** 409 is the server's answer about the facility's state, not a failure. */
@@ -17,15 +20,29 @@ function retry(failureCount, error) {
   return NO_RETRY_STATUSES.has(error?.status) ? false : failureCount < 2
 }
 
-/** @param {import('vue').MaybeRefOrGetter<number|null>} facilityId */
-export function useKpiStatus(facilityId) {
+function useFacilityQuery(keyOf, read, facilityId) {
   return useQuery({
-    queryKey: computed(() => kpiKeys.status(toValue(facilityId))),
-    queryFn: ({ signal }) => kpiApi.getKpiStatus(toValue(facilityId), { signal }),
+    queryKey: computed(() => keyOf(toValue(facilityId))),
+    queryFn: ({ signal }) => read(toValue(facilityId), { signal }),
     enabled: computed(() => !!toValue(facilityId)),
     ...MODERATE_TIER,
     retry,
   })
+}
+
+/** @param {import('vue').MaybeRefOrGetter<number|null>} facilityId */
+export function useKpiStatus(facilityId) {
+  return useFacilityQuery(kpiKeys.status, kpiApi.getKpiStatus, facilityId)
+}
+
+/** Parameter as `useKpiStatus`. */
+export function useKpiMeteringProfile(facilityId) {
+  return useFacilityQuery(kpiKeys.profile, kpiApi.getKpiMeteringProfile, facilityId)
+}
+
+/** Parameter as `useKpiStatus`. */
+export function useKpiDeclarations(facilityId) {
+  return useFacilityQuery(kpiKeys.declarations, kpiApi.getKpiDeclarations, facilityId)
 }
 
 function useRangeQuery(keyOf, read, facilityId, range) {
@@ -58,4 +75,38 @@ export function useKpiCatalog() {
     queryFn: ({ signal }) => getKpiCatalog({ signal }),
     ...STATIC_TIER,
   })
+}
+
+/** Every KPI document depends on the setup and on the daily records. */
+export function useInvalidateKpi() {
+  const queryClient = useQueryClient()
+  return () => {
+    queryClient.invalidateQueries({ queryKey: kpiKeys.all() })
+  }
+}
+
+function useKpiMutation(mutationFn) {
+  return useMutation({ mutationFn, onSuccess: useInvalidateKpi() })
+}
+
+/** Variables: `{ facilityId, record }`. */
+export function useSetKpiProfileRecord() {
+  return useKpiMutation(({ facilityId, record }) => kpiApi.setKpiProfileRecord(facilityId, record))
+}
+
+/** Variables: `{ facilityId, slot }`. */
+export function useDeleteKpiProfileRecord() {
+  return useKpiMutation(({ facilityId, slot }) => kpiApi.deleteKpiProfileRecord(facilityId, slot))
+}
+
+/** Variables: `{ facilityId, declaration }`. */
+export function useDeclareKpiValue() {
+  return useKpiMutation(({ facilityId, declaration }) =>
+    kpiApi.declareKpiValue(facilityId, declaration),
+  )
+}
+
+/** Variables: `{ facilityId, request }`. With a `taskId` in the answer the days change later. */
+export function useRecomputeKpiDays() {
+  return useKpiMutation(({ facilityId, request }) => kpiApi.recomputeKpiDays(facilityId, request))
 }

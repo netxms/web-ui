@@ -78,6 +78,13 @@ describe('data center sections', () => {
     expect(ids(objectClass)).toEqual(expect.arrayContaining([sectionId, 'auto-bind']))
   })
 
+  it('gives a facility its metering profile and declarations, as legacy', () => {
+    const list = ids('Facility')
+    const at = list.indexOf('facility')
+    expect(list.slice(at, at + 3)).toEqual(['facility', 'kpi-metering-profile', 'kpi-declarations'])
+    expect(ids('PowerDomain')).not.toContain('kpi-declarations')
+  })
+
   it('gives a rack its cabinet section', () => {
     expect(ids('Rack')).toContain('rack')
   })
@@ -109,7 +116,10 @@ describe('Polling on data collection targets other than a node', () => {
   it.each(['Sensor', 'Cluster'])(
     'gives a %s its poll switches, not the node Polling and Expected Capabilities pages',
     (objectClass) => {
-      const list = sectionIds(objectClass, { disableStatusPoll: false, disableConfigurationPoll: false })
+      const list = sectionIds(objectClass, {
+        disableStatusPoll: false,
+        disableConfigurationPoll: false,
+      })
       expect(list).toContain('poll-switches')
       expect(list).not.toContain('polling')
       expect(list).not.toContain('expected-capabilities')
@@ -117,7 +127,9 @@ describe('Polling on data collection targets other than a node', () => {
   )
 
   it('gives an access point its configuration poll switch', () => {
-    expect(sectionIds('AccessPoint', { disableConfigurationPoll: false })).toContain('poll-switches')
+    expect(sectionIds('AccessPoint', { disableConfigurationPoll: false })).toContain(
+      'poll-switches',
+    )
   })
 
   it('gives a mobile device no Polling page: it takes no polls', () => {

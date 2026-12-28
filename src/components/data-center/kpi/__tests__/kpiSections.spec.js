@@ -3,15 +3,25 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { ref } from 'vue'
 import PrimeVue from 'primevue/config'
 import { createMemoryHistory, createRouter } from 'vue-router'
+import KpiDeclarationDialog from '../KpiDeclarationDialog.vue'
 import KpiGapMap from '../KpiGapMap.vue'
+import KpiProfileDialog from '../KpiProfileDialog.vue'
 import KpiResults from '../KpiResults.vue'
 import { kpiGapMap, kpiWindow } from '../../../../../mocks/v1/_lib/kpi.js'
 
 const catalog = ref({
   slots: [{ tag: 'eed.win_fre', component: 'WIN_FRE' }],
   definitionSets: [{ id: 'EED-2026', parameters: { wueUnitScale: 1000 } }],
+  declarationKeys: [{ key: 'certification', format: 'CERTIFICATION', values: null }],
 })
-vi.mock('@/queries/useKpiQueries', () => ({ useKpiCatalog: () => ({ data: catalog }) }))
+const declarations = ref([])
+const idle = () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: ref(false), error: ref(null) })
+vi.mock('@/queries/useKpiQueries', () => ({
+  useKpiCatalog: () => ({ data: catalog }),
+  useKpiDeclarations: () => ({ data: declarations }),
+  useSetKpiProfileRecord: () => idle(),
+  useDeclareKpiValue: () => idle(),
+}))
 
 const FACILITY = { id: 7, name: 'DC-1' }
 const THIS_YEAR = { url: '/kpi?from=2026-11-20&to=2026-12-10' }
@@ -24,7 +34,7 @@ let wrapper
 
 async function render(component, props) {
   wrapper = mount(component, {
-    props: { slotTarget, ...props },
+    props: { slotTarget, ...(component === KpiGapMap && { facilityId: 7 }), ...props },
     global: { plugins: [router, PrimeVue], directives: { tooltip: {} } },
     attachTo: document.body,
   })
@@ -33,6 +43,7 @@ async function render(component, props) {
 }
 
 beforeEach(async () => {
+  vi.stubGlobal('matchMedia', () => ({ addEventListener() {}, removeEventListener() {} }))
   vi.useFakeTimers({ now: new Date('2026-12-27T12:00:00Z'), toFake: ['Date'] })
   Element.prototype.scrollIntoView = vi.fn()
   const page = { template: '<div />' }
@@ -107,6 +118,28 @@ describe('KpiGapMap', () => {
     expect(attention).toContain('10 of 21 days have missing inputs')
     expect(wrapper.find('.kg-detail__title').text()).toContain('eed.win_fre')
     expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled()
+  })
+
+  it('opens the dialogs that close a gap, for a user who may change the setup', async () => {
+    await render(KpiGapMap, { gapMap: kpiGapMap(FACILITY, THIS_YEAR) })
+    const button = (label) => wrapper.findAll('button').find((b) => b.text() === label)
+    expect(button('Edit profile…')).toBeUndefined()
+    expect(button('Declare…')).toBeUndefined()
+
+    await wrapper.setProps({ canManage: true })
+    await button('Edit profile…').trigger('click')
+    expect(wrapper.findComponent(KpiProfileDialog).props()).toMatchObject({
+      visible: true,
+      slotTag: 'eed.win_fre',
+      record: { expectedBindings: 2 },
+      foundMeters: 1,
+    })
+    await button('Declare…').trigger('click')
+    expect(wrapper.findComponent(KpiDeclarationDialog).props()).toMatchObject({
+      visible: true,
+      definition: { key: 'certification' },
+      suggestedDay: '2026-11-20',
+    })
   })
 
   it('says so when nothing is missing', async () => {

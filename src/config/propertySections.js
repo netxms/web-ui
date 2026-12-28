@@ -27,6 +27,9 @@ const sectionComponents = {
   'port-stop-list': () => import('@/components/properties/sections/PlaceholderSection.vue'),
   'rack-chassis': () => import('@/components/properties/sections/RackChassisSection.vue'),
   facility: () => import('@/components/properties/sections/FacilitySection.vue'),
+  'kpi-metering-profile': () =>
+    import('@/components/properties/sections/KpiMeteringProfileSection.vue'),
+  'kpi-declarations': () => import('@/components/properties/sections/KpiDeclarationsSection.vue'),
   'power-domain': () => import('@/components/properties/sections/PowerDomainSection.vue'),
   'cooling-zone': () => import('@/components/properties/sections/CoolingZoneSection.vue'),
   room: () => import('@/components/properties/sections/RoomSection.vue'),
@@ -386,6 +389,8 @@ const dataCenterSection = (id, label, icon) => ({ id, label, icon, group: 'Data 
 const DATA_CENTER_EXTRA_SECTIONS = {
   Facility: [
     dataCenterSection('facility', 'Facility', 'pi pi-building'),
+    dataCenterSection('kpi-metering-profile', 'Metering Profile', 'pi pi-gauge'),
+    dataCenterSection('kpi-declarations', 'Declarations', 'pi pi-file-edit'),
     COMMUNICATION_SECTION,
     AUTO_BIND_SECTION,
   ],

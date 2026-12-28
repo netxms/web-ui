@@ -186,5 +186,93 @@
       }
     }
   ],
-  "declarationKeys": []
+  "declarationKeys": [
+    {
+      "key": "reportedName",
+      "format": "TEXT",
+      "values": null
+    },
+    {
+      "key": "operatorName",
+      "format": "TEXT",
+      "values": null
+    },
+    {
+      "key": "dcType",
+      "format": "TEXT",
+      "values": null
+    },
+    {
+      "key": "locationNuts3",
+      "format": "NUTS3",
+      "values": null
+    },
+    {
+      "key": "entryIntoOperation",
+      "format": "ENTRY_INTO_OPERATION",
+      "values": null
+    },
+    {
+      "key": "certification",
+      "format": "CERTIFICATION",
+      "values": null
+    },
+    {
+      "key": "gridFlexibility",
+      "format": "YES_NO",
+      "values": [
+        "YES",
+        "NO"
+      ]
+    },
+    {
+      "key": "wasteHeatReuseReady",
+      "format": "YES_NO",
+      "values": [
+        "YES",
+        "NO"
+      ]
+    },
+    {
+      "key": "mixedUseBuilding",
+      "format": "YES_NO",
+      "values": [
+        "YES",
+        "NO"
+      ]
+    },
+    {
+      "key": "freshwaterBasis",
+      "format": "ENUM",
+      "values": [
+        "NATIONAL",
+        "REGULATION"
+      ]
+    },
+    {
+      "key": "goGranularity",
+      "format": "ENUM",
+      "values": [
+        "ANNUAL",
+        "MONTHLY",
+        "DAILY",
+        "HOURLY"
+      ]
+    },
+    {
+      "key": "gridEmissionFactor",
+      "format": "EMISSION_FACTOR",
+      "values": null
+    },
+    {
+      "key": "generatorEmissionFactor",
+      "format": "EMISSION_FACTOR",
+      "values": null
+    },
+    {
+      "key": "emissionFactorBasis",
+      "format": "TEXT",
+      "values": null
+    }
+  ]
 }

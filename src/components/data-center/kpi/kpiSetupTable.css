@@ -1,0 +1,19 @@
+/* Tables of the KPI setup. */
+
+.kpi-setup-table {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.kpi-setup-table__missing {
+  color: var(--p-text-muted-color);
+}
+
+.kpi-setup-table__actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.kpi-setup-table :deep(.kpi-setup-table__row) {
+  cursor: pointer;
+}

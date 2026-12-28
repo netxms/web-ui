@@ -1,9 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../client', () => ({ get: vi.fn() }))
+vi.mock('../client', () => ({ get: vi.fn(), put: vi.fn(), post: vi.fn(), del: vi.fn() }))
 
-import { get } from '../client'
-import { getKpiGapMap, getKpiStatus, getKpiWindow } from '../kpiApi'
+import { del, get, put } from '../client'
+import {
+  deleteKpiProfileRecord,
+  getKpiGapMap,
+  getKpiStatus,
+  getKpiWindow,
+  setKpiProfileRecord,
+} from '../kpiApi'
 
 describe('kpiApi', () => {
   beforeEach(() => get.mockClear())
@@ -23,5 +29,14 @@ describe('kpiApi', () => {
       '/v1/objects/7/kpi/gap-map',
       '/v1/objects/7/kpi',
     ])
+  })
+
+  it('names the slot of a profile record in the path', () => {
+    const record = { slot: 'eed.eit', state: 'ABSENT' }
+    setKpiProfileRecord(7, record)
+    deleteKpiProfileRecord(7, 'eed.eit')
+    const path = '/v1/objects/7/kpi/metering-profile/eed.eit'
+    expect(put).toHaveBeenCalledWith(path, record)
+    expect(del).toHaveBeenCalledWith(path)
   })
 })

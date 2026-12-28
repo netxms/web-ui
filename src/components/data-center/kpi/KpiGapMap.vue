@@ -2,13 +2,17 @@
 /** What the KPI computation lacks in a period: a summary first, then slots, days and data points. */
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import Button from 'primevue/button'
 import SelectButton from 'primevue/selectbutton'
 import AppLink from '@/components/common/AppLink.vue'
 import AppTable from '@/components/common/AppTable.vue'
 import LoadingState from '@/components/common/LoadingState.vue'
 import StatusIcon from '@/components/common/StatusIcon.vue'
+import KpiDeclarationDialog from './KpiDeclarationDialog.vue'
+import KpiProfileDialog from './KpiProfileDialog.vue'
 import KpiQuality from './KpiQuality.vue'
 import KpiQueryError from './KpiQueryError.vue'
+import { useKpiCatalog, useKpiDeclarations } from '@/queries/useKpiQueries'
 import {
   COMPONENTS,
   NO_VALUE,
@@ -26,6 +30,9 @@ import { dciTarget, objectTarget } from '@/utils/routeTargets'
 import { formatDateTime } from '@/utils/timeFormat'
 
 const props = defineProps({
+  facilityId: { type: Number, required: true },
+  /** Offers the dialogs that close a gap */
+  canManage: { type: Boolean, default: false },
   /** The server's gap map; null while not read */
   gapMap: { type: Object, default: null },
   error: { type: [Object, Error], default: null },
@@ -36,7 +43,11 @@ const props = defineProps({
   slotTarget: { type: Function, required: true },
 })
 
-defineEmits(['retry'])
+/**
+ * @event profile-changed {string} - slot tag
+ * @event declaration-changed {{ key: string, value: string, previous: string|null }}
+ */
+const emit = defineEmits(['retry', 'profile-changed', 'declaration-changed'])
 
 const router = useRouter()
 
@@ -90,6 +101,29 @@ const slot = computed(() => {
 const problemsOfSlot = computed(
   () => summary.value.slots.find((s) => s.tag === slot.value?.tag)?.problems ?? [],
 )
+
+const profileVisible = ref(false)
+const canEditSlot = computed(
+  () => props.canManage && !!slot.value && !slot.value.retired && !slot.value.deferred,
+)
+
+const { data: catalog } = useKpiCatalog()
+const { data: declarations } = useKpiDeclarations(() =>
+  props.canManage && props.gapMap?.missingDeclarations?.length ? props.facilityId : null,
+)
+const declaredKey = ref(null)
+const declarationVisible = ref(false)
+const declarationDefinition = computed(
+  () => catalog.value?.declarationKeys?.find((d) => d.key === declaredKey.value) ?? null,
+)
+const declarationRecords = computed(() =>
+  (declarations.value ?? []).filter((record) => record.key === declaredKey.value),
+)
+
+function declare(key) {
+  declaredKey.value = key
+  declarationVisible.value = true
+}
 
 const slotDetail = ref(null)
 
@@ -312,9 +346,23 @@ const pointRows = computed(() =>
         </li>
         <li v-if="summary.declarations.length">
           <span class="kg-attention__name">Declarations</span>
-          <span>
+          <span v-if="!canManage">
             Not declared:
             {{ summary.declarations.map((key) => kpiText('declaration', key)).join(', ') }}
+          </span>
+          <span v-else>
+            Not declared:
+            <span v-for="key in summary.declarations" :key="key" class="kg-declaration">
+              {{ kpiText('declaration', key) }}
+              <Button
+                label="Declare…"
+                size="small"
+                text
+                :disabled="!declarations"
+                :aria-label="`Declare ${kpiText('declaration', key)}`"
+                @click="declare(key)"
+              />
+            </span>
           </span>
         </li>
         <li v-if="summary.daysLacking">
@@ -354,9 +402,19 @@ const pointRows = computed(() =>
     </section>
 
     <section v-if="slot" ref="slotDetail" class="kg-block kg-detail" aria-labelledby="kg-slot">
-      <h3 id="kg-slot" class="kg-detail__title">
-        {{ slotLabel(slot.tag) }} <code>{{ slot.tag }}</code>
-      </h3>
+      <div class="kg-head">
+        <h3 id="kg-slot" class="kg-detail__title">
+          {{ slotLabel(slot.tag) }} <code>{{ slot.tag }}</code>
+        </h3>
+        <Button
+          v-if="canEditSlot"
+          label="Edit profile…"
+          size="small"
+          severity="secondary"
+          outlined
+          @click="profileVisible = true"
+        />
+      </div>
       <p
         v-for="problem in problemsOfSlot"
         :key="problem.text"
@@ -462,6 +520,25 @@ const pointRows = computed(() =>
         </template>
       </AppTable>
     </section>
+
+    <template v-if="canManage">
+      <KpiProfileDialog
+        v-model:visible="profileVisible"
+        :facility-id="facilityId"
+        :slot-tag="slot?.tag"
+        :record="slot?.profile"
+        :found-meters="slot?.bindings.length"
+        @saved="emit('profile-changed', $event)"
+      />
+      <KpiDeclarationDialog
+        v-model:visible="declarationVisible"
+        :facility-id="facilityId"
+        :definition="declarationDefinition"
+        :records="declarationRecords"
+        :suggested-day="gapMap.firstDay"
+        @saved="emit('declaration-changed', $event)"
+      />
+    </template>
   </div>
 </template>
 
@@ -568,6 +645,13 @@ const pointRows = computed(() =>
   padding: 0.75rem;
   border: 1px solid var(--p-content-border-color);
   border-radius: var(--p-border-radius-md);
+}
+
+.kg-declaration {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
 }
 
 .kg-detail__title {

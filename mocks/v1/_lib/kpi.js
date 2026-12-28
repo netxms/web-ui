@@ -1,7 +1,14 @@
 // KPI engine answers for the facility fixture (kpi_json.cpp and kpi_gapmap.cpp in the server's
 // core). The previous year is complete; this year a freshwater meter is rejected and silent since
-// December 1, and the generator emission factor is not declared.
+// December 1, and the certification and the generator emission factor are not declared. Setup
+// changes are kept until the dev server restarts: with one freshwater meter expected, recomputed
+// days have their freshwater intake.
+import fs from 'node:fs'
+import path from 'node:path'
+import { fail, readBody } from './dataCenter.js'
 import { getObject } from './objectStore.js'
+
+const catalog = JSON.parse(fs.readFileSync(path.resolve('mocks/v1/kpi/catalog.json'), 'utf-8'))
 
 const COMPONENTS = {
   EIT: 2580,
@@ -39,7 +46,78 @@ function daysOf({ from, to }) {
 }
 
 const thisYear = () => new Date().getUTCFullYear()
-const lacksFreshwater = (day) => day >= `${thisYear()}-12-01`
+
+const level = (objectClass, domainType = null) => ({ class: objectClass, domainType })
+
+function seedSetup() {
+  const lastYear = thisYear() - 1
+  const profile = (slot, state, expectedBindings = 0, summingLevel = null, comments = '') => ({
+    slot,
+    state,
+    expectedBindings,
+    summingLevel,
+    comments,
+  })
+  const declaration = (key, value, effectiveFrom = `${lastYear}-01-01`) => ({
+    key,
+    effectiveFrom,
+    value,
+    createdAt: `${effectiveFrom < `${thisYear()}-01-01` ? lastYear : thisYear()}-01-01T09:30:00Z`,
+    createdBy: 1,
+    frozen: effectiveFrom < `${thisYear()}-01-01`,
+  })
+  return {
+    profile: [
+      profile('eed.edc', 'METERED', 1, level('PowerDomain', 'GRID_ENTRY'), 'Utility meter'),
+      profile('eed.edc_bg', 'METERED', 1, level('PowerDomain', 'GENERATOR')),
+      profile('eed.res_os', 'METERED', 1),
+      profile('eed.eit', 'METERED', 1, level('Rack')),
+      profile('eed.win', 'METERED', 1),
+      profile('eed.win_fre', 'METERED', 2, null, 'City water, two inlets'),
+      profile('eed.reuse', 'PROXIED'),
+      profile('eed.reuse_upgrade', 'NOT_APPLICABLE'),
+    ],
+    declarations: [
+      declaration('reportedName', 'Riga Data Center'),
+      declaration('operatorName', 'Example Operator'),
+      declaration('dcType', 'Colocation'),
+      declaration('locationNuts3', 'LV006'),
+      declaration('entryIntoOperation', '2019-04'),
+      declaration('gridFlexibility', 'NO'),
+      declaration('wasteHeatReuseReady', 'YES'),
+      declaration('mixedUseBuilding', 'NO'),
+      declaration('freshwaterBasis', 'REGULATION'),
+      declaration('goGranularity', 'ANNUAL'),
+      declaration('gridEmissionFactor', '104.2'),
+      declaration('gridEmissionFactor', '92.5', `${thisYear()}-01-01`),
+      declaration('gridEmissionFactor', '88', `${thisYear() + 1}-01-01`),
+      declaration('emissionFactorBasis', 'National residual mix, location-based'),
+    ],
+    recomputed: [],
+  }
+}
+
+/** Facility id -> setup changed since the start. */
+const setups = new Map()
+
+function setupOf(id) {
+  if (!setups.has(id)) setups.set(id, seedSetup())
+  return setups.get(id)
+}
+
+function lacksFreshwater(id, day) {
+  return (
+    day >= `${thisYear()}-12-01` &&
+    !setupOf(id).recomputed.some((range) => range.from <= day && day <= range.to)
+  )
+}
+
+function declared(id, key, day) {
+  return setupOf(id)
+    .declarations.filter((d) => d.key === key && d.effectiveFrom <= day)
+    .sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom))
+    .at(-1)?.value
+}
 
 export function kpiStatus(facility) {
   const yesterday = Date.now() - DAY_MS
@@ -68,11 +146,18 @@ const defined = (value, spread = 0) => ({
 const missing = (reason) => ({ value: null, undefined: reason, lower: null, upper: null })
 const rating = (value, low = value, high = value) => ({ value, low, high, margin: 0.04 })
 
+/** Last year's generator factor is left out of the declarations to keep the gap of this year. */
+function factorOf(id, key, day) {
+  const value = declared(id, key, day)
+  if (value != null) return Number(value)
+  return day < `${thisYear()}-01-01` ? 700 : null
+}
+
 export function kpiWindow(facility, req) {
   const { from, to } = range(req)
   const days = daysOf({ from, to })
-  const water = days.filter(lacksFreshwater).length
-  const current = to >= `${thisYear()}-01-01`
+  const water = days.filter((day) => lacksFreshwater(facility.id, day)).length
+  const generatorFactor = factorOf(facility.id, 'generatorEmissionFactor', to)
   const sum = (id) => COMPONENTS[id] * days.length
   const kpis = {
     PUE: defined(sum('EDC_GROSS') / sum('EIT'), 0.012),
@@ -82,8 +167,11 @@ export function kpiWindow(facility, req) {
     LEEF: defined(0.41),
   }
   const grid = (sum('EDC_GROSS') - sum('EDC_BG') - sum('RES_OS')) * 0.0925
-  const generator = current ? missing('FACTOR_NOT_DECLARED') : defined(sum('EDC_BG') * 0.7)
-  const emissions = current ? generator : defined(grid + generator.value)
+  const generator =
+    generatorFactor == null
+      ? missing('FACTOR_NOT_DECLARED')
+      : defined((sum('EDC_BG') * generatorFactor) / 1000)
+  const emissions = generator.value == null ? generator : defined(grid + generator.value)
   const factor = (value) => [{ dayFrom: from, dayTo: to, factor: value }]
   return {
     facilityId: facility.id,
@@ -135,14 +223,14 @@ export function kpiWindow(facility, req) {
     carbon: {
       methodId: 'CUE-LB',
       methodVersion: '2',
-      cue: current ? generator : defined(emissions.value / sum('EIT')),
+      cue: generator.value == null ? generator : defined(emissions.value / sum('EIT')),
       emissions,
       gridEmissions: defined(grid),
       generatorEmissions: generator,
       gridEnergy: defined(grid / 0.0925),
       generatorEnergy: defined(sum('EDC_BG')),
       gridFactors: factor(92.5),
-      generatorFactors: current ? [] : factor(700),
+      generatorFactors: generatorFactor == null ? [] : factor(generatorFactor),
       factorBasis: 'National residual mix, location-based',
       negativeGridEnergy: false,
     },
@@ -188,27 +276,30 @@ export function kpiGapMap(facility, req) {
   const site = [facility.id, facility.name]
   const utility = [2090000010, 'Utility Feed']
   const generator = [2090000011, 'Generator G1']
+  const { profile } = setupOf(facility.id)
 
-  const slot = (tag, unit, state, extra = {}) => ({
-    tag,
-    unit,
-    retired: false,
-    deferred: false,
-    profile: { slot: tag, state, expectedBindings: 0, summingLevel: null, comments: '' },
-    effective: {
-      state,
-      expectedBindings: extra.expected ?? 0,
-      summingLevel: extra.level ?? null,
-      summingLevelDeclared: extra.level != null,
-      measurementBasis: null,
-    },
-    issues: [],
-    primaryBindings: extra.bindings?.length ?? 0,
-    bindings: extra.bindings ?? [],
-    rejected: extra.rejected ?? [],
-    proxies: extra.proxies ?? [],
-  })
-  const level = (objectClass, domainType = null) => ({ class: objectClass, domainType })
+  const slot = (tag, unit, extra = {}) => {
+    const record = profile.find((r) => r.slot === tag) ?? null
+    return {
+      tag,
+      unit,
+      retired: false,
+      deferred: false,
+      profile: record,
+      effective: {
+        state: record?.state ?? 'ABSENT',
+        expectedBindings: record?.expectedBindings ?? 0,
+        summingLevel: record?.summingLevel ?? null,
+        summingLevelDeclared: record?.summingLevel != null,
+        measurementBasis: null,
+      },
+      issues: [],
+      primaryBindings: record?.state === 'METERED' ? (extra.bindings?.length ?? 0) : 0,
+      bindings: extra.bindings ?? [],
+      rejected: extra.rejected ?? [],
+      proxies: extra.proxies ?? [],
+    }
+  }
   const meter = (id, name, on) => [binding(id, name, on, on, days.length)]
 
   return {
@@ -220,7 +311,7 @@ export function kpiGapMap(facility, req) {
     lastDay: to,
     engine: kpiStatus(facility),
     days: days.map((day) => {
-      const lost = lacksFreshwater(day)
+      const lost = lacksFreshwater(facility.id, day)
       return {
         day,
         state: Date.now() - Date.parse(day) < 6 * DAY_MS ? 'PROVISIONAL' : 'SETTLED',
@@ -245,25 +336,22 @@ export function kpiGapMap(facility, req) {
       }
     }),
     slots: [
-      slot('eed.edc', 'kWh', 'METERED', {
-        expected: 1,
-        level: level('PowerDomain', 'GRID_ENTRY'),
+      slot('eed.edc', 'kWh', {
         bindings: meter(90101, 'Active energy import', utility),
       }),
-      slot('eed.edc_bg', 'kWh', 'METERED', {
-        expected: 1,
-        level: level('PowerDomain', 'GENERATOR'),
+      slot('eed.edc_bg', 'kWh', {
         bindings: meter(90102, 'Generated energy', generator),
       }),
-      slot('eed.res_os', 'kWh', 'METERED', { bindings: meter(90103, 'PV energy', site) }),
-      slot('eed.eit', 'kWh', 'METERED', {
-        level: level('Rack'),
+      slot('eed.res_os', 'kWh', { bindings: meter(90103, 'PV energy', site) }),
+      slot('eed.eit', 'kWh', {
         bindings: meter(90104, 'IT energy', site),
       }),
-      slot('eed.win', 'm³', 'METERED', { bindings: meter(90105, 'Water meter', site) }),
-      slot('eed.win_fre', 'm³', 'METERED', {
-        expected: current ? 2 : 1,
-        bindings: meter(90106, 'Freshwater meter 1', site),
+      slot('eed.win', 'm³', { bindings: meter(90105, 'Water meter', site) }),
+      slot('eed.win_fre', 'm³', {
+        bindings: [
+          ...meter(90106, 'Freshwater meter 1', site),
+          ...(current ? [] : meter(90107, 'Freshwater meter 2', site)),
+        ],
         rejected: current
           ? [
               {
@@ -278,7 +366,7 @@ export function kpiGapMap(facility, req) {
             ]
           : [],
       }),
-      slot('eed.reuse', 'kWh', 'PROXIED', {
+      slot('eed.reuse', 'kWh', {
         proxies: [
           {
             id: 7,
@@ -291,7 +379,7 @@ export function kpiGapMap(facility, req) {
           },
         ],
       }),
-      slot('eed.reuse_upgrade', 'kWh', 'NOT_APPLICABLE'),
+      slot('eed.reuse_upgrade', 'kWh'),
     ],
     eitBasis: null,
     ledger: [],
@@ -303,11 +391,17 @@ export function kpiGapMap(facility, req) {
         slot: slotTag,
         deductedSlot,
         ledger,
-        satisfied: slotTag != null || ledger === 'PPA',
+        satisfied: slotTag
+          ? (profile.find((r) => r.slot === slotTag)?.state ?? 'ABSENT') !== 'ABSENT'
+          : ledger === 'PPA',
       })),
     },
     snapshots: [],
-    missingDeclarations: current ? ['certification', 'generatorEmissionFactor'] : [],
+    missingDeclarations: current
+      ? catalog.declarationKeys
+          .map((d) => d.key)
+          .filter((key) => declared(facility.id, key, to) == null)
+      : [],
   }
 }
 
@@ -316,5 +410,128 @@ export function kpiHandler(read) {
   return (req, res) => {
     const facility = kpiFacility(req, res)
     return facility ? read(facility, req) : {}
+  }
+}
+
+/** Handler of a change: `change(facility, body, req)` returns `[status, document]`. */
+function changeHandler(change) {
+  return async (req, res) => {
+    const body = await readBody(req)
+    const facility = kpiFacility(req, res)
+    if (!facility) return {}
+    const [status, document] = change(facility, body ?? {}, req)
+    if (status >= 400) return fail(res, status, document)
+    res.statusCode = status
+    if (status === 204) res.end()
+    return document
+  }
+}
+
+const slotOf = (req) => decodeURIComponent(req.url.split('?')[0].split('/').at(-1))
+
+export const kpiProfileHandler = kpiHandler((facility) => setupOf(facility.id).profile)
+export const kpiDeclarationsHandler = kpiHandler((facility) => setupOf(facility.id).declarations)
+
+export const kpiProfilePutHandler = changeHandler((facility, body, req) => {
+  const slot = catalog.slots.find((s) => s.tag === slotOf(req))
+  if (!slot) return [400, 'Slot is not configurable (unknown, deferred or retired slot)']
+  if (body.state === 'METERED' && !(body.expectedBindings >= 1)) {
+    return [400, 'Metered slot requires expected number of bindings']
+  }
+  const setup = setupOf(facility.id)
+  const record = {
+    slot: slot.tag,
+    state: body.state,
+    expectedBindings: body.expectedBindings ?? 0,
+    summingLevel: body.summingLevel ?? null,
+    comments: body.comments ?? '',
+  }
+  setup.profile = [...setup.profile.filter((r) => r.slot !== slot.tag), record]
+  return [200, record]
+})
+
+export const kpiProfileDeleteHandler = changeHandler((facility, body, req) => {
+  const setup = setupOf(facility.id)
+  const rest = setup.profile.filter((r) => r.slot !== slotOf(req))
+  if (rest.length === setup.profile.length) return [404, 'There is no record for the slot']
+  setup.profile = rest
+  return [204]
+})
+
+const VALUE_PATTERNS = {
+  NUTS3: /^[A-Z]{2}[A-Z0-9]{3}$/,
+  ENTRY_INTO_OPERATION: /^(\d{4}-\d{2}(-\d{2})?|DESIGN:\d{4})$/,
+  CERTIFICATION: /^(NONE|(SELF|THIRD_PARTY):.+)$/,
+  EMISSION_FACTOR: /^\d{1,4}(\.\d{1,6})?$/,
+}
+
+export const kpiDeclareHandler = changeHandler((facility, { key, value, effectiveFrom }) => {
+  const definition = catalog.declarationKeys.find((d) => d.key === key)
+  if (!definition) return [400, 'Unknown declaration key']
+  const pattern = VALUE_PATTERNS[definition.format]
+  if (!value || (pattern && !pattern.test(value))) {
+    return [400, 'Invalid value for this declaration key']
+  }
+  const setup = setupOf(facility.id)
+  const day = effectiveFrom ?? isoDay(Date.now())
+  const sameDay = (d) => d.key === key && d.effectiveFrom === day
+  if (setup.declarations.find(sameDay)?.frozen) {
+    return [409, 'Declaration is in effect in a frozen reporting year']
+  }
+  const record = {
+    key,
+    effectiveFrom: day,
+    value,
+    createdAt: new Date().toISOString(),
+    createdBy: 1,
+    frozen: false,
+  }
+  setup.declarations = [...setup.declarations.filter((d) => !sameDay(d)), record]
+  return [204]
+})
+
+const TASK_SECONDS = 5
+const tasks = new Map()
+
+export const kpiRecomputeHandler = changeHandler((facility, { from, to, reason }) => {
+  if (!reason?.trim()) return [400, 'Reason is mandatory']
+  if (!from || !to || from > to) return [400, 'Invalid window']
+  if ([...tasks.values()].some((task) => taskState(task) === 'running')) {
+    return [409, 'Computation of daily KPI records is running for the facility']
+  }
+  const setup = setupOf(facility.id)
+  const expected = setup.profile.find((r) => r.slot === 'eed.win_fre')?.expectedBindings
+  const finish = () => {
+    if (expected === 1) setup.recomputed.push({ from, to })
+  }
+  if (daysOf({ from, to }).length <= 31) {
+    finish()
+    return [200, { taskId: null }]
+  }
+  const taskId = tasks.size + 1
+  tasks.set(taskId, { started: Date.now(), finish, name: facility.name })
+  return [202, { taskId }]
+})
+
+function taskState(task) {
+  return Date.now() - task.started < TASK_SECONDS * 1000 ? 'running' : 'completed'
+}
+
+export function backgroundTaskHandler(req, res) {
+  const id = Number(slotOf(req))
+  const task = tasks.get(id)
+  if (!task) return fail(res, 404)
+  const state = taskState(task)
+  if (state === 'completed') {
+    task.finish?.()
+    task.finish = null
+  }
+  return {
+    id,
+    description: `Recompute KPI days of facility ${task.name}`,
+    state,
+    progress: state === 'completed' ? 100 : 0,
+    completionTime: null,
+    failureReason: null,
   }
 }

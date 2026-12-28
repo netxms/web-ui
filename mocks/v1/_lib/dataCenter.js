@@ -26,7 +26,7 @@ function enumName(value, names) {
   return null
 }
 
-function readBody(req) {
+export function readBody(req) {
   return new Promise((resolve) => {
     let body = ''
     req.on('data', (chunk) => {
@@ -52,7 +52,7 @@ function objectIdOf(req) {
   return Number(parts[parts.indexOf('objects') + 1])
 }
 
-function fail(res, status, reason) {
+export function fail(res, status, reason) {
   res.statusCode = status
   return reason ? { reason } : {}
 }

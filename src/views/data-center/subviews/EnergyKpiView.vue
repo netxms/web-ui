@@ -1,19 +1,25 @@
 <script setup>
 /**
- * Energy KPIs of a facility: the derived results, and the gap map that explains what they lack.
- * Section, period and selected slot live in the route query (`section`, `period`, `from`, `to`,
+ * Energy KPIs of a facility: the derived results, the gap map that explains what they lack, and
+ * the metering profile and declarations they are computed from. Section, period and selected slot live in the route query (`section`, `period`, `from`, `to`,
  * `slot`).
  */
-import { computed, inject, watch } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import Button from 'primevue/button'
 import AppLink from '@/components/common/AppLink.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import QueryErrorState from '@/components/common/QueryErrorState.vue'
+import KpiDeclarations from '@/components/data-center/kpi/KpiDeclarations.vue'
 import KpiGapMap from '@/components/data-center/kpi/KpiGapMap.vue'
+import KpiMeteringProfile from '@/components/data-center/kpi/KpiMeteringProfile.vue'
 import KpiPeriodSelect from '@/components/data-center/kpi/KpiPeriodSelect.vue'
+import KpiRecompute from '@/components/data-center/kpi/KpiRecompute.vue'
 import KpiResults from '@/components/data-center/kpi/KpiResults.vue'
 import { isDemoDataCenterId } from '@/api/dataCenterApi'
-import { useKpiGapMap, useKpiStatus, useKpiWindow } from '@/queries/useKpiQueries'
+import { hasObjectRight } from '@/auth/objectAccessRights'
+import { useInvalidateKpi, useKpiGapMap, useKpiStatus, useKpiWindow } from '@/queries/useKpiQueries'
+import { useObject } from '@/queries/useObjectQueries'
 import { kpiText, periodFromQuery, periodRange, periodToQuery } from '@/utils/kpiDisplay'
 import { objectTarget } from '@/utils/routeTargets'
 
@@ -25,6 +31,7 @@ const props = defineProps({
 const SECTIONS = [
   { id: 'results', label: 'Results' },
   { id: 'gaps', label: 'Gap map' },
+  { id: 'setup', label: 'Setup' },
 ]
 
 const route = useRoute()
@@ -34,7 +41,13 @@ const isDemo = computed(() => isDemoDataCenterId(props.object.id))
 /** Null for the demo facility, which the server does not have. */
 const facilityId = computed(() => (isDemo.value ? null : props.object.id))
 
-const section = computed(() => (route.query.section === 'gaps' ? 'gaps' : 'results'))
+const { data: details } = useObject(facilityId)
+const canManage = computed(() => hasObjectRight(details.value ?? props.object, 'MANAGE_KPI'))
+const recompute = ref(null)
+
+const section = computed(() =>
+  SECTIONS.some((entry) => entry.id === route.query.section) ? route.query.section : 'results',
+)
 const period = computed(() => periodFromQuery(route.query))
 const range = computed(() => periodRange(period.value))
 
@@ -53,14 +66,16 @@ function setPeriod(value) {
 const status = useKpiStatus(facilityId)
 const results = useKpiWindow(() => (section.value === 'results' ? facilityId.value : null), range)
 const gaps = useKpiGapMap(() => (section.value === 'gaps' ? facilityId.value : null), range)
-const active = computed(() => (section.value === 'gaps' ? gaps : results))
+const loading = computed(() =>
+  section.value === 'gaps' ? gaps.isFetching.value : results.isFetching.value,
+)
 
+const invalidate = useInvalidateKpi()
 const refreshSignal = inject('viewRefreshSignal', null)
 if (refreshSignal) {
   watch(refreshSignal, () => {
     if (!facilityId.value) return
-    status.refetch()
-    active.value.refetch()
+    invalidate()
   })
 }
 
@@ -111,13 +126,26 @@ const engineFacts = computed(() => {
             {{ entry.label }}
           </AppLink>
         </nav>
-        <KpiPeriodSelect :model-value="period" @update:model-value="setPeriod" />
-        <i
-          v-if="active.isFetching.value"
-          class="pi pi-spin pi-spinner ek-muted"
-          aria-hidden="true"
+        <KpiPeriodSelect
+          v-if="section !== 'setup'"
+          :model-value="period"
+          @update:model-value="setPeriod"
+        />
+        <i v-if="loading" class="pi pi-spin pi-spinner ek-muted" aria-hidden="true" />
+        <Button
+          v-if="canManage"
+          label="Recompute…"
+          icon="pi pi-refresh"
+          size="small"
+          severity="secondary"
+          outlined
+          class="ek-recompute"
+          :disabled="recompute?.running"
+          @click="recompute?.open()"
         />
       </div>
+
+      <KpiRecompute ref="recompute" :key="object.id" :facility-id="object.id" :range="range" />
 
       <div v-if="skipReason" class="ek-banner" role="status">
         <i class="pi pi-exclamation-triangle" aria-hidden="true" />
@@ -149,14 +177,36 @@ const engineFacts = computed(() => {
         @retry="results.refetch()"
       />
       <KpiGapMap
-        v-else
+        v-else-if="section === 'gaps'"
+        :facility-id="object.id"
+        :can-manage="canManage"
         :gap-map="gaps.data.value ?? null"
         :error="gaps.error.value"
         :loading="gaps.isFetching.value"
         :selected-slot="typeof route.query.slot === 'string' ? route.query.slot : null"
         :slot-target="slotTarget"
         @retry="gaps.refetch()"
+        @profile-changed="recompute?.profileChanged($event)"
+        @declaration-changed="recompute?.declarationChanged($event)"
       />
+      <template v-else>
+        <section class="ek-setup">
+          <h3 class="ek-title">Metering profile</h3>
+          <KpiMeteringProfile
+            :facility-id="object.id"
+            :can-manage="canManage"
+            @changed="recompute?.profileChanged($event)"
+          />
+        </section>
+        <section class="ek-setup">
+          <h3 class="ek-title">Declarations</h3>
+          <KpiDeclarations
+            :facility-id="object.id"
+            :can-manage="canManage"
+            @changed="recompute?.declarationChanged($event)"
+          />
+        </section>
+      </template>
     </template>
   </div>
 </template>
@@ -201,6 +251,25 @@ const engineFacts = computed(() => {
   background: var(--p-content-background);
   color: var(--p-text-color);
   font-weight: 600;
+}
+
+.ek-recompute {
+  margin-left: auto;
+}
+
+.ek-setup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.ek-title {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--p-text-muted-color);
 }
 
 .ek-muted {

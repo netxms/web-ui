@@ -141,6 +141,16 @@ const TEXTS = {
     generatorEmissionFactor: 'Back-up generator emission factor',
     emissionFactorBasis: 'Source and basis of emission factors',
   },
+  declarationValue: {
+    YES: 'Yes',
+    NO: 'No',
+    NATIONAL: 'National rules',
+    REGULATION: 'Definition of the regulation',
+    ANNUAL: 'Annual',
+    MONTHLY: 'Monthly',
+    DAILY: 'Daily',
+    HOURLY: 'Hourly',
+  },
   ledgerKind: {
     PPA: 'Power purchase agreement',
     GOO: 'Guarantee of origin',

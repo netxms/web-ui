@@ -2,7 +2,7 @@
  * Energy KPIs of a facility. Days are facility-local `YYYY-MM-DD` strings; energy is in kWh, water
  * in m³, emissions in kgCO2eq.
  */
-import { get } from './client'
+import { del, get, post, put } from './client'
 
 function rangeQuery({ from, to } = {}) {
   const query = new URLSearchParams()
@@ -32,4 +32,60 @@ export function getKpiWindow(facilityId, range, options) {
 /** What the computation has and lacks for a range of days; same defaults as `getKpiWindow`. */
 export function getKpiGapMap(facilityId, range, options) {
   return get(`/v1/objects/${facilityId}/kpi/gap-map${rangeQuery(range)}`, options)
+}
+
+/**
+ * @typedef {object} KpiProfileRecord
+ * @property {string} slot
+ * @property {'METERED'|'PROXIED'|'ABSENT'|'NOT_APPLICABLE'} state
+ * @property {number} expectedBindings - at least 1 for METERED
+ * @property {{ class: string, domainType: string|null }|null} summingLevel
+ * @property {string} comments
+ */
+
+/** @returns {Promise<KpiProfileRecord[]>} a slot without a record counts as absent */
+export function getKpiMeteringProfile(facilityId, options) {
+  return get(`/v1/objects/${facilityId}/kpi/metering-profile`, options)
+}
+
+/** @param {KpiProfileRecord} record */
+export function setKpiProfileRecord(facilityId, record) {
+  const slot = encodeURIComponent(record.slot)
+  return put(`/v1/objects/${facilityId}/kpi/metering-profile/${slot}`, record)
+}
+
+export function deleteKpiProfileRecord(facilityId, slot) {
+  return del(`/v1/objects/${facilityId}/kpi/metering-profile/${encodeURIComponent(slot)}`)
+}
+
+/**
+ * All declared values, by key and first effective day.
+ *
+ * @returns {Promise<Array<{ key: string, effectiveFrom: string, value: string, createdAt: string,
+ *   createdBy: number, frozen: boolean }>>}
+ */
+export function getKpiDeclarations(facilityId, options) {
+  return get(`/v1/objects/${facilityId}/kpi/declarations`, options)
+}
+
+/**
+ * Replaces a value of the same key and day, unless a frozen annual snapshot uses it (409).
+ *
+ * @param {number} facilityId
+ * @param {{ key: string, value: string, effectiveFrom: string }} declaration
+ */
+export function declareKpiValue(facilityId, declaration) {
+  return post(`/v1/objects/${facilityId}/kpi/declarations`, declaration)
+}
+
+/**
+ * Recomputes settled and provisional days, and days without a record. A long period runs as a
+ * background task; a short one is finished when this resolves, with `taskId` null.
+ *
+ * @param {number} facilityId
+ * @param {{ from: string, to: string, reason: string }} request - `reason` goes to the audit log
+ * @returns {Promise<{ taskId: number|null }>}
+ */
+export function recomputeKpiDays(facilityId, request) {
+  return post(`/v1/objects/${facilityId}/kpi/recompute`, request)
 }
