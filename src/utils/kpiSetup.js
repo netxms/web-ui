@@ -4,6 +4,7 @@ import { formatLevel, kpiText, parseDay, toDay } from './kpiDisplay'
 
 export const MAX_COMMENT_LENGTH = 255
 export const MAX_DECLARATION_LENGTH = 255
+export const MAX_JUSTIFICATION_LENGTH = 1023
 /** g CO2eq per kWh */
 export const MAX_EMISSION_FACTOR = 5000
 /** The server computes longer periods in the background. */
@@ -116,9 +117,59 @@ export function addedDays(previous, next) {
   const dayOf = (value) => (/^\d{4}-/.test(value ?? '') ? value.padEnd(10, '-01') : null)
   const [before, after] = [dayOf(previous), dayOf(next)]
   if (!before || !after || after >= before) return null
-  const last = parseDay(before)
-  last.setDate(last.getDate() - 1)
-  return { from: after, to: toDay(last) }
+  return { from: after, to: shiftDay(before, -1) }
+}
+
+/** @param {string} day - `YYYY-MM-DD` @param {number} count */
+function shiftDay(day, count) {
+  const date = parseDay(day)
+  date.setDate(date.getDate() + count)
+  return toDay(date)
+}
+
+/** @param {object[]} [slots] - from the catalog; a proxy needs a slot that is part of the records */
+export function proxySlots(slots) {
+  return configurableSlots(slots).filter((slot) => slot.component)
+}
+
+/** The engine ignores proxies of a slot in any other state. @param {string|null|undefined} state */
+export const usesProxies = (state) => state === 'METERED' || state === 'PROXIED'
+
+/** @param {{ validFrom: string, validTo: string|null }} proxy @returns {string} */
+export function proxyState(proxy, today = toDay(new Date())) {
+  if (proxy.validFrom > today) return 'UPCOMING'
+  return proxy.validTo && proxy.validTo < today ? 'ENDED' : 'IN_FORCE'
+}
+
+/** The proxy with every version it superseded, the latest first. */
+export function proxyVersions(proxies, proxy) {
+  const versions = []
+  for (let version = proxy; version;) {
+    versions.push(version)
+    const { id } = version
+    version = proxies.find((p) => p.supersededBy === id)
+  }
+  return versions
+}
+
+/**
+ * Days whose values a new or superseding proxy changes.
+ *
+ * @param {object|null} previous
+ * @param {object} next
+ * @returns {{ from: string, to: string|null }|null} `to` null for an open end
+ */
+export function changedProxyDays(previous, next) {
+  if (!previous) return { from: next.validFrom, to: next.validTo }
+  // An open end sorts after every day.
+  const ends = [previous.validTo, next.validTo].sort((a, b) =>
+    (a ?? '9999').localeCompare(b ?? '9999'),
+  )
+  if (previous.dailyQuantity === next.dailyQuantity && previous.validFrom === next.validFrom) {
+    return ends[0] === ends[1] ? null : { from: shiftDay(ends[0], 1), to: ends[1] }
+  }
+  const from = previous.validFrom < next.validFrom ? previous.validFrom : next.validFrom
+  return { from, to: ends[1] }
 }
 
 /** Days to name in a request that has no defaults. @param {{ from?: string, to?: string }} range */

@@ -7,6 +7,7 @@ import KpiDailyRecords from '../KpiDailyRecords.vue'
 import KpiDeclarationDialog from '../KpiDeclarationDialog.vue'
 import KpiGapMap from '../KpiGapMap.vue'
 import KpiProfileDialog from '../KpiProfileDialog.vue'
+import KpiProxyDialog from '../KpiProxyDialog.vue'
 import KpiResults from '../KpiResults.vue'
 import { kpiDailyRecords, kpiGapMap, kpiWindow } from '../../../../../mocks/v1/_lib/kpi.js'
 
@@ -26,6 +27,8 @@ vi.mock('@/queries/useKpiQueries', () => ({
   useKpiGapMap: () => ({ data: dayGapMap, error: ref(null), isFetching: ref(false) }),
   useSetKpiProfileRecord: () => idle(),
   useDeclareKpiValue: () => idle(),
+  useKpiMeteringProfile: () => ({ data: ref([]) }),
+  useSaveKpiProxy: () => idle(),
 }))
 
 const $plural = (count, word) => `${count} ${word}s`
@@ -184,6 +187,25 @@ describe('KpiGapMap', () => {
     await flushPromises()
     expect(wrapper.find('#kg-days').text()).toContain('Findings of 2026-12-10')
     expect(wrapper.find('#kg-days').text()).toContain('Number of meters differs')
+  })
+
+  it('offers a proxy for a proxied quantity that has none', async () => {
+    const gapMap = kpiGapMap(FACILITY, THIS_YEAR)
+    await render(KpiGapMap, { gapMap, selectedSlot: 'eed.reuse', canManage: true })
+    const button = () => wrapper.findAll('button').find((b) => b.text() === 'Add proxy…')
+    expect(button()).toBeUndefined()
+    gapMap.slots.find((slot) => slot.tag === 'eed.reuse').proxies = []
+    await wrapper.setProps({ gapMap: structuredClone(gapMap) })
+    await button().trigger('click')
+    const dialog = wrapper.findComponent(KpiProxyDialog)
+    expect(dialog.props()).toMatchObject({
+      visible: true,
+      slotTag: 'eed.reuse',
+      suggestedDay: '2026-11-20',
+    })
+    dialog.vm.$emit('saved', null)
+    dialog.vm.$emit('saved', { from: '2026-11-20', to: null })
+    expect(wrapper.emitted('proxy-changed')).toEqual([[{ from: '2026-11-20', to: null }]])
   })
 
   it('offers to compute days without a record to a user who may do so', async () => {

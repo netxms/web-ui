@@ -66,6 +66,18 @@ function seedSetup() {
     createdBy: 1,
     frozen: effectiveFrom < `${thisYear()}-01-01`,
   })
+  const proxy = (id, dailyQuantity, validFrom, justification, supersededBy = null) => ({
+    id,
+    slot: 'eed.reuse',
+    kind: 'ADD',
+    dailyQuantity,
+    validFrom,
+    validTo: null,
+    justification,
+    createdBy: 1,
+    createdAt: `${lastYear}-0${id - 3}-10T08:15:00Z`,
+    supersededBy,
+  })
   return {
     profile: [
       profile('eed.edc', 'METERED', 1, level('PowerDomain', 'GRID_ENTRY'), 'Utility meter'),
@@ -93,6 +105,15 @@ function seedSetup() {
       declaration('gridEmissionFactor', '88', `${thisYear() + 1}-01-01`),
       declaration('emissionFactorBasis', 'National residual mix, location-based'),
     ],
+    proxies: [
+      proxy(5, 600, `${lastYear}-01-01`, 'Heat supply contract, contracted amount', 7),
+      proxy(
+        7,
+        COMPONENTS.REUSE,
+        `${lastYear}-01-01`,
+        'Heat supply contract, average of the last heating season',
+      ),
+    ],
     recomputed: [],
     computed: [],
   }
@@ -117,8 +138,18 @@ const hasRecord = (id, day) =>
 
 const dayState = (day) => (Date.now() - Date.parse(day) < 6 * DAY_MS ? 'PROVISIONAL' : 'SETTLED')
 
+/** Current proxies of a slot in force on any day of the range. */
+function proxiesInForce(id, slot, from, to = from) {
+  return setupOf(id).proxies.filter(
+    (p) =>
+      p.slot === slot && !p.supersededBy && p.validFrom <= to && (!p.validTo || p.validTo >= from),
+  )
+}
+
 function qualityOf(facilityId, id, day) {
-  if (id === 'REUSE') return 'PROXY'
+  if (id === 'REUSE') {
+    return proxiesInForce(facilityId, 'eed.reuse', day).length ? 'PROXY' : 'MISSING'
+  }
   return id === 'WIN_FRE' && lacksFreshwater(facilityId, day) ? 'MISSING' : 'MEASURED'
 }
 
@@ -170,10 +201,11 @@ export function kpiWindow(facility, req) {
   const generatorFactor = factorOf(facility.id, 'generatorEmissionFactor', to)
   const sum = (id) => COMPONENTS[id] * days.length
   const unrecorded = days.filter((day) => !hasRecord(facility.id, day)).length
+  const unproxied = days.filter((day) => qualityOf(facility.id, 'REUSE', day) === 'MISSING').length
   const kpis = {
     PUE: defined(sum('EDC_GROSS') / sum('EIT'), 0.012),
     WUE: water ? missing('MISSING_INPUT') : defined((sum('WIN_FRE') / sum('EIT')) * 1000, 0.03),
-    ERF: defined(sum('REUSE') / sum('EDC_GROSS')),
+    ERF: unproxied ? missing('MISSING_INPUT') : defined(sum('REUSE') / sum('EDC_GROSS')),
     REF: defined(0.41),
     LEEF: defined(0.41),
   }
@@ -194,7 +226,7 @@ export function kpiWindow(facility, req) {
     setVersion: '2',
     components: Object.fromEntries(
       Object.keys(COMPONENTS).map((id) => {
-        const lost = Math.max(unrecorded, id === 'WIN_FRE' ? water : 0)
+        const lost = Math.max(unrecorded, { WIN_FRE: water, REUSE: unproxied }[id] ?? 0)
         const value = (sum(id) / days.length) * (days.length - lost)
         return [
           id,
@@ -309,8 +341,22 @@ export function kpiGapMap(facility, req) {
       primaryBindings: record?.state === 'METERED' ? (extra.bindings?.length ?? 0) : 0,
       bindings: extra.bindings ?? [],
       rejected: extra.rejected ?? [],
-      proxies: extra.proxies ?? [],
+      proxies: proxiesInForce(facility.id, tag, from, to).map((p) => ({
+        id: p.id,
+        kind: p.kind,
+        dailyEffect: p.kind === 'ADD' ? p.dailyQuantity : -p.dailyQuantity,
+        validFrom: p.validFrom,
+        validTo: p.validTo,
+        daysInForce: days.filter((day) => day >= p.validFrom && (!p.validTo || day <= p.validTo))
+          .length,
+        justification: p.justification,
+      })),
     }
+  }
+  const hasSource = (tag) => {
+    const state = profile.find((r) => r.slot === tag)?.state ?? 'ABSENT'
+    if (state === 'PROXIED') return proxiesInForce(facility.id, tag, from, to).length > 0
+    return state !== 'ABSENT'
   }
   const meter = (id, name, on) => [binding(id, name, on, on, days.length)]
 
@@ -376,19 +422,7 @@ export function kpiGapMap(facility, req) {
             ]
           : [],
       }),
-      slot('eed.reuse', 'kWh', {
-        proxies: [
-          {
-            id: 7,
-            kind: 'ADD',
-            dailyEffect: COMPONENTS.REUSE,
-            validFrom: `${thisYear() - 1}-01-01`,
-            validTo: null,
-            daysInForce: days.length,
-            justification: 'Heat supply contract, average of the last heating season',
-          },
-        ],
-      }),
+      slot('eed.reuse', 'kWh'),
       slot('eed.reuse_upgrade', 'kWh'),
     ],
     eitBasis: null,
@@ -401,9 +435,7 @@ export function kpiGapMap(facility, req) {
         slot: slotTag,
         deductedSlot,
         ledger,
-        satisfied: slotTag
-          ? (profile.find((r) => r.slot === slotTag)?.state ?? 'ABSENT') !== 'ABSENT'
-          : ledger === 'PPA',
+        satisfied: slotTag ? hasSource(slotTag) : ledger === 'PPA',
       })),
     },
     snapshots: [],
@@ -536,6 +568,69 @@ export const kpiDeclareHandler = changeHandler((facility, { key, value, effectiv
   setup.declarations = [...setup.declarations.filter((d) => !sameDay(d)), record]
   return [204]
 })
+
+export const kpiProxiesHandler = kpiHandler((facility) => setupOf(facility.id).proxies)
+
+/** Stores a proxy, superseding `current`; answers as the server's validation does. */
+function storeProxy(facility, proxy, current = null) {
+  const setup = setupOf(facility.id)
+  if (!catalog.slots.some((s) => s.tag === proxy.slot && s.component)) {
+    return [400, 'Slot does not feed an energy component']
+  }
+  if (!(proxy.dailyQuantity >= 0)) return [400, 'Daily quantity must be a non-negative number']
+  if (!proxy.validFrom) return [400, 'Invalid first day']
+  if (proxy.validTo && proxy.validTo < proxy.validFrom) {
+    return [400, 'Invalid last day (must not be before the first day)']
+  }
+  if (!proxy.justification?.trim()) return [400, 'Justification is mandatory']
+  const id = Math.max(0, ...setup.proxies.map((p) => p.id)) + 1
+  if (current) current.supersededBy = id
+  setup.proxies.push({
+    id,
+    slot: proxy.slot,
+    kind: proxy.kind,
+    dailyQuantity: proxy.dailyQuantity,
+    validFrom: proxy.validFrom,
+    validTo: proxy.validTo ?? null,
+    justification: proxy.justification.trim(),
+    createdBy: 1,
+    createdAt: new Date().toISOString(),
+    supersededBy: null,
+  })
+  return [201, { id }]
+}
+
+function refusedDeduction(facility, { slot, kind }) {
+  const state = setupOf(facility.id).profile.find((r) => r.slot === slot)?.state
+  return kind === 'DEDUCT' && state !== 'METERED'
+    ? [400, 'Deduction is allowed only for slot that is metered in metering profile']
+    : null
+}
+
+/** `change(facility, body, current)` with the current proxy named in the path. */
+function currentProxyHandler(change) {
+  return changeHandler((facility, body, req) => {
+    const id = Number(req.url.split('?')[0].split('/').at(-2))
+    const current = setupOf(facility.id).proxies.find((p) => p.id === id)
+    if (!current) return [400, 'Facility has no proxy declaration with given ID']
+    if (current.supersededBy) return [400, 'Proxy declaration is already superseded']
+    return change(facility, body, current)
+  })
+}
+
+export const kpiProxyAddHandler = changeHandler(
+  (facility, body) => refusedDeduction(facility, body) ?? storeProxy(facility, body),
+)
+export const kpiProxySupersedeHandler = currentProxyHandler(
+  (facility, body, current) =>
+    refusedDeduction(facility, current) ??
+    storeProxy(facility, { ...body, slot: current.slot, kind: current.kind }, current),
+)
+export const kpiProxyEndHandler = currentProxyHandler((facility, { lastDay }, current) =>
+  lastDay
+    ? storeProxy(facility, { ...current, validTo: lastDay }, current)
+    : [400, 'Last day is mandatory'],
+)
 
 const TASK_SECONDS = 5
 const tasks = new Map()

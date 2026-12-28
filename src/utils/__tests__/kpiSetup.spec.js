@@ -2,12 +2,15 @@
 import { describe, expect, it } from 'vitest'
 import {
   addedDays,
+  changedProxyDays,
   configurableSlots,
   declarationsAround,
   declarationValueText,
   defaultEffectiveDay,
   explicitRange,
   profileStateOptions,
+  proxyState,
+  proxyVersions,
   summingLevelOptions,
 } from '../kpiSetup'
 import catalog from '../../../mocks/v1/kpi/catalog.json'
@@ -77,6 +80,50 @@ describe('declarations', () => {
     expect(addedDays('2026-04', '2026-05')).toBeNull()
     expect(addedDays('DESIGN:2027', '2026-05')).toBeNull()
     expect(addedDays(null, '2026-05')).toBeNull()
+  })
+})
+
+describe('proxies', () => {
+  const proxy = { dailyQuantity: 48, validFrom: '2026-02-01', validTo: null }
+
+  it('tells which days a change affects', () => {
+    const changed = (change, previous = proxy) =>
+      changedProxyDays(previous, { ...previous, ...change })
+    expect(changedProxyDays(null, proxy)).toEqual({ from: '2026-02-01', to: null })
+    expect(changed({ validTo: '2026-06-30' })).toEqual({ from: '2026-07-01', to: null })
+    const ended = { ...proxy, validTo: '2026-06-30' }
+    expect(changed({ validTo: '2026-02-28' }, ended)).toEqual({
+      from: '2026-03-01',
+      to: '2026-06-30',
+    })
+    expect(changed({ validTo: null }, ended)).toEqual({ from: '2026-07-01', to: null })
+    expect(changed({ validTo: '2026-06-30' }, ended)).toBeNull()
+    expect(changed({ justification: 'Better wording' })).toBeNull()
+    expect(changed({ dailyQuantity: 50 }, ended)).toEqual({ from: '2026-02-01', to: '2026-06-30' })
+    expect(changed({ validFrom: '2026-01-15', validTo: '2026-03-31' }, ended)).toEqual({
+      from: '2026-01-15',
+      to: '2026-06-30',
+    })
+  })
+
+  it('counts the last day as in force', () => {
+    const state = (day) => proxyState({ ...proxy, validTo: '2026-06-30' }, day)
+    expect(['2026-01-31', '2026-02-01', '2026-06-30', '2026-07-01'].map(state)).toEqual([
+      'UPCOMING',
+      'IN_FORCE',
+      'IN_FORCE',
+      'ENDED',
+    ])
+  })
+
+  it('follows the versions of one proxy only', () => {
+    const proxies = [
+      { id: 1, supersededBy: 3 },
+      { id: 2, supersededBy: null },
+      { id: 3, supersededBy: 4 },
+      { id: 4, supersededBy: null },
+    ]
+    expect(proxyVersions(proxies, proxies[3]).map((p) => p.id)).toEqual([4, 3, 1])
   })
 })
 

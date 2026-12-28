@@ -11,6 +11,7 @@ import StatusIcon from '@/components/common/StatusIcon.vue'
 import KpiDayFindings from './KpiDayFindings.vue'
 import KpiDeclarationDialog from './KpiDeclarationDialog.vue'
 import KpiProfileDialog from './KpiProfileDialog.vue'
+import KpiProxyDialog from './KpiProxyDialog.vue'
 import KpiQuality from './KpiQuality.vue'
 import KpiQueryError from './KpiQueryError.vue'
 import { useKpiCatalog, useKpiDeclarations } from '@/queries/useKpiQueries'
@@ -18,8 +19,9 @@ import { bindingEnds } from '@/utils/kpiBindings'
 import {
   COMPONENTS,
   NO_VALUE,
+  formatDailyQuantity,
   formatLevel,
-  formatNumber,
+  formatValidity,
   gapSummary,
   hasDayProblem,
   kpiText,
@@ -43,9 +45,16 @@ const props = defineProps({
 /**
  * @event profile-changed {string} - slot tag
  * @event declaration-changed {{ key: string, value: string, previous: string|null }}
+ * @event proxy-changed {{ from: string, to: string|null }} - days
  * @event compute-missing {{ from: string, to: string }} - days to offer
  */
-const emit = defineEmits(['retry', 'profile-changed', 'declaration-changed', 'compute-missing'])
+const emit = defineEmits([
+  'retry',
+  'profile-changed',
+  'declaration-changed',
+  'proxy-changed',
+  'compute-missing',
+])
 
 const router = useRouter()
 
@@ -103,6 +112,12 @@ const problemsOfSlot = computed(
 const profileVisible = ref(false)
 const canEditSlot = computed(
   () => props.canManage && !!slot.value && !slot.value.retired && !slot.value.deferred,
+)
+
+const proxyVisible = ref(false)
+const lacksProxy = computed(
+  () =>
+    canEditSlot.value && slot.value.effective?.state === 'PROXIED' && !slot.value.proxies.length,
 )
 
 const { data: catalog } = useKpiCatalog()
@@ -193,8 +208,8 @@ const proxyRows = computed(() =>
   (slot.value?.proxies ?? []).map((p) => ({
     id: p.id,
     kind: kpiText('proxyKind', p.kind),
-    effect: `${formatNumber(p.dailyEffect)} ${slot.value.unit}`,
-    valid: p.validTo ? `${p.validFrom} – ${p.validTo}` : `from ${p.validFrom}`,
+    effect: formatDailyQuantity(p.dailyEffect, slot.value.unit),
+    valid: formatValidity(p),
     days: p.daysInForce,
     justification: p.justification,
   })),
@@ -223,7 +238,7 @@ const dayRows = computed(() =>
       state: day.state ? kpiText('dayState', day.state) : 'No record',
       ...day.components,
     }))
-    .reverse(),
+    .toReversed(),
 )
 
 const dayRowClass = (row) => ({
@@ -363,6 +378,14 @@ const pointRows = computed(() =>
           outlined
           @click="profileVisible = true"
         />
+        <Button
+          v-if="lacksProxy"
+          label="Add proxy…"
+          size="small"
+          severity="secondary"
+          outlined
+          @click="proxyVisible = true"
+        />
       </div>
       <p
         v-for="problem in problemsOfSlot"
@@ -474,6 +497,13 @@ const pointRows = computed(() =>
         :records="declarationRecords"
         :suggested-day="gapMap.firstDay"
         @saved="emit('declaration-changed', $event)"
+      />
+      <KpiProxyDialog
+        v-model:visible="proxyVisible"
+        :facility-id="facilityId"
+        :slot-tag="slot?.tag"
+        :suggested-day="gapMap.firstDay"
+        @saved="$event && emit('proxy-changed', $event)"
       />
     </template>
   </div>

@@ -57,6 +57,8 @@ const missingComputation = useComputeMissingKpiDays()
 const { mutate: rebuildMetrics } = useRebuildKpiMetrics()
 
 const settledOutdated = ref(false)
+/** `{ from, to }` of settled days computed with other proxies */
+const proxyDays = ref(null)
 /** `{ from, to }` that a declaration added */
 const newDays = ref(null)
 
@@ -73,6 +75,20 @@ function declarationChanged({ key, value, previous }) {
   if (days) newDays.value = { from: days.from, to: newDays.value?.to ?? days.to }
 }
 
+/** @param {{ from: string, to: string|null }} days - whose proxies changed; `to` null: open end */
+function proxyChanged({ from: first, to: last }) {
+  const { firstDay, lastSettledDay } = status.data.value ?? {}
+  if (!lastSettledDay) return
+  // Recomputing days before the first record would add new ones.
+  const starts = [first, proxyDays.value?.from].filter(Boolean).sort()
+  const ends = [last ?? lastSettledDay, proxyDays.value?.to].filter(Boolean).sort()
+  const days = {
+    from: firstDay && firstDay > starts[0] ? firstDay : starts[0],
+    to: ends.at(-1) < lastSettledDay ? ends.at(-1) : lastSettledDay,
+  }
+  if (days.from <= days.to) proxyDays.value = days
+}
+
 const notices = computed(() => {
   const list = []
   // The engine recomputes provisional days itself.
@@ -83,6 +99,15 @@ const notices = computed(() => {
       action: 'Recompute…',
       open: () => open(),
       dismiss: () => (settledOutdated.value = false),
+    })
+  }
+  if (proxyDays.value) {
+    list.push({
+      id: 'proxies',
+      text: `Settled days in ${proxyDays.value.from} – ${proxyDays.value.to} still use the previous proxies.`,
+      action: 'Recompute…',
+      open: () => open('recompute', proxyDays.value),
+      dismiss: () => (proxyDays.value = null),
     })
   }
   if (newDays.value) {
@@ -157,6 +182,7 @@ watch(phase, (value) => {
   if (value !== 'completed') {
     settledOutdated.value ||= run.value.notices.settledOutdated
     newDays.value ??= run.value.notices.newDays
+    proxyDays.value ??= run.value.notices.proxyDays
   }
   // A failed run has computed the days before the one it stopped at.
   invalidate()
@@ -170,13 +196,16 @@ function start() {
     { facilityId: props.facilityId, request },
     {
       onSuccess: (result) => {
-        const covered =
-          newDays.value && days.from <= newDays.value.from && days.to >= newDays.value.to
+        const recomputed = what === 'recompute'
+        const covered = (range) =>
+          range && days.from <= range.from && days.to >= range.to ? range : null
         const taken = {
-          settledOutdated: what === 'recompute' && settledOutdated.value,
-          newDays: covered ? newDays.value : null,
+          settledOutdated: recomputed && settledOutdated.value,
+          proxyDays: recomputed ? covered(proxyDays.value) : null,
+          newDays: covered(newDays.value),
         }
         if (taken.settledOutdated) settledOutdated.value = false
+        if (taken.proxyDays) proxyDays.value = null
         if (taken.newDays) newDays.value = null
         run.value = {
           kind: what,
@@ -255,7 +284,7 @@ const PHASE_ICONS = {
   unknown: 'pi pi-question-circle',
 }
 
-defineExpose({ open, rebuild, running, profileChanged, declarationChanged })
+defineExpose({ open, rebuild, running, profileChanged, declarationChanged, proxyChanged })
 </script>
 
 <template>

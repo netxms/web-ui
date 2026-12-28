@@ -13,6 +13,7 @@ export const kpiKeys = {
   records: (facilityId, range) => ['kpi', 'records', facilityId, range],
   profile: (facilityId) => ['kpi', 'profile', facilityId],
   declarations: (facilityId) => ['kpi', 'declarations', facilityId],
+  proxies: (facilityId) => ['kpi', 'proxies', facilityId],
 }
 
 /** 409 is the server's answer about the facility's state, not a failure. */
@@ -24,7 +25,8 @@ function retry(failureCount, error) {
 function useFacilityQuery(keyOf, read, facilityId) {
   return useQuery({
     queryKey: computed(() => keyOf(toValue(facilityId))),
-    queryFn: ({ signal }) => read(toValue(facilityId), { signal }),
+    // The id may be gone when an invalidation reads the query again.
+    queryFn: ({ queryKey, signal }) => read(queryKey[2], { signal }),
     enabled: computed(() => !!toValue(facilityId)),
     ...MODERATE_TIER,
     retry,
@@ -46,10 +48,15 @@ export function useKpiDeclarations(facilityId) {
   return useFacilityQuery(kpiKeys.declarations, kpiApi.getKpiDeclarations, facilityId)
 }
 
+/** Parameter as `useKpiStatus`. */
+export function useKpiProxies(facilityId) {
+  return useFacilityQuery(kpiKeys.proxies, kpiApi.getKpiProxies, facilityId)
+}
+
 function useRangeQuery(keyOf, read, facilityId, range) {
   return useQuery({
     queryKey: computed(() => keyOf(toValue(facilityId), toValue(range))),
-    queryFn: ({ signal }) => read(toValue(facilityId), toValue(range), { signal }),
+    queryFn: ({ queryKey, signal }) => read(queryKey[2], queryKey[3], { signal }),
     enabled: computed(() => !!toValue(facilityId)),
     ...MODERATE_TIER,
     retry,
@@ -109,6 +116,20 @@ export function useDeleteKpiProfileRecord() {
 export function useDeclareKpiValue() {
   return useKpiMutation(({ facilityId, declaration }) =>
     kpiApi.declareKpiValue(facilityId, declaration),
+  )
+}
+
+/** Variables: `{ facilityId, id, proxy }`; without `id` the proxy is a new one. */
+export function useSaveKpiProxy() {
+  return useKpiMutation(({ facilityId, id, proxy }) =>
+    id ? kpiApi.supersedeKpiProxy(facilityId, id, proxy) : kpiApi.addKpiProxy(facilityId, proxy),
+  )
+}
+
+/** Variables: `{ facilityId, id, lastDay }`. */
+export function useEndKpiProxy() {
+  return useKpiMutation(({ facilityId, id, lastDay }) =>
+    kpiApi.endKpiProxy(facilityId, id, lastDay),
   )
 }
 

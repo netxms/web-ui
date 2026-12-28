@@ -174,6 +174,7 @@ const TEXTS = {
   },
   warning: { RATED_POWER_EXCEEDED: 'Values exceed the rated power' },
   proxyKind: { ADD: 'Add', DEDUCT: 'Deduct' },
+  proxyState: { UPCOMING: 'Upcoming', IN_FORCE: 'In force', ENDED: 'Ended' },
   levelClass: {
     Facility: 'Facility',
     PowerDomain: 'Power domain',
@@ -211,6 +212,22 @@ export function formatNumber(value, digits = 1) {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   })
+}
+
+/** @param {number} quantity @param {string|null|undefined} unit - as the server spells it */
+export function formatDailyQuantity(quantity, unit) {
+  const text = quantity.toLocaleString(undefined, { maximumFractionDigits: 6 })
+  return [text, unitText(unit)].filter(Boolean).join(' ')
+}
+
+/** @param {string|null|undefined} unit */
+export function unitText(unit) {
+  return unit === 'm3' ? 'm³' : (unit ?? '')
+}
+
+/** @param {{ validFrom: string, validTo: string|null }} proxy */
+export function formatValidity({ validFrom, validTo }) {
+  return validTo ? `${validFrom} – ${validTo}` : `from ${validFrom}`
 }
 
 /** @param {number|null|undefined} fraction - 0 to 1 */

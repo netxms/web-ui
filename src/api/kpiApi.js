@@ -116,3 +116,38 @@ export function computeMissingKpiDays(facilityId, request) {
 export function rebuildKpiMetrics(facilityId) {
   return post(`/v1/objects/${facilityId}/kpi/resync`)
 }
+
+/**
+ * @typedef {object} KpiProxy - fixed daily quantity of a flow that no meter sees (ADD), or that a
+ *   meter sees but the slot must exclude (DEDUCT)
+ * @property {number} id
+ * @property {string} slot
+ * @property {'ADD'|'DEDUCT'} kind
+ * @property {number} dailyQuantity - in the unit of the slot, per 24 hours
+ * @property {string} validFrom
+ * @property {string|null} validTo - last day in force
+ * @property {string} justification
+ * @property {number} createdBy
+ * @property {string} createdAt
+ * @property {number|null} supersededBy
+ */
+
+/** @returns {Promise<KpiProxy[]>} superseded ones included */
+export function getKpiProxies(facilityId, options) {
+  return get(`/v1/objects/${facilityId}/kpi/proxies`, options)
+}
+
+/** @param {object} proxy - `KpiProxy` without the fields the server sets */
+export function addKpiProxy(facilityId, proxy) {
+  return post(`/v1/objects/${facilityId}/kpi/proxies`, proxy)
+}
+
+/** Slot and kind stay those of the superseded proxy. */
+export function supersedeKpiProxy(facilityId, id, proxy) {
+  return post(`/v1/objects/${facilityId}/kpi/proxies/${id}/supersede`, proxy)
+}
+
+/** Supersedes the proxy with a copy that ends on `lastDay`. */
+export function endKpiProxy(facilityId, id, lastDay) {
+  return post(`/v1/objects/${facilityId}/kpi/proxies/${id}/end`, { lastDay })
+}

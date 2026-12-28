@@ -65,7 +65,7 @@ const rows = computed(() =>
         }),
       ),
     }))
-    .reverse(),
+    .toReversed(),
 )
 
 const selectedDay = ref(null)

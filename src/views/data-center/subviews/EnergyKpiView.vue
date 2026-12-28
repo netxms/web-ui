@@ -1,7 +1,7 @@
 <script setup>
 /**
  * Energy KPIs of a facility: the derived results, the gap map that explains what they lack, the
- * daily records, and the metering profile and declarations they are computed from. Section, period
+ * daily records, and the metering profile, declarations and proxies they are computed from. Section, period
  * and selected slot live in the route query (`section`, `period`, `from`, `to`, `slot`).
  */
 import { computed, inject, ref, watch } from 'vue'
@@ -17,6 +17,7 @@ import KpiDeclarations from '@/components/data-center/kpi/KpiDeclarations.vue'
 import KpiGapMap from '@/components/data-center/kpi/KpiGapMap.vue'
 import KpiMeteringProfile from '@/components/data-center/kpi/KpiMeteringProfile.vue'
 import KpiPeriodSelect from '@/components/data-center/kpi/KpiPeriodSelect.vue'
+import KpiProxies from '@/components/data-center/kpi/KpiProxies.vue'
 import KpiResults from '@/components/data-center/kpi/KpiResults.vue'
 import { isDemoDataCenterId } from '@/api/dataCenterApi'
 import { hasObjectRight } from '@/auth/objectAccessRights'
@@ -53,6 +54,7 @@ const facilityId = computed(() => (isDemo.value ? null : props.object.id))
 const { data: details } = useObject(facilityId)
 const canManage = computed(() => hasObjectRight(details.value ?? props.object, 'MANAGE_KPI'))
 const computation = ref(null)
+const proxies = ref(null)
 const computeMenu = ref(null)
 const COMPUTE_ITEMS = [
   { label: 'Compute missing days…', command: () => computation.value.open('missing') },
@@ -211,6 +213,7 @@ const engineFacts = computed(() => {
         @retry="gaps.refetch()"
         @profile-changed="computation?.profileChanged($event)"
         @declaration-changed="computation?.declarationChanged($event)"
+        @proxy-changed="computation?.proxyChanged($event)"
         @compute-missing="computation?.open('missing', $event)"
       />
       <KpiDailyRecords
@@ -237,6 +240,25 @@ const engineFacts = computed(() => {
             :facility-id="object.id"
             :can-manage="canManage"
             @changed="computation?.declarationChanged($event)"
+          />
+        </section>
+        <section class="ek-setup">
+          <div class="ek-setup__head">
+            <h3 class="ek-title">Proxies</h3>
+            <Button
+              v-if="canManage"
+              label="Add proxy…"
+              size="small"
+              severity="secondary"
+              outlined
+              @click="proxies?.add()"
+            />
+          </div>
+          <KpiProxies
+            ref="proxies"
+            :facility-id="object.id"
+            :can-manage="canManage"
+            @changed="computation?.proxyChanged($event)"
           />
         </section>
       </template>
@@ -294,6 +316,12 @@ const engineFacts = computed(() => {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.5rem;
+}
+
+.ek-setup__head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
 }
 
 .ek-title {

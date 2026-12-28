@@ -4,14 +4,17 @@ vi.mock('../client', () => ({ get: vi.fn(), put: vi.fn(), post: vi.fn(), del: vi
 
 import { del, get, post, put } from '../client'
 import {
+  addKpiProxy,
   computeMissingKpiDays,
   deleteKpiProfileRecord,
+  endKpiProxy,
   getKpiDailyRecords,
   getKpiGapMap,
   getKpiStatus,
   getKpiWindow,
   rebuildKpiMetrics,
   setKpiProfileRecord,
+  supersedeKpiProxy,
 } from '../kpiApi'
 
 describe('kpiApi', () => {
@@ -43,6 +46,19 @@ describe('kpiApi', () => {
     expect(post.mock.calls).toEqual([
       ['/v1/objects/7/kpi/compute', days],
       ['/v1/objects/7/kpi/resync'],
+    ])
+  })
+
+  it('names the superseded proxy in the path', () => {
+    post.mockClear()
+    const proxy = { slot: 'eed.reuse', dailyQuantity: 640 }
+    addKpiProxy(7, proxy)
+    supersedeKpiProxy(7, 5, proxy)
+    endKpiProxy(7, 5, '2026-06-30')
+    expect(post.mock.calls).toEqual([
+      ['/v1/objects/7/kpi/proxies', proxy],
+      ['/v1/objects/7/kpi/proxies/5/supersede', proxy],
+      ['/v1/objects/7/kpi/proxies/5/end', { lastDay: '2026-06-30' }],
     ])
   })
 

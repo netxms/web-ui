@@ -124,6 +124,34 @@ describe('KpiComputation', () => {
     expect(notice().exists()).toBe(false)
   })
 
+  it('asks to recompute the settled days whose proxies changed', async () => {
+    status.value = { firstDay: '2026-02-01', lastSettledDay: '2026-12-20' }
+    await render()
+    wrapper.vm.proxyChanged({ from: '2026-12-21', to: null })
+    await flushPromises()
+    expect(notice().exists()).toBe(false)
+
+    wrapper.vm.proxyChanged({ from: '2026-05-01', to: '2026-05-31' })
+    wrapper.vm.proxyChanged({ from: '2020-01-01', to: '2026-03-31' })
+    await flushPromises()
+    expect(notice().text()).toContain('2026-02-01 – 2026-05-31')
+
+    await start(null)
+    expect(notice().exists()).toBe(true)
+    await notice().find('button').trigger('click')
+    await flushPromises()
+    await wrapper.find('.dialog input[maxlength="255"]').setValue('New proxy')
+    await startButton().trigger('click')
+    const [{ request }, { onSuccess }] = mutate.mock.calls.at(-1)
+    expect(request).toMatchObject({ from: '2026-02-01', to: '2026-05-31' })
+    onSuccess({ taskId: 12 })
+    await flushPromises()
+    expect(notice().exists()).toBe(false)
+    task.value = { state: 'failed' }
+    await flushPromises()
+    expect(notice().text()).toContain('previous proxies')
+  })
+
   it('keeps the notice about new days when other days were computed', async () => {
     await render()
     wrapper.vm.declarationChanged({
