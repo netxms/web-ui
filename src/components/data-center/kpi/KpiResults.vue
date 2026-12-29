@@ -15,6 +15,7 @@ import {
   componentDigits,
   componentUnit,
   formatBounds,
+  formatContribution,
   formatEitBasis,
   formatEmissionFactors,
   formatNumber,
@@ -196,12 +197,6 @@ const LEDGER_COLUMNS = [
   { id: 'reason', field: 'reason', label: 'Remark', width: 300 },
 ]
 
-/** Regulatory quantities the entry adds to; the `_NC` one has criteria of its own. */
-function countsAs({ qualifies, quantity, nc }) {
-  if (!qualifies) return 'does not qualify'
-  return nc ? `${quantity}, ${quantity}_NC` : quantity
-}
-
 const ledgerRows = computed(() =>
   (props.result.ledger ?? []).map((c) => ({
     id: `${c.entry.id}-${c.reportYear}`,
@@ -210,7 +205,7 @@ const ledgerRows = computed(() =>
     amount: `${formatNumber(c.entry.quantity)} kWh`,
     reportYear: c.reportYear,
     counted: c.qualifies ? `${formatNumber(c.windowVolume)} kWh` : NO_VALUE,
-    countsAs: countsAs(c),
+    countsAs: formatContribution(c),
     reason: kpiText('ledgerReason', c.reason),
   })),
 )

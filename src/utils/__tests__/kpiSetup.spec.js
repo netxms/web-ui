@@ -10,8 +10,8 @@ import {
   explicitRange,
   profileStateOptions,
   proxyState,
-  proxyVersions,
   summingLevelOptions,
+  versionChain,
 } from '../kpiSetup'
 import catalog from '../../../mocks/v1/kpi/catalog.json'
 
@@ -123,7 +123,7 @@ describe('proxies', () => {
       { id: 3, supersededBy: 4 },
       { id: 4, supersededBy: null },
     ]
-    expect(proxyVersions(proxies, proxies[3]).map((p) => p.id)).toEqual([4, 3, 1])
+    expect(versionChain(proxies, proxies[3]).map((p) => p.id)).toEqual([4, 3, 1])
   })
 })
 

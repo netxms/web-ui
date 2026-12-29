@@ -1,15 +1,19 @@
 <script setup>
-/** Every version of one proxy, the current one first. */
-import { computed } from 'vue'
+/**
+ * Every version of a proxy or ledger entry, the current one first.
+ *
+ * @slot summary {{ version: object }} - amount and period of a version
+ * @slot details {{ version: object }}
+ */
 import Dialog from 'primevue/dialog'
 import { useUserDirectory } from '@/queries/useUserQueries'
-import { formatDailyQuantity, formatValidity, kpiText, slotLabel } from '@/utils/kpiDisplay'
 import { formatDateTime } from '@/utils/timeFormat'
 
 const props = defineProps({
   visible: { type: Boolean, required: true },
+  header: { type: String, required: true },
+  subject: { type: String, default: '' },
   versions: { type: Array, default: () => [] },
-  unit: { type: String, default: null },
 })
 
 defineEmits(['update:visible'])
@@ -19,31 +23,25 @@ const { users } = useUserDirectory({ enabled: () => props.visible })
 function userName(id) {
   return users.value.find((user) => user.id === id)?.name ?? `[${id}]`
 }
-
-const current = computed(() => props.versions[0] ?? null)
 </script>
 
 <template>
   <Dialog
     :visible="visible"
-    header="Proxy History"
+    :header="header"
     modal
     :style="{ width: '40rem' }"
     @update:visible="$emit('update:visible', false)"
   >
-    <div v-if="current" class="kpi-form">
-      <p class="kpi-form__subject" :title="current.slot">
-        {{ slotLabel(current.slot) }}, {{ kpiText('proxyKind', current.kind).toLowerCase() }}
-      </p>
-      <ol class="kph-versions">
-        <li v-for="version in versions" :key="version.id">
-          <p class="kph-amount">
-            {{ formatDailyQuantity(version.dailyQuantity, unit) }} per day,
-            {{ formatValidity(version) }}
-          </p>
-          <p class="kph-justification">{{ version.justification }}</p>
+    <div class="kpi-form">
+      <p class="kpi-form__subject">{{ subject }}</p>
+      <ol class="kvh-versions">
+        <li v-for="(version, i) in versions" :key="version.id">
+          <p class="kvh-summary"><slot name="summary" :version="version" /></p>
+          <slot name="details" :version="version" />
+          <p class="kvh-justification">{{ version.justification }}</p>
           <p class="kpi-form__note">
-            {{ version === current ? 'Current version' : 'Replaced' }}, declared
+            {{ i === 0 ? 'Current version' : 'Replaced' }}, declared
             {{ formatDateTime(version.createdAt) }} by {{ userName(version.createdBy) }}
           </p>
         </li>
@@ -55,7 +53,7 @@ const current = computed(() => props.versions[0] ?? null)
 <style src="./kpiForm.css" scoped />
 
 <style scoped>
-.kph-versions {
+.kvh-versions {
   display: grid;
   gap: 0.75rem;
   margin: 0;
@@ -63,24 +61,24 @@ const current = computed(() => props.versions[0] ?? null)
   list-style: none;
 }
 
-.kph-versions li {
+.kvh-versions li {
   display: grid;
   gap: 0.25rem;
   padding-top: 0.75rem;
   border-top: 1px solid var(--p-content-border-color);
 }
 
-.kph-amount,
-.kph-justification {
+.kvh-summary,
+.kvh-justification {
   margin: 0;
   overflow-wrap: anywhere;
 }
 
-.kph-amount {
+.kvh-summary {
   font-weight: 600;
 }
 
-.kph-justification {
+.kvh-justification {
   white-space: pre-line;
 }
 </style>

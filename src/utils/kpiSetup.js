@@ -141,13 +141,17 @@ export function proxyState(proxy, today = toDay(new Date())) {
   return proxy.validTo && proxy.validTo < today ? 'ENDED' : 'IN_FORCE'
 }
 
-/** The proxy with every version it superseded, the latest first. */
-export function proxyVersions(proxies, proxy) {
+/**
+ * A proxy or ledger entry with every version it superseded, the latest first.
+ *
+ * @param {Array<{ id: number, supersededBy: number|null }>} records
+ */
+export function versionChain(records, current) {
   const versions = []
-  for (let version = proxy; version;) {
+  for (let version = current; version;) {
     versions.push(version)
     const { id } = version
-    version = proxies.find((p) => p.supersededBy === id)
+    version = records.find((record) => record.supersededBy === id)
   }
   return versions
 }

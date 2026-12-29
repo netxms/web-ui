@@ -151,3 +151,47 @@ export function supersedeKpiProxy(facilityId, id, proxy) {
 export function endKpiProxy(facilityId, id, lastDay) {
   return post(`/v1/objects/${facilityId}/kpi/proxies/${id}/end`, { lastDay })
 }
+
+/**
+ * @typedef {object} KpiLedgerEntry - contracted energy attributes, which no meter sees
+ * @property {number} id
+ * @property {'PPA'|'GOO'|'OS_ADJ'} kind
+ * @property {'RENEWABLE'|'NUCLEAR'} energyType
+ * @property {number} quantity - kWh; 0 for a withdrawn entry, negative only for OS_ADJ of RENEWABLE
+ * @property {string} periodFrom
+ * @property {string} periodTo
+ * @property {string|null} assetCommissioned - not for OS_ADJ
+ * @property {string|null} productionFrom - only for GOO, as the two below
+ * @property {string|null} productionTo
+ * @property {boolean} sameZone
+ * @property {string|null} externalRef
+ * @property {string} justification
+ * @property {number} createdBy
+ * @property {string} createdAt
+ * @property {number|null} supersededBy
+ */
+
+/** @returns {Promise<KpiLedgerEntry[]>} superseded ones included */
+export function getKpiLedger(facilityId, options) {
+  return get(`/v1/objects/${facilityId}/kpi/ledger`, options)
+}
+
+/**
+ * What the current entries count for in a reporting year. `dayFrom` is null when the facility was
+ * not in operation in that year.
+ *
+ * @returns {Promise<{ year: number, dayFrom: string|null, setId: string, setVersion: string,
+ *   contributions: object[], volumes: Record<string, number> }>}
+ */
+export function getKpiLedgerQualification(facilityId, year, options) {
+  return get(`/v1/objects/${facilityId}/kpi/ledger/qualification?year=${year}`, options)
+}
+
+/** @param {object} entry - `KpiLedgerEntry` without the fields the server sets */
+export function addKpiLedgerEntry(facilityId, entry) {
+  return post(`/v1/objects/${facilityId}/kpi/ledger`, entry)
+}
+
+export function supersedeKpiLedgerEntry(facilityId, id, entry) {
+  return post(`/v1/objects/${facilityId}/kpi/ledger/${id}/supersede`, entry)
+}

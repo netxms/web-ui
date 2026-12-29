@@ -114,9 +114,66 @@ function seedSetup() {
         'Heat supply contract, average of the last heating season',
       ),
     ],
+    ledger: seedLedger(lastYear),
     recomputed: [],
     computed: [],
   }
+}
+
+function seedLedger(lastYear) {
+  const year = lastYear + 1
+  const entry = (id, kind, quantity, [periodFrom, periodTo], extra) => ({
+    id,
+    kind,
+    energyType: 'RENEWABLE',
+    quantity,
+    periodFrom,
+    periodTo,
+    assetCommissioned: null,
+    productionFrom: null,
+    productionTo: null,
+    sameZone: false,
+    externalRef: null,
+    justification: '',
+    createdBy: 1,
+    createdAt: `${periodFrom.slice(0, 4)}-02-0${id}T10:00:00Z`,
+    supersededBy: null,
+    ...extra,
+  })
+  const wholeYear = (y) => [`${y}-01-01`, `${y}-12-31`]
+  const certificate = {
+    assetCommissioned: `${lastYear - 4}-06-15`,
+    productionFrom: `${lastYear}-01-01`,
+    productionTo: `${lastYear}-12-31`,
+    sameZone: true,
+    externalRef: `GO-${lastYear}-000123456789-0001 to GO-${lastYear}-000123606788-0001`,
+  }
+  return [
+    entry(1, 'PPA', 960000, [`${lastYear}-01-01`, `${year}-12-31`], {
+      externalRef: 'PPA-17',
+      justification: 'Wind farm contract, annual volume by contract',
+    }),
+    entry(2, 'GOO', 120000, wholeYear(lastYear), {
+      ...certificate,
+      justification: 'Cancelled for the facility, first batch',
+      supersededBy: 3,
+    }),
+    entry(3, 'GOO', 150000, wholeYear(lastYear), {
+      ...certificate,
+      justification: 'Cancelled for the facility, both batches',
+    }),
+    entry(4, 'GOO', 90000, wholeYear(year), {
+      ...certificate,
+      productionFrom: `${year}-01-01`,
+      productionTo: `${year}-12-31`,
+      sameZone: false,
+      externalRef: `GO-${year}-000987`,
+      justification: 'Cancelled for the facility',
+    }),
+    entry(5, 'OS_ADJ', -4200, wholeYear(year), {
+      justification: 'Guarantees of origin of the car park roof are sold',
+    }),
+  ]
 }
 
 /** Facility id -> setup changed since the start. */
@@ -160,6 +217,63 @@ function declared(id, key, day) {
     .at(-1)?.value
 }
 
+const dayCount = (from, to) => Math.max(0, (Date.parse(to) - Date.parse(from)) / DAY_MS + 1)
+const later = (a, b) => (a > b ? a : b)
+const earlier = (a, b) => (a < b ? a : b)
+
+/** First stricter requirement a guarantee of origin does not meet. */
+function guaranteeReason(entry, granularity) {
+  if (!granularity) return 'GRANULARITY_NOT_DECLARED'
+  if (!entry.productionFrom) return 'PRODUCTION_PERIOD_MISSING'
+  const unit = (day) => day.slice(0, { ANNUAL: 4, MONTHLY: 7 }[granularity] ?? 10)
+  const expected = unit(entry.periodFrom)
+  if (unit(entry.periodTo) !== expected) return 'PERIOD_EXCEEDS_GRANULARITY'
+  if (unit(entry.productionFrom) !== expected || unit(entry.productionTo) !== expected) {
+    return 'PRODUCTION_PERIOD_MISMATCH'
+  }
+  return entry.sameZone ? 'NONE' : 'ZONE_NOT_MATCHED'
+}
+
+/** QualifyEed2026() and SumLedgerEntries() of the server. */
+function ledgerContributions(facilityId, from, to) {
+  const { ledger } = setupOf(facilityId)
+  const contributions = []
+  for (const entry of ledger.filter((e) => !e.supersededBy)) {
+    for (let year = Number(from.slice(0, 4)); year <= Number(to.slice(0, 4)); year++) {
+      const first = later(entry.periodFrom, `${year}-01-01`)
+      const last = earlier(entry.periodTo, `${year}-12-31`)
+      const counted = dayCount(later(first, from), earlier(last, to))
+      if (!counted) continue
+      const days = dayCount(first, last)
+      const partly = days < dayCount(entry.periodFrom, entry.periodTo)
+      let reason = 'NONE'
+      if (entry.kind === 'GOO') {
+        reason = guaranteeReason(entry, declared(facilityId, 'goGranularity', `${year}-12-31`))
+      }
+      if (reason === 'NONE' && entry.kind !== 'OS_ADJ') {
+        if (!entry.assetCommissioned) reason = 'ASSET_AGE_UNKNOWN'
+        else if (entry.assetCommissioned < `${year - 10}-01-01`) reason = 'ASSET_TOO_OLD'
+      }
+      const volume = (entry.quantity * days) / dayCount(entry.periodFrom, entry.periodTo)
+      const energy = entry.energyType === 'RENEWABLE' ? 'ERES' : 'ENUC'
+      contributions.push({
+        entry,
+        reportYear: year,
+        qualifies: true,
+        quantity: `${energy}_${entry.kind === 'OS_ADJ' ? 'OS' : entry.kind}`,
+        nc: reason === 'NONE' && entry.kind !== 'OS_ADJ',
+        volume,
+        reason: partly ? 'PERIOD_PARTLY_OUTSIDE' : reason,
+        windowVolume: (volume * counted) / days,
+      })
+    }
+  }
+  return contributions
+}
+
+const volumeOf = (contributions, accept) =>
+  contributions.filter(accept).reduce((sum, c) => sum + c.windowVolume, 0)
+
 export function kpiStatus(facility) {
   const yesterday = Date.now() - DAY_MS
   return {
@@ -174,7 +288,10 @@ export function kpiStatus(facility) {
     lastComputedDay: isoDay(yesterday),
     lastSettledDay: isoDay(yesterday - 5 * DAY_MS),
     provisionalDays: 5,
-    snapshots: [],
+    snapshots: [
+      { year: thisYear() - 1, status: 'FROZEN', snapshotId: 1, version: 1, stale: false },
+      { year: thisYear(), status: 'BLOCKED', snapshotId: null, version: null, stale: null },
+    ],
   }
 }
 
@@ -202,12 +319,15 @@ export function kpiWindow(facility, req) {
   const sum = (id) => COMPONENTS[id] * days.length
   const unrecorded = days.filter((day) => !hasRecord(facility.id, day)).length
   const unproxied = days.filter((day) => qualityOf(facility.id, 'REUSE', day) === 'MISSING').length
+  const contributions = ledgerContributions(facility.id, from, to)
+  const renewable = volumeOf(contributions, (c) => c.entry.energyType === 'RENEWABLE')
+  const contracted = volumeOf(contributions, () => true)
   const kpis = {
     PUE: defined(sum('EDC_GROSS') / sum('EIT'), 0.012),
     WUE: water ? missing('MISSING_INPUT') : defined((sum('WIN_FRE') / sum('EIT')) * 1000, 0.03),
     ERF: unproxied ? missing('MISSING_INPUT') : defined(sum('REUSE') / sum('EDC_GROSS')),
-    REF: defined(0.41),
-    LEEF: defined(0.41),
+    REF: defined((sum('RES_OS') + renewable) / sum('EDC_GROSS')),
+    LEEF: defined((sum('RES_OS') + contracted) / sum('EDC_GROSS')),
   }
   if (unrecorded) for (const id of Object.keys(kpis)) kpis[id] = missing('MISSING_INPUT')
   const grid = (sum('EDC_GROSS') - sum('EDC_BG') - sum('RES_OS')) * 0.0925
@@ -250,20 +370,8 @@ export function kpiWindow(facility, req) {
     classApplicable: true,
     pueClass: rating('C', 'B', 'C'),
     wueClass: water ? null : rating('B'),
-    ledger: [
-      {
-        entry: { id: 4, kind: 'PPA', energyType: 'RENEWABLE', quantity: 480000 },
-        reportYear: Number(to.slice(0, 4)),
-        qualifies: true,
-        quantity: 'ERES_PPA',
-        nc: false,
-        volume: 480000,
-        reason: 'ASSET_AGE_UNKNOWN',
-        reasonCode: 3,
-        windowVolume: 480000,
-      },
-    ],
-    ledgerEntryIds: [4],
+    ledger: contributions,
+    ledgerEntryIds: contributions.filter((c) => c.windowVolume).map((c) => c.entry.id),
     carbon: {
       methodId: 'CUE-LB',
       methodVersion: '2',
@@ -435,7 +543,11 @@ export function kpiGapMap(facility, req) {
         slot: slotTag,
         deductedSlot,
         ledger,
-        satisfied: slotTag ? hasSource(slotTag) : ledger === 'PPA',
+        satisfied: slotTag
+          ? hasSource(slotTag)
+          : ledgerContributions(facility.id, from, to).some(
+              (c) => c.entry.kind === ledger && c.windowVolume,
+            ),
       })),
     },
     snapshots: [],
@@ -631,6 +743,82 @@ export const kpiProxyEndHandler = currentProxyHandler((facility, { lastDay }, cu
     ? storeProxy(facility, { ...current, validTo: lastDay }, current)
     : [400, 'Last day is mandatory'],
 )
+
+export const kpiLedgerHandler = kpiHandler((facility) => setupOf(facility.id).ledger)
+
+export const kpiLedgerQualificationHandler = kpiHandler((facility, req) => {
+  const year = Number(new URL(req.url, 'http://mock').searchParams.get('year'))
+  const dayFrom = `${year}-01-01`
+  const dayTo = `${year}-12-31`
+  const contributions = ledgerContributions(facility.id, dayFrom, dayTo)
+  const volumes = {}
+  for (const id of ['ERES_PPA', 'ERES_GOO', 'ERES_OS', 'ENUC_PPA', 'ENUC_GOO', 'ENUC_OS']) {
+    if (id.endsWith('_OS')) {
+      volumes[`${id}_ADJ`] = volumeOf(contributions, (c) => c.quantity === id)
+    } else {
+      volumes[id] = volumeOf(contributions, (c) => c.quantity === id)
+      volumes[`${id}_NC`] = volumeOf(contributions, (c) => c.quantity === id && c.nc)
+    }
+  }
+  return {
+    facilityId: facility.id,
+    year,
+    dayFrom,
+    dayTo,
+    setId: 'EED-2026',
+    setVersion: '2',
+    contributions,
+    volumes,
+  }
+})
+
+/** Why the server refuses the entry, or null. */
+function ledgerRefusal(e) {
+  if (!['PPA', 'GOO', 'OS_ADJ'].includes(e.kind)) return 'Invalid entry kind'
+  if (typeof e.quantity !== 'number') return 'Quantity is missing or is not a number'
+  if (e.quantity < 0 && (e.kind !== 'OS_ADJ' || e.energyType === 'NUCLEAR')) {
+    return 'Quantity can be negative only for on-site adjustment'
+  }
+  if (!e.periodFrom || !e.periodTo || e.periodTo < e.periodFrom) {
+    return 'Invalid covered period (last day must not be before the first day)'
+  }
+  if (e.assetCommissioned && e.kind === 'OS_ADJ') {
+    return 'Commissioning day of production asset is not valid or is given for on-site adjustment'
+  }
+  if ((e.productionFrom || e.productionTo || e.sameZone) && e.kind !== 'GOO') {
+    return 'Production period is allowed only for guarantees of origin'
+  }
+  return e.justification?.trim() ? null : 'Justification is mandatory'
+}
+
+function storeLedgerEntry(facility, body, current = null) {
+  const refusal = ledgerRefusal(body)
+  if (refusal) return [400, refusal]
+  const { ledger } = setupOf(facility.id)
+  const id = Math.max(0, ...ledger.map((e) => e.id)) + 1
+  if (current) current.supersededBy = id
+  ledger.push({
+    ...body,
+    id,
+    externalRef: body.externalRef || null,
+    createdBy: 1,
+    createdAt: new Date().toISOString(),
+    supersededBy: null,
+  })
+  return [201, { id }]
+}
+
+export const kpiLedgerAddHandler = changeHandler((facility, body) =>
+  storeLedgerEntry(facility, body),
+)
+
+export const kpiLedgerSupersedeHandler = changeHandler((facility, body, req) => {
+  const id = Number(req.url.split('?')[0].split('/').at(-2))
+  const current = setupOf(facility.id).ledger.find((e) => e.id === id)
+  if (!current) return [400, 'Facility has no ledger entry with given ID']
+  if (current.supersededBy) return [400, 'Ledger entry is already superseded']
+  return storeLedgerEntry(facility, body, current)
+})
 
 const TASK_SECONDS = 5
 const tasks = new Map()

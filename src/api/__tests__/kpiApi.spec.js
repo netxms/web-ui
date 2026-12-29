@@ -4,6 +4,7 @@ vi.mock('../client', () => ({ get: vi.fn(), put: vi.fn(), post: vi.fn(), del: vi
 
 import { del, get, post, put } from '../client'
 import {
+  addKpiLedgerEntry,
   addKpiProxy,
   computeMissingKpiDays,
   deleteKpiProfileRecord,
@@ -14,6 +15,7 @@ import {
   getKpiWindow,
   rebuildKpiMetrics,
   setKpiProfileRecord,
+  supersedeKpiLedgerEntry,
   supersedeKpiProxy,
 } from '../kpiApi'
 
@@ -59,6 +61,17 @@ describe('kpiApi', () => {
       ['/v1/objects/7/kpi/proxies', proxy],
       ['/v1/objects/7/kpi/proxies/5/supersede', proxy],
       ['/v1/objects/7/kpi/proxies/5/end', { lastDay: '2026-06-30' }],
+    ])
+  })
+
+  it('names the superseded ledger entry in the path', () => {
+    post.mockClear()
+    const entry = { kind: 'PPA', quantity: 1000 }
+    addKpiLedgerEntry(7, entry)
+    supersedeKpiLedgerEntry(7, 3, entry)
+    expect(post.mock.calls).toEqual([
+      ['/v1/objects/7/kpi/ledger', entry],
+      ['/v1/objects/7/kpi/ledger/3/supersede', entry],
     ])
   })
 

@@ -5,6 +5,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import KpiDailyRecords from '@/components/data-center/kpi/KpiDailyRecords.vue'
 import KpiDeclarations from '@/components/data-center/kpi/KpiDeclarations.vue'
 import KpiGapMap from '@/components/data-center/kpi/KpiGapMap.vue'
+import KpiLedger from '@/components/data-center/kpi/KpiLedger.vue'
 import KpiMeteringProfile from '@/components/data-center/kpi/KpiMeteringProfile.vue'
 import KpiPeriodSelect from '@/components/data-center/kpi/KpiPeriodSelect.vue'
 import KpiResults from '@/components/data-center/kpi/KpiResults.vue'
@@ -114,6 +115,18 @@ describe('EnergyKpiView', () => {
     expect(wrapper.findComponent(KpiPeriodSelect).exists()).toBe(false)
     expect(asked.window().id).toBeNull()
     expect(asked.gapMap().id).toBeNull()
+  })
+
+  it('keeps the reporting year of the ledger in the URL, the current one by default', async () => {
+    const current = await render(`${PAGE}?section=ledger&year=abc`)
+    const ledger = current.findComponent(KpiLedger)
+    expect(ledger.props('year')).toBe(new Date().getFullYear())
+    expect(current.findComponent(KpiPeriodSelect).exists()).toBe(false)
+    expect(asked.window().id).toBeNull()
+    ledger.vm.$emit('update:year', 2024)
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ section: 'ledger', year: '2024' })
+    expect(ledger.props('year')).toBe(2024)
   })
 
   it('offers changes only with the right to manage energy KPI', async () => {

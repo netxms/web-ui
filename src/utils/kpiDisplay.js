@@ -169,7 +169,7 @@ const TEXTS = {
     PRODUCTION_PERIOD_MISSING: 'Production period is missing',
     PERIOD_EXCEEDS_GRANULARITY: 'Period is longer than the declared granularity',
     PRODUCTION_PERIOD_MISMATCH: 'Production period does not match',
-    ZONE_NOT_MATCHED: 'Asset is in another bidding zone',
+    ZONE_NOT_MATCHED: "Production in the facility's bidding zone or Member State is not confirmed",
     ASSET_TOO_OLD: 'Asset is too old',
   },
   warning: { RATED_POWER_EXCEEDED: 'Values exceed the rated power' },
@@ -228,6 +228,16 @@ export function unitText(unit) {
 /** @param {{ validFrom: string, validTo: string|null }} proxy */
 export function formatValidity({ validFrom, validTo }) {
   return validTo ? `${validFrom} – ${validTo}` : `from ${validFrom}`
+}
+
+/**
+ * Regulatory quantities a ledger entry adds to; the `_NC` one has stricter criteria of its own.
+ *
+ * @param {{ qualifies: boolean, quantity: string|null, nc: boolean }} contribution
+ */
+export function formatContribution({ qualifies, quantity, nc }) {
+  if (!qualifies) return 'does not qualify'
+  return nc ? `${quantity}, ${quantity}_NC` : quantity
 }
 
 /** @param {number|null|undefined} fraction - 0 to 1 */

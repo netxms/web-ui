@@ -14,6 +14,8 @@ export const kpiKeys = {
   profile: (facilityId) => ['kpi', 'profile', facilityId],
   declarations: (facilityId) => ['kpi', 'declarations', facilityId],
   proxies: (facilityId) => ['kpi', 'proxies', facilityId],
+  ledger: (facilityId) => ['kpi', 'ledger', facilityId],
+  qualification: (facilityId, year) => ['kpi', 'qualification', facilityId, year],
 }
 
 /** 409 is the server's answer about the facility's state, not a failure. */
@@ -53,9 +55,15 @@ export function useKpiProxies(facilityId) {
   return useFacilityQuery(kpiKeys.proxies, kpiApi.getKpiProxies, facilityId)
 }
 
-function useRangeQuery(keyOf, read, facilityId, range) {
+/** Parameter as `useKpiStatus`. */
+export function useKpiLedger(facilityId) {
+  return useFacilityQuery(kpiKeys.ledger, kpiApi.getKpiLedger, facilityId)
+}
+
+/** @param {import('vue').MaybeRefOrGetter<unknown>} period - what `read` takes after the id */
+function usePeriodQuery(keyOf, read, facilityId, period) {
   return useQuery({
-    queryKey: computed(() => keyOf(toValue(facilityId), toValue(range))),
+    queryKey: computed(() => keyOf(toValue(facilityId), toValue(period))),
     queryFn: ({ queryKey, signal }) => read(queryKey[2], queryKey[3], { signal }),
     enabled: computed(() => !!toValue(facilityId)),
     ...MODERATE_TIER,
@@ -68,17 +76,22 @@ function useRangeQuery(keyOf, read, facilityId, range) {
  * @param {import('vue').MaybeRefOrGetter<{ from?: string, to?: string }>} range
  */
 export function useKpiWindow(facilityId, range) {
-  return useRangeQuery(kpiKeys.window, kpiApi.getKpiWindow, facilityId, range)
+  return usePeriodQuery(kpiKeys.window, kpiApi.getKpiWindow, facilityId, range)
 }
 
 /** Parameters as `useKpiWindow`. */
 export function useKpiGapMap(facilityId, range) {
-  return useRangeQuery(kpiKeys.gapMap, kpiApi.getKpiGapMap, facilityId, range)
+  return usePeriodQuery(kpiKeys.gapMap, kpiApi.getKpiGapMap, facilityId, range)
 }
 
 /** Parameters as `useKpiWindow`. */
 export function useKpiDailyRecords(facilityId, range) {
-  return useRangeQuery(kpiKeys.records, kpiApi.getKpiDailyRecords, facilityId, range)
+  return usePeriodQuery(kpiKeys.records, kpiApi.getKpiDailyRecords, facilityId, range)
+}
+
+/** Year as a number; facility as `useKpiWindow`. */
+export function useKpiLedgerQualification(facilityId, year) {
+  return usePeriodQuery(kpiKeys.qualification, kpiApi.getKpiLedgerQualification, facilityId, year)
 }
 
 /** `{ slots, providers, definitionSets, declarationKeys }`. */
@@ -130,6 +143,15 @@ export function useSaveKpiProxy() {
 export function useEndKpiProxy() {
   return useKpiMutation(({ facilityId, id, lastDay }) =>
     kpiApi.endKpiProxy(facilityId, id, lastDay),
+  )
+}
+
+/** Variables: `{ facilityId, id, entry }`; without `id` the entry is a new one. */
+export function useSaveKpiLedgerEntry() {
+  return useKpiMutation(({ facilityId, id, entry }) =>
+    id
+      ? kpiApi.supersedeKpiLedgerEntry(facilityId, id, entry)
+      : kpiApi.addKpiLedgerEntry(facilityId, entry),
   )
 }
 

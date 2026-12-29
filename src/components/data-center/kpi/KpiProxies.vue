@@ -5,10 +5,16 @@ import Button from 'primevue/button'
 import AppTable from '@/components/common/AppTable.vue'
 import KpiProxyDialog from './KpiProxyDialog.vue'
 import KpiProxyEndDialog from './KpiProxyEndDialog.vue'
-import KpiProxyHistoryDialog from './KpiProxyHistoryDialog.vue'
+import KpiVersionHistoryDialog from './KpiVersionHistoryDialog.vue'
 import { useKpiCatalog, useKpiProxies } from '@/queries/useKpiQueries'
-import { NO_VALUE, formatDailyQuantity, kpiText, slotLabel } from '@/utils/kpiDisplay'
-import { proxyState, proxyVersions } from '@/utils/kpiSetup'
+import {
+  NO_VALUE,
+  formatDailyQuantity,
+  formatValidity,
+  kpiText,
+  slotLabel,
+} from '@/utils/kpiDisplay'
+import { proxyState, versionChain } from '@/utils/kpiSetup'
 
 const props = defineProps({
   facilityId: { type: Number, required: true },
@@ -65,7 +71,7 @@ const endVisible = ref(false)
 const historyVisible = ref(false)
 
 const versions = computed(() =>
-  active.value ? proxyVersions(proxies.data.value ?? [], active.value) : [],
+  active.value ? versionChain(proxies.data.value ?? [], active.value) : [],
 )
 
 function add() {
@@ -162,11 +168,21 @@ defineExpose({ add })
         @saved="onSaved"
       />
     </template>
-    <KpiProxyHistoryDialog
+    <KpiVersionHistoryDialog
       v-model:visible="historyVisible"
+      header="Proxy History"
+      :subject="
+        active
+          ? `${slotLabel(active.slot)}, ${kpiText('proxyKind', active.kind).toLowerCase()}`
+          : ''
+      "
       :versions="versions"
-      :unit="unitOf(active?.slot)"
-    />
+    >
+      <template #summary="{ version }">
+        {{ formatDailyQuantity(version.dailyQuantity, unitOf(version.slot)) }} per day,
+        {{ formatValidity(version) }}
+      </template>
+    </KpiVersionHistoryDialog>
   </div>
 </template>
 

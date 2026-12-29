@@ -1,8 +1,9 @@
 <script setup>
 /**
  * Energy KPIs of a facility: the derived results, the gap map that explains what they lack, the
- * daily records, and the metering profile, declarations and proxies they are computed from. Section, period
- * and selected slot live in the route query (`section`, `period`, `from`, `to`, `slot`).
+ * daily records, the ledger of contracted energy, and the metering profile, declarations and
+ * proxies the records are computed from. Section, period, selected slot and reporting year of the
+ * ledger live in the route query (`section`, `period`, `from`, `to`, `slot`, `year`).
  */
 import { computed, inject, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -15,6 +16,7 @@ import KpiComputation from '@/components/data-center/kpi/KpiComputation.vue'
 import KpiDailyRecords from '@/components/data-center/kpi/KpiDailyRecords.vue'
 import KpiDeclarations from '@/components/data-center/kpi/KpiDeclarations.vue'
 import KpiGapMap from '@/components/data-center/kpi/KpiGapMap.vue'
+import KpiLedger from '@/components/data-center/kpi/KpiLedger.vue'
 import KpiMeteringProfile from '@/components/data-center/kpi/KpiMeteringProfile.vue'
 import KpiPeriodSelect from '@/components/data-center/kpi/KpiPeriodSelect.vue'
 import KpiProxies from '@/components/data-center/kpi/KpiProxies.vue'
@@ -41,6 +43,7 @@ const SECTIONS = [
   { id: 'results', label: 'Results' },
   { id: 'gaps', label: 'Gap map' },
   { id: 'records', label: 'Daily records' },
+  { id: 'ledger', label: 'Ledger' },
   { id: 'setup', label: 'Setup' },
 ]
 
@@ -69,6 +72,11 @@ const section = computed(() =>
 const period = computed(() => periodFromQuery(route.query))
 const range = computed(() => periodRange(period.value))
 
+const ledgerYear = computed(() => {
+  const { year } = route.query
+  return /^(19|2\d)\d\d$/.test(year) ? Number(year) : new Date().getFullYear()
+})
+
 /** This view with parts of its query replaced. */
 function viewTarget(query) {
   return { name: route.name, params: route.params, query: { ...route.query, ...query } }
@@ -79,6 +87,10 @@ const slotTarget = (slot) => viewTarget({ section: 'gaps', slot })
 
 function setPeriod(value) {
   router.replace(viewTarget(periodToQuery(value)))
+}
+
+function setLedgerYear(year) {
+  router.replace(viewTarget({ year }))
 }
 
 const status = useKpiStatus(facilityId)
@@ -147,7 +159,7 @@ const engineFacts = computed(() => {
           </AppLink>
         </nav>
         <KpiPeriodSelect
-          v-if="section !== 'setup'"
+          v-if="section !== 'setup' && section !== 'ledger'"
           :model-value="period"
           @update:model-value="setPeriod"
         />
@@ -224,6 +236,13 @@ const engineFacts = computed(() => {
         :error="records.error.value"
         :loading="records.isFetching.value"
         @retry="records.refetch()"
+      />
+      <KpiLedger
+        v-else-if="section === 'ledger'"
+        :facility-id="object.id"
+        :can-manage="canManage"
+        :year="ledgerYear"
+        @update:year="setLedgerYear"
       />
       <template v-else>
         <section class="ek-setup">
