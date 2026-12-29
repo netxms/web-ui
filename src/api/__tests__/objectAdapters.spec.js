@@ -117,6 +117,7 @@ describe('adaptObject', () => {
       modbus: { tcpPort: 1502, unitId: 7, proxy: 5 },
       etherNetIp: { address: null, port: 44818, proxy: 0 },
       netconf: { port: 8300, proxy: 6 },
+      bacnet: { port: 47809, proxy: 9 },
       icmp: { proxy: 8, statCollectionMode: 'on', targets: ['10.0.0.9'] },
       mqttProxy: 11,
       syslogCodepage: 'KOI8-R',
@@ -129,6 +130,7 @@ describe('adaptObject', () => {
     expect(node.modbus).toEqual({ tcpPort: 1502, unitId: 7, proxy: 5 })
     expect(node.etherNetIp.address).toBeNull()
     expect(node.netconf).toEqual({ port: 8300, proxy: 6 })
+    expect(node.bacnet).toEqual({ port: 47809, proxy: 9 })
     expect(node.icmp).toEqual({ proxy: 8, statCollectionMode: 'on', targets: ['10.0.0.9'] })
     expect(node.mqttProxy).toBe(11)
     expect(node.syslogCodepage).toBe('KOI8-R')

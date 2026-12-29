@@ -40,6 +40,35 @@ beforeEach(() => {
   icmpArgs.length = 0
 })
 
+describe('StatusView ports', () => {
+  const mountWith = async (capabilities) => {
+    documentRef.value = {
+      ...SUMMARY,
+      agentPort: 4700,
+      snmpPort: 161,
+      ssh: { port: 22 },
+      capabilities,
+    }
+    const wrapper = shallowMount(StatusView, {
+      props: { object: SUMMARY },
+      global: { stubs: { InfoCard: { template: '<div><slot /></div>' } } },
+    })
+    await flushPromises()
+    return wrapper
+  }
+
+  it('shows the ports of detected services only', async () => {
+    const wrapper = await mountWith({ isSsh: true })
+    expect(wrapper.findAll('.port-chip').map((c) => c.text())).toEqual(['SSH22'])
+  })
+
+  it('has no Ports row when no service is detected', async () => {
+    const wrapper = await mountWith({})
+    expect(wrapper.text()).toContain('IP Address')
+    expect(wrapper.text()).not.toContain('Ports')
+  })
+})
+
 describe('StatusView ICMP statistics', () => {
   it('reads them from the document only, never from the tree row', async () => {
     shallowMount(StatusView, { props: { object: SUMMARY } })

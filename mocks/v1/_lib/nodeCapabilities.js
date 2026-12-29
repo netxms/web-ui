@@ -29,6 +29,7 @@ export const CAPABILITY_BITS = {
   isEthernetIp: 0x800000,
   isModbusTcp: 0x1000000,
   isProfinet: 0x2000000,
+  isBACnet: 0x40000000000,
   hasFileManager: 0x4000000,
   lldpV2Mib: 0x8000000,
   emulatedEntityMib: 0x10000000,

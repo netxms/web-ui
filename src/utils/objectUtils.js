@@ -536,6 +536,7 @@ const STATE_LABELS = {
   icmpUnreachable: 'ICMP Unreachable',
   sshUnreachable: 'SSH Unreachable',
   modbusUnreachable: 'Modbus Unreachable',
+  bacnetUnreachable: 'BACnet Unreachable',
   unreachable: 'Unreachable',
   networkPathProblem: 'Network Path Problem',
 }
@@ -560,6 +561,7 @@ const REACHABILITY_PROTOCOLS = [
     stateFlag: 'ethernetIpUnreachable',
   },
   { key: 'modbus', label: 'Modbus', capability: 'isModbusTcp', stateFlag: 'modbusUnreachable' },
+  { key: 'bacnet', label: 'BACnet', capability: 'isBACnet', stateFlag: 'bacnetUnreachable' },
   { key: 'icmp', label: 'ICMP', capability: null, stateFlag: 'icmpUnreachable' },
 ]
 

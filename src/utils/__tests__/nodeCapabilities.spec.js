@@ -30,6 +30,7 @@ describe('NODE_CAPABILITIES', () => {
     expect(capabilityByKey('isWifiAp').bit).toBe(0x40000000)
     expect(capabilityByKey('registeredForBackup').bit).toBe(0x200000000)
     expect(capabilityByKey('isDhcpServer').bit).toBe(0x10000000000)
+    expect(capabilityByKey('isBACnet').bit).toBe(0x40000000000)
   })
 
   it('is mirrored exactly by the mock copy', () => {

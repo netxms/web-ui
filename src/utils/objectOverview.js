@@ -246,6 +246,43 @@ export function timeZoneText(object, sourceName) {
     : `${object.timeZone} (inherited)`
 }
 
+const SERVICE_PORTS = [
+  { key: 'agent', label: 'Agent', capabilities: ['isNativeAgent'], port: (o) => o.agentPort },
+  { key: 'snmp', label: 'SNMP', capabilities: ['isSnmp'], port: (o) => o.snmpPort },
+  { key: 'ssh', label: 'SSH', capabilities: ['isSsh'], port: (o) => o.ssh?.port },
+  { key: 'netconf', label: 'NETCONF', capabilities: ['isNetconf'], port: (o) => o.netconf?.port },
+  { key: 'vnc', label: 'VNC', capabilities: ['isVnc', 'isLocalVnc'], port: (o) => o.vnc?.port },
+  {
+    key: 'modbus',
+    label: 'Modbus',
+    capabilities: ['isModbusTcp'],
+    port: (o) => o.modbus?.tcpPort,
+  },
+  {
+    key: 'etherNetIp',
+    label: 'EtherNet/IP',
+    capabilities: ['isEthernetIp'],
+    port: (o) => o.etherNetIp?.port,
+  },
+  { key: 'bacnet', label: 'BACnet', capabilities: ['isBACnet'], port: (o) => o.bacnet?.port },
+]
+
+/**
+ * Ports of the services detected on a node. The document has a configured port for every
+ * protocol, detected or not.
+ *
+ * @param {object} object - adapted object document
+ * @returns {Array<{ key: string, label: string, port: number }>}
+ */
+export function servicePorts(object) {
+  if (!object) return []
+  return SERVICE_PORTS.filter(({ capabilities }) =>
+    capabilities.some((key) => object.capabilities?.[key]),
+  )
+    .map(({ key, label, port }) => ({ key, label, port: port(object) }))
+    .filter((entry) => entry.port)
+}
+
 // What a capability says about the node; keys not listed here fall into "Other".
 const CAPABILITY_GROUPS = [
   {
@@ -262,6 +299,7 @@ const CAPABILITY_GROUPS = [
       'isEthernetIp',
       'isModbusTcp',
       'isProfinet',
+      'isBACnet',
     ],
   },
   {

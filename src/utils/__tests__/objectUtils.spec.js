@@ -292,6 +292,12 @@ describe('getReachabilityChips', () => {
     ])
   })
 
+  it('reports a BACnet device that stopped answering', () => {
+    const device = node({ isBACnet: true }, { bacnetUnreachable: true }, null)
+    expect(getReachabilityChips(device)).toEqual([{ key: 'bacnet', label: 'BACnet', ok: false }])
+    expect(getActiveProblemChips(device)).toEqual([])
+  })
+
   it('omits protocols the object does not speak', () => {
     const chips = getReachabilityChips(node({ isNativeAgent: true }, {}))
     expect(chips.map((c) => c.key)).toEqual(['agent', 'icmp'])

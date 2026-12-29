@@ -32,6 +32,7 @@ export const NODE_CAPABILITIES = [
   { key: 'isEthernetIp', label: 'EtherNet/IP', bit: 0x800000 },
   { key: 'isModbusTcp', label: 'Modbus TCP', bit: 0x1000000 },
   { key: 'isProfinet', label: 'PROFINET', bit: 0x2000000 },
+  { key: 'isBACnet', label: 'BACnet', bit: 0x40000000000 },
   { key: 'hasFileManager', label: 'File Manager', bit: 0x4000000 },
   { key: 'lldpV2Mib', label: 'LLDP v2 MIB', bit: 0x8000000 },
   { key: 'emulatedEntityMib', label: 'Emulated Entity MIB', bit: 0x10000000 },

@@ -28,6 +28,7 @@ import {
   icmpChips,
   inventoryFields as nodeInventoryFields,
   locationFields,
+  servicePorts,
   timeZoneText,
 } from '@/utils/objectOverview'
 import { useServerComponents } from '@/composables/useServerComponents'
@@ -81,13 +82,7 @@ const renderedComments = computed(() =>
 const hasSnmp = computed(() => isNode.value && details.value?.capabilities?.isSnmp)
 
 // The port rows collapse into one line: they are rarely read and never individually.
-const portEntries = computed(() =>
-  [
-    { key: 'agent', label: 'Agent', port: details.value?.agentPort },
-    { key: 'snmp', label: 'SNMP', port: details.value?.snmpPort },
-    { key: 'ssh', label: 'SSH', port: details.value?.ssh?.port },
-  ].filter((p) => p.port),
-)
+const portEntries = computed(() => servicePorts(details.value))
 
 // As legacy: only with zoning on, zone 0 included. Node-like objects show it in Communications,
 // a subnet or wireless domain in Identity.

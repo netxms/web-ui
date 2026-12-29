@@ -292,6 +292,7 @@ function adaptNode(base, raw) {
   const modbus = raw.modbus ?? {}
   const eip = raw.etherNetIp ?? {}
   const netconf = raw.netconf ?? {}
+  const bacnet = raw.bacnet ?? {}
   const icmp = raw.icmp ?? {}
   return {
     ...adaptNodeLike(base, raw),
@@ -312,6 +313,7 @@ function adaptNode(base, raw) {
     // `address` null: the node's primary address.
     etherNetIp: { address: eip.address ?? null, port: eip.port ?? 44818, proxy: eip.proxy ?? 0 },
     netconf: { port: netconf.port ?? 830, proxy: netconf.proxy ?? 0 },
+    bacnet: { port: bacnet.port ?? 47808, proxy: bacnet.proxy ?? 0 },
     icmp: {
       proxy: icmp.proxy ?? 0,
       statCollectionMode: icmp.statCollectionMode ?? 'default',

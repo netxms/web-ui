@@ -6,6 +6,7 @@ import {
   inventoryFields,
   locationFields,
   postalAddressLine,
+  servicePorts,
   stateRows,
   timeZoneText,
 } from '../objectOverview'
@@ -88,6 +89,54 @@ describe('locationFields', () => {
       ['Postal Address', 'Riga'],
       ['SNMP Location', 'DC-Alpha / Row 3'],
     ])
+  })
+})
+
+describe('servicePorts', () => {
+  const NODE = {
+    agentPort: 4700,
+    snmpPort: 161,
+    ssh: { port: 22 },
+    netconf: { port: 830 },
+    vnc: { port: 5900 },
+    modbus: { tcpPort: 1502 },
+    etherNetIp: { port: 44818 },
+    bacnet: { port: 47808 },
+  }
+  const ports = (capabilities) =>
+    rows(servicePorts({ ...NODE, capabilities }).map((p) => ({ label: p.label, value: p.port })))
+
+  it('lists only the services detected on the node', () => {
+    expect(ports({ isSsh: true, isModbusTcp: true, isSnmp: false })).toEqual([
+      ['SSH', 22],
+      ['Modbus', 1502],
+    ])
+    expect(
+      ports({
+        isNativeAgent: true,
+        isSnmp: true,
+        isNetconf: true,
+        isEthernetIp: true,
+        isBACnet: true,
+      }),
+    ).toEqual([
+      ['Agent', 4700],
+      ['SNMP', 161],
+      ['NETCONF', 830],
+      ['EtherNet/IP', 44818],
+      ['BACnet', 47808],
+    ])
+  })
+
+  it('lists VNC once, reached directly or through the agent', () => {
+    expect(ports({ isLocalVnc: true })).toEqual([['VNC', 5900]])
+    expect(ports({ isVnc: true, isLocalVnc: true })).toEqual([['VNC', 5900]])
+  })
+
+  it('is empty when no service is detected', () => {
+    expect(ports({ isBridge: true })).toEqual([])
+    expect(servicePorts({ ...NODE })).toEqual([])
+    expect(servicePorts(null)).toEqual([])
   })
 })
 
