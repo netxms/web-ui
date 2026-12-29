@@ -1,3 +1,5 @@
+import { formatLocation } from '@/utils/portGrid'
+
 // Texts as in the legacy client (`Interface.java`, `InterfaceListLabelProvider`). The server sends
 // OSPF and 802.1x states as bare codes, with no `*Text` companion.
 
@@ -133,11 +135,10 @@ export function formatUtilization(tenths) {
   return `${(tenths / 10).toFixed(1)}%`
 }
 
-/** `chassis/module/pic/port` */
+/** Empty for a logical interface and for a port with no known location, as legacy. */
 export function formatPhysicalLocation(iface) {
-  if (!isPhysicalPort(iface)) return ''
-  const loc = iface.physicalLocation ?? {}
-  return `${loc.chassis ?? 0}/${loc.module ?? 0}/${loc.pic ?? 0}/${loc.port ?? 0}`
+  if (!isPhysicalPort(iface) || !iface.physicalLocation) return ''
+  return formatLocation(iface.physicalLocation)
 }
 
 /**

@@ -61,6 +61,18 @@ describe('formatPhysicalLocation', () => {
     expect(formatPhysicalLocation(iface)).toBe('0/1/0/5')
   })
 
+  it('adds the lane of a split port, 0 included', () => {
+    const location = { chassis: 1, module: 1, pic: 0, port: 49 }
+    const text = (lane) =>
+      formatPhysicalLocation({ ...PORT, physicalLocation: { ...location, lane } })
+    expect(text(2)).toBe('1/1/0/49:2')
+    expect(text(0)).toBe('1/1/0/49:0')
+  })
+
+  it('shows nothing for a port with no known location', () => {
+    expect(formatPhysicalLocation({ ...PORT, physicalLocation: null })).toBe('')
+  })
+
   it('shows nothing for a logical interface', () => {
     expect(formatPhysicalLocation({ flags: 0, physicalLocation: { port: 5 } })).toBe('')
   })

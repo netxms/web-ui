@@ -3,21 +3,27 @@ import { nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
 import PortSlot from '@/components/objects/PortSlot.vue'
 
-function port(number) {
+function port(number, { id = 1000 + number, lane } = {}) {
   return {
-    id: 1000 + number,
+    id,
     name: `ge-0/0/${number}`,
     status: 0,
     operState: 1,
     adminState: 1,
-    physicalLocation: { chassis: 1, module: 1, pic: 0, port: number },
+    physicalLocation: {
+      chassis: 1,
+      module: 1,
+      pic: 0,
+      port: number,
+      ...(lane != null && { lane }),
+    },
   }
 }
 
 /** Two rows, column-major as a switch numbers them: 1 3 5 7 / 2 4 6 8, the last place empty. */
 const grid = [
-  [port(1), port(3), port(5), port(7)],
-  [port(2), port(4), port(6), null],
+  [[port(1)], [port(3)], [port(5)], [port(7)]],
+  [[port(2)], [port(4)], [port(6)], null],
 ]
 
 /**
@@ -59,6 +65,27 @@ describe('PortSlot', () => {
 
     await boxes[1].trigger('click')
     expect(wrapper.emitted('select')[0][0].id).toBe(1003)
+  })
+
+  it('divides the place of a split port into a selectable box per lane, under one number', async () => {
+    const lanes = [1, 2, 3, 4].map((lane) => port(49, { id: 2000 + lane, lane }))
+    const wrapper = mountSlot({ grid: [[[port(48)], lanes]], selectedId: 2003 })
+    const [plain, split] = wrapper.findAll('.port-cell')
+    expect(plain.classes()).not.toContain('port-cell--split')
+    expect(split.classes()).toContain('port-cell--split')
+    expect(split.get('.port-cell__num').text()).toBe('49')
+    expect(split.findAll('.port-box__num').map((n) => n.text())).toEqual(['1', '2', '3', '4'])
+    expect(split.get('[data-port-id="2003"]').classes()).toContain('port-box--selected')
+    expect(wrapper.get('.port-slot__count').text()).toBe('5 ports')
+
+    await split.get('[data-port-id="2002"]').trigger('click')
+    expect(wrapper.emitted('select')[0][0].id).toBe(2002)
+  })
+
+  it('draws a split port with one known lane as an ordinary box', () => {
+    const wrapper = mountSlot({ grid: [[[port(49, { lane: 1 })]]] })
+    expect(wrapper.find('.port-cell--split').exists()).toBe(false)
+    expect(wrapper.get('.port-box__num').text()).toBe('49')
   })
 
   it('marks the selected and VLAN-highlighted ports', () => {

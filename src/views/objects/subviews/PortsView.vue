@@ -4,7 +4,12 @@ import AppTable from '@/components/common/AppTable.vue'
 import PortSlot from '@/components/objects/PortSlot.vue'
 import { useObject, useObjectChildren } from '@/queries/useObjectQueries'
 import { formatSpeed } from '@/utils/objectUtils'
-import { operStateLabel } from '@/utils/portGrid'
+import {
+  buildPortGrid,
+  compareByLocation,
+  formatPortRanges,
+  operStateLabel,
+} from '@/utils/portGrid'
 
 const props = defineProps({
   object: { type: Object, required: true },
@@ -34,79 +39,20 @@ if (refreshSignal)
 
 const interfacesById = computed(() => new Map((allInterfaces.value ?? []).map((i) => [i.id, i])))
 
-// Physical ports only, sorted chassis → module → pic → port
-const physicalPorts = computed(() => {
-  const ports = (allInterfaces.value ?? []).filter((i) => i.isPhysicalPort)
-  return ports.sort((a, b) => {
-    const la = a.physicalLocation
-    const lb = b.physicalLocation
-    return la.chassis - lb.chassis || la.module - lb.module || la.pic - lb.pic || la.port - lb.port
-  })
-})
+const physicalPorts = computed(() =>
+  (allInterfaces.value ?? []).filter((i) => i.isPhysicalPort).sort(compareByLocation),
+)
 
 const portsBySlot = computed(() => {
   const slots = new Map()
   for (const port of physicalPorts.value) {
-    const key = `${port.physicalLocation.chassis}:${port.physicalLocation.module}`
+    const { chassis, module } = port.physicalLocation ?? { chassis: 0, module: 0 }
+    const key = `${chassis}:${module}`
     if (!slots.has(key)) slots.set(key, [])
     slots.get(key).push(port)
   }
   return slots
 })
-
-// NDD_PN_* in nddrv.h. 0 (UNKNOWN) and 1 (CUSTOM) fall back to UD_LR.
-const PN_LR_UD = 2 // row-major, top-to-bottom:    1 2 3 4 / 5 6 7 8
-const PN_LR_DU = 3 // row-major, bottom-to-top:    5 6 7 8 / 1 2 3 4
-const PN_UD_LR = 4 // column-major, top-to-bottom: 1 3 5 7 / 2 4 6 8
-const PN_DU_LR = 5 // column-major, bottom-to-top: 2 4 6 8 / 1 3 5 7
-
-function buildPortGrid(slotPorts, rows, scheme) {
-  if (!slotPorts.length) return []
-  const maxPortNum = Math.max(...slotPorts.map((p) => p.physicalLocation.port || 0))
-
-  if (maxPortNum === 0) {
-    // No physical location data — sequential fallback
-    const colCount = Math.ceil(slotPorts.length / rows)
-    const grid = Array.from({ length: rows }, () => Array(colCount).fill(null))
-    slotPorts.forEach((port, i) => {
-      grid[Math.floor(i / colCount)][i % colCount] = port
-    })
-    return grid
-  }
-
-  const colCount = Math.ceil(maxPortNum / rows)
-  const grid = Array.from({ length: rows }, () => Array(colCount).fill(null))
-
-  for (const port of slotPorts) {
-    const p = port.physicalLocation.port
-    if (!p) continue
-    let row, col
-    switch (scheme) {
-      case PN_LR_UD:
-        row = Math.floor((p - 1) / colCount)
-        col = (p - 1) % colCount
-        break
-      case PN_LR_DU:
-        row = rows - 1 - Math.floor((p - 1) / colCount)
-        col = (p - 1) % colCount
-        break
-      case PN_DU_LR:
-        col = Math.floor((p - 1) / rows)
-        row = rows - 1 - ((p - 1) % rows)
-        break
-      case PN_UD_LR:
-      default: // UNKNOWN and CUSTOM: UD_LR, the Java client default
-        col = Math.floor((p - 1) / rows)
-        row = (p - 1) % rows
-        break
-    }
-    if (row >= 0 && row < rows && col >= 0 && col < colCount) {
-      grid[row][col] = port
-    }
-  }
-
-  return grid
-}
 
 const slotGrids = computed(() => {
   const result = []
@@ -211,34 +157,6 @@ function vlanRowClass(row) {
     'vlan-row--highlighted': highlightedVlanIds.value.has(row.id),
     'vlan-row--selected': selectedVlan.value?.id === row.id,
   }
-}
-
-function formatPortRanges(ports) {
-  const groups = new Map()
-  // As legacy: a port with no known location is left out.
-  for (const port of ports) {
-    if (!port.physicalLocation) continue
-    const { chassis, module, pic, port: portNum } = port.physicalLocation
-    const prefix = `${chassis}/${module}/${pic}`
-    if (!groups.has(prefix)) groups.set(prefix, [])
-    groups.get(prefix).push(portNum)
-  }
-  const parts = []
-  for (const [prefix, nums] of groups) {
-    nums.sort((a, b) => a - b)
-    let start = nums[0]
-    let prev = nums[0]
-    for (let i = 1; i <= nums.length; i++) {
-      if (i === nums.length || nums[i] !== prev + 1) {
-        parts.push(start === prev ? `${prefix}/${start}` : `${prefix}/${start} - ${prefix}/${prev}`)
-        start = nums[i]
-        prev = nums[i]
-      } else {
-        prev = nums[i]
-      }
-    }
-  }
-  return parts.join(', ')
 }
 </script>
 

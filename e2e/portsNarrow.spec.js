@@ -25,7 +25,7 @@ function fixturePorts() {
 }
 
 /** The fixtures have no switch: node 502 becomes a 28-port one, two rows, numbered 1 3 5 / 2 4 6. */
-async function fakeSwitch(page, id) {
+async function fakeSwitch(page, id, ports = fixturePorts()) {
   const asSwitch = (doc) =>
     doc?.id === id
       ? { ...doc, capabilities: { ...doc.capabilities, isBridge: true }, portRowCount: 2, portNumberingScheme: 4 }
@@ -41,7 +41,6 @@ async function fakeSwitch(page, id) {
     const response = await route.fetch()
     await route.fulfill({ response, json: asSwitch(await response.json()) })
   })
-  const ports = fixturePorts()
   await page.route(
     (url) => url.pathname.endsWith(`/v1/objects/${id}/children`) && url.searchParams.get('class') === 'Interface',
     (route) => route.fulfill({ json: ports }),
@@ -53,10 +52,10 @@ const body = (page) => slot(page).locator('.port-slot__body')
 const count = (page) => slot(page).locator('.port-slot__count')
 const boxes = (page) => slot(page).locator('.port-box[data-port-id]')
 
-async function openPorts(page) {
+async function openPorts(page, ports) {
   const { bridge } = readTargets()
   test.skip(!bridge, 'the server has no switch')
-  if (useMocks) await fakeSwitch(page, bridge)
+  if (useMocks) await fakeSwitch(page, bridge, ports)
   await page.goto(`/infrastructure/${bridge}/ports`)
   const first = boxes(page).first()
   const empty = page.getByText('No physical port data available for this switch.')
@@ -138,4 +137,44 @@ test.describe('at 760 px', () => {
     await expect(detail.locator('.ports-detail__name')).toHaveText(name)
     expect((await detail.boundingBox()).y).toBeGreaterThan(panelBox.y + panelBox.height - 1)
   })
+})
+
+test('a split port is divided into lanes within its place; ports sharing a location get a box each', async ({
+  page,
+}) => {
+  test.skip(!useMocks, 'needs a switch with a split port')
+  const ports = fixturePorts().slice(0, 6)
+  const [base] = ports
+  const at = (id, name, port, lane) => ({
+    ...base,
+    id,
+    name,
+    physicalLocation: { chassis: 1, module: 0, pic: 0, port, ...(lane && { lane }) },
+  })
+  ports.push(...[1, 2, 3, 4].map((lane) => at(9100 + lane, `Eth1/7/${lane}`, 7, lane)))
+  ports.push(at(9201, 'Te0/8', 8), at(9202, 'Gi0/8', 8))
+  await openPorts(page, ports)
+
+  for (const width of [1440, 760]) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect(boxes(page)).toHaveCount(12)
+    const split = slot(page).locator('.port-cell--split')
+    await expect(split).toHaveCount(1)
+    const cell = await split.boundingBox()
+    const plain = await slot(page).locator('.port-cell').first().boundingBox()
+    expect(cell.width).toBeCloseTo(plain.width, 0)
+    expect(cell.height).toBeCloseTo(plain.height, 0)
+    for (const lane of await split.locator('.port-box').all()) {
+      const box = await lane.boundingBox()
+      expect(box.width).toBeGreaterThan(cell.width / 2 - 2)
+      expect(box.height).toBeGreaterThan(cell.height / 3)
+      expect(box.y + box.height).toBeLessThanOrEqual(cell.y + cell.height + 0.5)
+    }
+  }
+
+  const name = page.locator('.ports-detail__name')
+  for (const [id, text] of [[9103, 'Eth1/7/3'], [9201, 'Te0/8'], [9202, 'Gi0/8']]) {
+    await slot(page).locator(`[data-port-id="${id}"]`).click()
+    await expect(name).toHaveText(text)
+  }
 })

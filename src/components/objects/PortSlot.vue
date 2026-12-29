@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { getStatusInfo } from '@/utils/objectUtils'
-import { operStateLabel, portCountLabel, portNumber, portsInView } from '@/utils/portGrid'
+import { operStateLabel, portCountLabel, portLane, portNumber, portsInView } from '@/utils/portGrid'
 
 /**
  * One chassis/module of the Ports view, laid out as on the front panel. The boxes scale down to
@@ -10,7 +10,7 @@ import { operStateLabel, portCountLabel, portNumber, portsInView } from '@/utils
  */
 const props = defineProps({
   label: { type: String, required: true },
-  /** Rows of interfaces, `null` for an empty place. */
+  /** Rows of places as buildPortGrid() makes them, each a list of interfaces; null if empty. */
   grid: { type: Array, required: true },
   /** Every cell drawn as a placeholder box. */
   loading: { type: Boolean, default: false },
@@ -21,7 +21,7 @@ const props = defineProps({
 const emit = defineEmits(['select'])
 
 const columnCount = computed(() => Math.max(1, ...props.grid.map((row) => row.length)))
-const ports = computed(() => (props.loading ? [] : props.grid.flat().filter(Boolean)))
+const ports = computed(() => (props.loading ? [] : props.grid.flat(2).filter(Boolean)))
 
 function operStateStyle(operState) {
   if (operState === 1) return { bg: 'var(--p-green-100)', color: 'var(--p-green-700)' }
@@ -38,6 +38,15 @@ function boxStyle(port) {
     '--port-state-bg': state.bg,
     '--port-state-color': state.color,
   }
+}
+
+/** One lane is drawn as a whole box: without its siblings there is nothing to divide. */
+const isSplit = (place) => place?.length > 1
+
+// As legacy: two lanes side by side, more in two rows.
+function cellStyle(place) {
+  if (!isSplit(place)) return undefined
+  return { '--port-lanes-per-row': place.length > 2 ? Math.ceil(place.length / 2) : 2 }
 }
 
 // The labels hide on small boxes, so the tooltip carries them.
@@ -109,10 +118,18 @@ watch(() => [props.grid, props.loading], measure, { flush: 'post' })
         @scroll.passive="measure"
       >
         <div v-for="(row, rowIdx) in grid" :key="rowIdx" class="port-row">
-          <div v-for="(port, colIdx) in row" :key="colIdx" class="port-cell">
+          <div
+            v-for="(place, colIdx) in row"
+            :key="colIdx"
+            class="port-cell"
+            :class="{ 'port-cell--split': isSplit(place) }"
+            :style="cellStyle(place)"
+          >
             <div v-if="loading" class="port-box port-box--skeleton" />
+            <span v-if="isSplit(place)" class="port-cell__num">{{ portNumber(place[0]) }}</span>
             <button
-              v-else
+              v-for="(port, laneIdx) in loading ? [] : (place ?? [null])"
+              :key="port?.id ?? laneIdx"
               type="button"
               class="port-box"
               :class="{
@@ -129,13 +146,19 @@ watch(() => [props.grid, props.loading], measure, { flush: 'post' })
             >
               <template v-if="port">
                 <span class="port-box__top">
-                  <span class="port-box__state-label">{{ operStateLabel(port.operState) }}</span>
+                  <span class="port-box__state-label" :class="{ 'sr-only': isSplit(place) }">{{
+                    operStateLabel(port.operState)
+                  }}</span>
                 </span>
                 <span class="port-box__mid">
-                  <span class="port-box__num">{{ portNumber(port) ?? '-' }}</span>
+                  <span class="port-box__num">{{
+                    isSplit(place) ? portLane(port) : (portNumber(port) ?? '-')
+                  }}</span>
                 </span>
                 <span class="port-box__bot">
-                  <span class="port-box__status-label">{{ getStatusInfo(port.status).label }}</span>
+                  <span class="port-box__status-label" :class="{ 'sr-only': isSplit(place) }">{{
+                    getStatusInfo(port.status).label
+                  }}</span>
                 </span>
               </template>
             </button>
@@ -228,6 +251,28 @@ watch(() => [props.grid, props.loading], measure, { flush: 'post' })
     5rem
   );
   aspect-ratio: 10 / 11;
+}
+
+/* The port number over a box per lane, in the space of one port. */
+.port-cell--split {
+  display: grid;
+  grid-template-columns: repeat(var(--port-lanes-per-row), minmax(0, 1fr));
+  grid-template-rows: auto;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 1px;
+}
+
+.port-cell--split .port-box__mid {
+  padding: 0;
+}
+
+.port-cell__num {
+  grid-column: 1 / -1;
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--p-text-color);
 }
 
 .port-box {

@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import QueryErrorState from '@/components/common/QueryErrorState.vue'
 import { useObject, useObjectChildren } from '@/queries/useObjectQueries'
 import { getStatusInfo } from '@/utils/objectUtils'
+import { compareByLocation, portLabel } from '@/utils/portGrid'
 import { objectTarget } from '@/utils/routeTargets'
 import { useNavTarget } from '@/composables/useNavTarget'
 import { useEffectiveObjectId } from '@/composables/useDashboardContext'
@@ -36,16 +37,11 @@ const {
 const isLoading = computed(() => nodeLoading.value || interfacesLoading.value)
 const isError = computed(() => nodeIsError.value || interfacesIsError.value)
 
-const physicalPorts = computed(() => {
-  const ports = (allInterfaces.value ?? []).filter((i) => i.isPhysicalPort)
-  return ports.sort((a, b) => {
-    const la = a.physicalLocation
-    const lb = b.physicalLocation
-    return la.chassis - lb.chassis || la.module - lb.module || la.pic - lb.pic || la.port - lb.port
-  })
-})
+const physicalPorts = computed(() =>
+  (allInterfaces.value ?? []).filter((i) => i.isPhysicalPort).sort(compareByLocation),
+)
 
-// A simple sequential grid; the numbering-scheme layout lives in PortsView.vue.
+// A simple sequential grid; the numbering-scheme layout is buildPortGrid().
 const portGrid = computed(() => {
   const ports = physicalPorts.value
   if (!ports.length) return []
@@ -101,7 +97,7 @@ function goToInterface(port) {
           :title="port ? port.name : undefined"
           v-bind="navBindings(port ? portTarget(port) : null, () => port && goToInterface(port))"
         >
-          {{ port ? port.physicalLocation.port || port.bridgePortNumber || '-' : '' }}
+          {{ port ? portLabel(port) : '' }}
         </button>
       </div>
     </div>

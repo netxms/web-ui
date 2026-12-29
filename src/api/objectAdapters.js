@@ -614,7 +614,8 @@ function adaptInterface(base, raw) {
     operStateText: raw.operStateText ?? '',
     stpPortState: raw.stpPortState ?? 0,
     stpPortStateText: raw.stpPortStateText ?? '',
-    physicalLocation: raw.physicalLocation ?? { chassis: 0, module: 0, pic: 0, port: 0 },
+    // Absent when the server does not know it; `lane` only on a split port.
+    physicalLocation: raw.physicalLocation ?? null,
     vlans: raw.vlans ?? [],
   }
 }
@@ -653,8 +654,7 @@ function adaptTrafficObserver(base, raw) {
     backendVersion: raw.backendVersion ?? '',
     backendEdition: raw.backendEdition ?? '',
     // Named booleans; servers before netxms e23de89108 sent a bitmask, read here as none.
-    capabilities:
-      raw.capabilities && typeof raw.capabilities === 'object' ? raw.capabilities : {},
+    capabilities: raw.capabilities && typeof raw.capabilities === 'object' ? raw.capabilities : {},
     syncConfig: raw.syncConfig ?? null,
     linkedNodeId: raw.linkedNodeId ?? 0,
   }
