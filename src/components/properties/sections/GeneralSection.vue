@@ -1,10 +1,13 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import AutoComplete from 'primevue/autocomplete'
 import FormField from '@/components/common/FormField.vue'
 import InputText from 'primevue/inputtext'
 import CategoryPickerButton from '@/components/object-categories/CategoryPickerButton.vue'
 import MarkdownCommentEditor from '@/components/common/MarkdownCommentEditor.vue'
+import { useObject } from '@/queries/useObjectQueries'
 import { isCreatedManually, isValidMacAddress } from '@/utils/interfaceDisplay'
+import { filterTimeZones } from '@/utils/timeZones'
 
 // draft is a shared mutable object from usePropertyEditor — mutations are intentional
 /* eslint-disable vue/no-mutating-props */
@@ -30,6 +33,17 @@ const macError = computed(() =>
     ? 'Six hex octets separated by colons or hyphens, e.g. 00:1A:2B:3C:4D:5E'
     : '',
 )
+
+const timeZoneSourceId = computed(() => props.object.timeZoneSource || null)
+const { data: timeZoneSource } = useObject(timeZoneSourceId)
+const timeZoneHint = computed(() => {
+  if (!timeZoneSourceId.value) return 'Empty value inherits the time zone from parent objects'
+  const name = timeZoneSource.value?.name
+  return name
+    ? `Inherited from ${name}: ${props.object.timeZone}`
+    : `Inherited: ${props.object.timeZone}`
+})
+const timeZoneSuggestions = ref([])
 </script>
 
 <template>
@@ -62,6 +76,28 @@ const macError = computed(() =>
         </div>
         <FormField label="Category" group class="full-width">
           <CategoryPickerButton v-model="draft.category" />
+        </FormField>
+        <FormField
+          v-if="object.ownTimeZone !== undefined"
+          label="Time zone"
+          class="full-width"
+          :hint="timeZoneHint"
+          v-slot="{ id, describedBy }"
+        >
+          <AutoComplete
+            v-model="draft.ownTimeZone"
+            :input-id="id"
+            :suggestions="timeZoneSuggestions"
+            dropdown
+            fluid
+            scroll-height="18rem"
+            :virtual-scroller-options="{ itemSize: 38 }"
+            :pt="{
+              pcInputText: { root: { 'aria-describedby': describedBy } },
+              dropdown: { 'aria-label': 'Show time zones' },
+            }"
+            @complete="timeZoneSuggestions = filterTimeZones($event.query)"
+          />
         </FormField>
         <FormField
           v-if="isInterface"

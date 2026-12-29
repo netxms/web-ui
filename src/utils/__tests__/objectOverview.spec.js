@@ -8,7 +8,6 @@ import {
   postalAddressLine,
   servicePorts,
   stateRows,
-  timeZoneText,
 } from '../objectOverview'
 
 const RACK = { id: 40, class: 'Rack', name: 'R-07', topBottomNumbering: false }
@@ -182,19 +181,6 @@ describe('stateRows', () => {
     ).map((r) => r.label)
     expect(labels).toEqual(['Down Since', 'Boot Time'])
     expect(stateRows({}, userName)).toEqual([])
-  })
-})
-
-describe('timeZoneText', () => {
-  it('shows an own zone as it is, an inherited one with its source', () => {
-    expect(timeZoneText({ timeZone: 'Europe/Riga', timeZoneSource: 0 }, null)).toBe('Europe/Riga')
-    expect(timeZoneText({ timeZone: 'Europe/Riga', timeZoneSource: 7 }, 'Office')).toBe(
-      'Europe/Riga (inherited from Office)',
-    )
-    expect(timeZoneText({ timeZone: 'Europe/Riga', timeZoneSource: 7 }, null)).toBe(
-      'Europe/Riga (inherited)',
-    )
-    expect(timeZoneText({ timeZone: null }, null)).toBeNull()
   })
 })
 

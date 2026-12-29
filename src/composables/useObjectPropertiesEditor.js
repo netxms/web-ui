@@ -13,6 +13,7 @@ import {
   useUpdateObjectAutoBind,
 } from '@/queries/useObjectQueries'
 import { objectToApiPayload, objectToStatusCalcPayload } from '@/api/objectAdapters'
+import { timeZonePatch } from '@/utils/timeZones'
 
 /**
  * Editor for the generic object property sections (General, Access Control, Custom
@@ -81,7 +82,10 @@ export function useObjectPropertiesEditor(objectId) {
         }
       }
 
-      await updateProperties({ id: data.id, payload: objectToApiPayload(data) })
+      await updateProperties({
+        id: data.id,
+        payload: { ...objectToApiPayload(data), ...timeZonePatch(data, orig) },
+      })
 
       const statusCalcFields = [
         'calcAlg',

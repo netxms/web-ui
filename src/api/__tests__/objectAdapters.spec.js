@@ -107,6 +107,18 @@ describe('adaptObject', () => {
     expect(node.snmpCommunity).toBe('public')
   })
 
+  it("tells the object's own time zone from an inherited one", () => {
+    const zone = (raw) => adaptObject({ id: 1, class: 'Container', name: 'c', ...raw })
+    expect(zone({ timeZone: 'Europe/Riga', timeZoneSource: 0 }).ownTimeZone).toBe('Europe/Riga')
+    expect(zone({ timeZone: 'Europe/Riga', timeZoneSource: 7 })).toMatchObject({
+      timeZone: 'Europe/Riga',
+      timeZoneSource: 7,
+      ownTimeZone: '',
+    })
+    expect(zone({ timeZone: null, timeZoneSource: 0 }).ownTimeZone).toBe('')
+    expect(zone({}).ownTimeZone).toBeUndefined()
+  })
+
   it('reads the node protocol groups and single communication fields', () => {
     const node = adaptObject({
       id: 100,

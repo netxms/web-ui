@@ -42,6 +42,7 @@ import { interfacePropertiesPatch, isValidMacAddress } from '@/utils/interfaceDi
 import { communicationPatch, isValidHostName } from '@/utils/nodeCommunication'
 import { propertyGroupPatch, rackCabinetPatch } from '@/utils/dataCenterProperties'
 import { wirelessDomainZonePatch } from '@/utils/zoneDisplay'
+import { timeZonePatch } from '@/utils/timeZones'
 import { businessServicePatch } from '@/utils/businessServiceProperties'
 import { pollSwitchesPatch } from '@/utils/pollSwitches'
 import { GONE_TEXT, objectGoneReason } from '@/utils/objectGone'
@@ -332,6 +333,7 @@ const { draft, isDirty, isSaving, saveError, save, cancel } = usePropertyEditor(
     if (primaryNameChanged && !isValidHostName(data.primaryName ?? '')) {
       throw new Error('The primary host name is not a valid host name or IP address.')
     }
+    Object.assign(payload, timeZonePatch(data, details.value))
     Object.assign(payload, rackCabinetPatch(data, details.value))
     Object.assign(payload, wirelessDomainZonePatch(data, details.value))
     Object.assign(payload, businessServicePatch(data, details.value))

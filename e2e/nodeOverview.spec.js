@@ -43,17 +43,41 @@ test.describe('on the fixtures', () => {
     expect(await labels(card(page, 'Inventory'))).not.toContain('Location')
   })
 
-  test('Identity names the category and the time zone, and where it is inherited from', async ({
-    page,
-  }) => {
+  test('Identity names the category and the time zone, own or inherited', async ({ page }) => {
     await page.goto('/infrastructure/505/status')
     const own = Object.fromEntries(await rows(card(page, 'Identity')))
     expect(own.Category).toBe('Web Servers')
     expect(own['Time Zone']).toBe('Europe/Berlin')
 
     await page.goto('/infrastructure/502/status')
-    await expect(card(page, 'Identity')).toContainText('Europe/Riga (inherited from web-cluster)')
-    expect(await labels(card(page, 'Identity'))).not.toContain('Category')
+    await expect(card(page, 'Identity')).toContainText('Europe/Riga')
+    const inherited = Object.fromEntries(await rows(card(page, 'Identity')))
+    expect(inherited['Time Zone']).toBe('Europe/Riga')
+    expect(inherited).not.toHaveProperty('Category')
+  })
+
+  test('the time zone is set in Properties > General, which names where it is inherited from', async ({
+    page,
+  }) => {
+    const patches = []
+    page.on('request', (request) => {
+      if (
+        request.method() === 'PATCH' &&
+        new URL(request.url()).pathname.endsWith('/objects/502')
+      ) {
+        patches.push(request.postDataJSON())
+      }
+    })
+    await page.goto('/infrastructure/502/properties?section=general')
+    const field = page.getByRole('combobox', { name: 'Time zone' })
+    await expect(field).toHaveValue('')
+    await expect(page.getByText('Inherited from web-cluster: Europe/Riga')).toBeVisible()
+
+    await field.pressSequentially('kiev')
+    await page.getByRole('option', { name: 'Europe/Kyiv' }).click()
+    await expect(field).toHaveValue('Europe/Kyiv')
+    await page.getByRole('button', { name: 'Apply', exact: true }).click()
+    await expect.poll(() => patches.map((patch) => patch.timeZone)).toEqual(['Europe/Kyiv'])
   })
 
   test('Capabilities are grouped and sorted, the inactive ones join their group', async ({

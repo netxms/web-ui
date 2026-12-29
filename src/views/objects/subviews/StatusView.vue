@@ -29,7 +29,6 @@ import {
   inventoryFields as nodeInventoryFields,
   locationFields,
   servicePorts,
-  timeZoneText,
 } from '@/utils/objectOverview'
 import { useServerComponents } from '@/composables/useServerComponents'
 import { SERVER_COMPONENTS } from '@/config/serverComponents'
@@ -68,10 +67,6 @@ const categoryName = computed(() => {
   const id = details.value?.category
   return id ? (categories.value?.find((c) => c.id === id)?.name ?? null) : null
 })
-
-const timeZoneSourceId = computed(() => details.value?.timeZoneSource || null)
-const { data: timeZoneSource } = useObject(timeZoneSourceId)
-const timeZone = computed(() => timeZoneText(details.value, timeZoneSource.value?.name ?? null))
 
 const hasComments = computed(() => !!details.value?.comments?.trim())
 
@@ -213,9 +208,9 @@ function copyGuid() {
               <dt>Category</dt>
               <dd>{{ categoryName }}</dd>
             </div>
-            <div v-if="timeZone" class="info-row">
+            <div v-if="details.timeZone" class="info-row">
               <dt>Time Zone</dt>
-              <dd>{{ timeZone }}</dd>
+              <dd>{{ details.timeZone }}</dd>
             </div>
             <div v-if="identityZone" class="info-row">
               <dt>Zone</dt>

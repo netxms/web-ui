@@ -52,9 +52,12 @@ export function adaptBaseObject(raw) {
     alias: raw.alias ?? '',
     status: raw.status ?? 0,
     category: raw.category ?? raw.categoryId ?? 0,
-    // `timeZoneSource` is the object it is inherited from, 0 when the object sets its own.
+    // The effective zone, and the object it is inherited from (0: set on this object, or not set).
     timeZone: raw.timeZone || null,
     timeZoneSource: raw.timeZoneSource ?? 0,
+    // The object's own setting, empty when it has none; undefined from a server without time zones.
+    ownTimeZone:
+      raw.timeZoneSource === undefined ? undefined : raw.timeZoneSource ? '' : (raw.timeZone ?? ''),
     timestamp: raw.timestamp ?? null,
     creationTime: raw.creationTime ?? null,
     children: (raw.children ?? []).map(adaptBaseObject),

@@ -240,6 +240,27 @@ describe('PropertiesView wireless domain zone', () => {
   })
 })
 
+describe('PropertiesView time zone', () => {
+  const save = async (changes) => {
+    current = { ...OBJECT, ownTimeZone: 'Europe/Riga' }
+    const wrapper = await mountView()
+    await edit(wrapper, changes)
+    await button(wrapper, 'Save').trigger('click')
+    await flushPromises()
+    return updateProperties.mock.calls[0][0].payload
+  }
+
+  it('puts a changed zone on the object PATCH, null when cleared', async () => {
+    expect((await save({ ownTimeZone: 'Asia/Tokyo' })).timeZone).toBe('Asia/Tokyo')
+    updateProperties.mockReset()
+    expect((await save({ ownTimeZone: '' })).timeZone).toBeNull()
+  })
+
+  it('leaves an unchanged zone out', async () => {
+    expect(await save({ alias: 'nodes' })).not.toHaveProperty('timeZone')
+  })
+})
+
 describe('PropertiesView node communication', () => {
   const NODE = {
     id: 501,

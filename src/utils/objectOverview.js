@@ -231,21 +231,6 @@ export function stateRows(object, userName) {
   return rows
 }
 
-/**
- * Legacy Overview "Time zone": the zone, and where it is inherited from.
- *
- * @param {object} object - adapted object document
- * @param {string|null} sourceName - name of the object it is inherited from, once known
- * @returns {string|null}
- */
-export function timeZoneText(object, sourceName) {
-  if (!object?.timeZone) return null
-  if (!object.timeZoneSource) return object.timeZone
-  return sourceName
-    ? `${object.timeZone} (inherited from ${sourceName})`
-    : `${object.timeZone} (inherited)`
-}
-
 const SERVICE_PORTS = [
   { key: 'agent', label: 'Agent', capabilities: ['isNativeAgent'], port: (o) => o.agentPort },
   { key: 'snmp', label: 'SNMP', capabilities: ['isSnmp'], port: (o) => o.snmpPort },
