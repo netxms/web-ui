@@ -13,6 +13,8 @@ const pkg = JSON.parse(
   readFileSync(fileURLToPath(new URL('./package.json', import.meta.url)), 'utf8'),
 )
 
+const packages = (names) => new RegExp(`[\\\\/]node_modules[\\\\/](${names})[\\\\/]`)
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, fileURLToPath(new URL('.', import.meta.url)), 'VITE_')
   const useMocks = env.VITE_USE_MOCKS === 'true'
@@ -39,29 +41,29 @@ export default defineConfig(({ mode }) => {
       // missing file in the bundle folder with a 404 instead of index.html.
       assetsDir: 'static',
       sourcemap,
-      rollupOptions: {
+      // Sized for the largest lazy library chunk (echarts). Says nothing about the startup total.
+      chunkSizeWarningLimit: 700,
+      rolldownOptions: {
         output: {
-          /**
-           * Stable, named chunks for large shared libraries; everything else stays with its
-           * route. First match wins, so the specific cytoscape/codemirror entries come first.
-           */
-          manualChunks(id) {
-            if (!id.includes('node_modules')) return undefined
-
-            if (/[\\/]node_modules[\\/](echarts|zrender)[\\/]/.test(id)) return 'vendor-echarts'
-            if (/[\\/]node_modules[\\/]cytoscape/.test(id)) return 'vendor-cytoscape'
-            if (/[\\/]node_modules[\\/](leaflet|@?leaflet)/.test(id)) return 'vendor-leaflet'
-            if (/[\\/]node_modules[\\/](@codemirror|@lezer|codemirror)[\\/]/.test(id)) {
-              return 'vendor-codemirror'
-            }
-            if (/[\\/]node_modules[\\/]three[\\/]/.test(id)) return 'vendor-three'
-            if (/[\\/]node_modules[\\/]primevue[\\/]/.test(id)) return 'vendor-primevue'
-            if (/[\\/]node_modules[\\/](@vue|vue|vue-router|pinia)[\\/]/.test(id)) {
-              return 'vendor-vue'
-            }
-            if (/[\\/]node_modules[\\/]@tanstack[\\/]/.test(id)) return 'vendor-query'
-
-            return undefined
+          codeSplitting: {
+            // A group also takes the dependencies of its modules unless a group with a higher
+            // priority claims them: vue must outrank primevue, leaflet must outrank cytoscape.
+            groups: [
+              { name: 'vendor-vue', test: packages('@vue|vue|vue-router|pinia'), priority: 4 },
+              { name: 'vendor-query', test: packages('@tanstack'), priority: 3 },
+              { name: 'vendor-leaflet', test: packages('leaflet|leaflet-editable'), priority: 2 },
+              {
+                // Components used only by lazy routes stay with those routes.
+                name: 'vendor-primevue',
+                test: packages('primevue|@primevue|@primeuix'),
+                tags: ['$initial'],
+                priority: 1,
+              },
+              { name: 'vendor-echarts', test: packages('echarts|zrender') },
+              { name: 'vendor-cytoscape', test: packages('cytoscape[^\\\\/]*') },
+              { name: 'vendor-codemirror', test: packages('@codemirror|@lezer|codemirror') },
+              { name: 'vendor-three', test: packages('three') },
+            ],
           },
         },
       },

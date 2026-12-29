@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, onUnmounted, ref } from 'vue'
+import { defineAsyncComponent, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import ConfirmDialog from 'primevue/confirmdialog'
 import ConfirmMessage from '@/components/common/ConfirmMessage.vue'
@@ -12,7 +12,6 @@ import { dciChoiceFor } from '@/utils/objectDeletion'
 import { useTheme } from '@/composables/useTheme'
 import { provideObjectIcons } from '@/composables/useObjectIcons'
 import RenameObjectDialog from '@/components/objects/RenameObjectDialog.vue'
-import DecommissionNodeDialog from '@/components/objects/DecommissionNodeDialog.vue'
 import ChangeZoneDialog from '@/components/objects/ChangeZoneDialog.vue'
 import EffectiveRightsDialog from '@/components/objects/EffectiveRightsDialog.vue'
 import ScreenshotDialog from '@/components/objects/ScreenshotDialog.vue'
@@ -27,6 +26,11 @@ import { useAuthStore } from '@/stores/authStore'
 import { useConnectionStore } from '@/stores/connectionStore'
 import { useSessionSync } from '@/composables/useSessionSync'
 import { queryClient, resyncAfterReconnect } from '@/queries/config'
+
+// Lazy: a static import puts the PrimeVue DatePicker into the startup bundle.
+const DecommissionNodeDialog = defineAsyncComponent(
+  () => import('@/components/objects/DecommissionNodeDialog.vue'),
+)
 
 useTheme()
 const authStore = useAuthStore()
