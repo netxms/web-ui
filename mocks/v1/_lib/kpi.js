@@ -161,6 +161,7 @@ function seedLedger(lastYear) {
     entry(3, 'GOO', 150000, wholeYear(lastYear), {
       ...certificate,
       justification: 'Cancelled for the facility, both batches',
+      createdAt: `${year}-02-20T10:00:00Z`,
     }),
     entry(4, 'GOO', 90000, wholeYear(year), {
       ...certificate,
@@ -234,11 +235,12 @@ function guaranteeReason(entry, granularity) {
   return entry.sameZone ? 'NONE' : 'ZONE_NOT_MATCHED'
 }
 
+const currentEntries = (id) => setupOf(id).ledger.filter((e) => !e.supersededBy)
+
 /** QualifyEed2026() and SumLedgerEntries() of the server. */
-function ledgerContributions(facilityId, from, to) {
-  const { ledger } = setupOf(facilityId)
+function ledgerContributions(facilityId, from, to, entries = currentEntries(facilityId)) {
   const contributions = []
-  for (const entry of ledger.filter((e) => !e.supersededBy)) {
+  for (const entry of entries) {
     for (let year = Number(from.slice(0, 4)); year <= Number(to.slice(0, 4)); year++) {
       const first = later(entry.periodFrom, `${year}-01-01`)
       const last = earlier(entry.periodTo, `${year}-12-31`)
@@ -288,12 +290,125 @@ export function kpiStatus(facility) {
     lastComputedDay: isoDay(yesterday),
     lastSettledDay: isoDay(yesterday - 5 * DAY_MS),
     provisionalDays: 5,
-    snapshots: [
-      { year: thisYear() - 1, status: 'FROZEN', snapshotId: 1, version: 1, stale: false },
-      { year: thisYear(), status: 'BLOCKED', snapshotId: null, version: null, stale: null },
-    ],
+    snapshots: snapshotYears(facility),
   }
 }
+
+/** Snapshots with their content. The first version was frozen before a ledger entry was corrected. */
+function snapshotsOf(facility) {
+  const setup = setupOf(facility.id)
+  if (!setup.snapshots) {
+    setup.snapshots = []
+    const year = thisYear() - 1
+    const corrected = setup.ledger
+      .filter((e) => !e.supersededBy)
+      .map((e) => setup.ledger.find((old) => old.supersededBy === e.id) ?? e)
+    addSnapshot(facility, year, { frozenAt: `${year + 1}-01-06T00:45:03Z`, frozenBy: 0 }, corrected)
+    addSnapshot(facility, year, {
+      frozenAt: `${year + 1}-02-21T08:12:40Z`,
+      reason: 'Second batch of guarantees of origin added to the ledger',
+    })
+  }
+  return setup.snapshots
+}
+
+const latestSnapshot = (facility, year) =>
+  snapshotsOf(facility).findLast((s) => s.info.reportingYear === year)
+
+function addSnapshot(facility, year, header, entries) {
+  const setup = setupOf(facility.id)
+  const previous = latestSnapshot(facility, year)?.info
+  const days = { url: `/kpi?from=${year}-01-01&to=${year}-12-31` }
+  const info = {
+    id: setup.snapshots.length + 1,
+    reportingYear: year,
+    version: (previous?.version ?? 0) + 1,
+    supersedes: previous?.id ?? null,
+    setId: 'EED-2026',
+    setVersion: '2',
+    frozenAt: new Date().toISOString(),
+    frozenBy: 1,
+    reason: '',
+    ...header,
+  }
+  const window = structuredClone(kpiWindow(facility, days, entries))
+  delete window.facilityId
+  delete window.clipDay
+  const content = {
+    format: 3,
+    reportingYear: year,
+    facility: { id: facility.id, name: facility.name, providerId: 'kpidirect' },
+    definitionSet: { id: info.setId, version: info.setVersion },
+    window,
+    days: kpiDailyRecords(facility, days),
+    declarations: structuredClone(setup.declarations),
+  }
+  setup.snapshots.push({ info, content })
+  return info.id
+}
+
+/** IsSnapshotStale() of the server. */
+function isStale(facility, { info }) {
+  const { ledger, declarations, recomputed } = setupOf(facility.id)
+  const [first, last] = [`${info.reportingYear}-01-01`, `${info.reportingYear}-12-31`]
+  const covers = (from, to) => from <= last && to >= first
+  return (
+    ledger.some((e) => e.createdAt > info.frozenAt && covers(e.periodFrom, e.periodTo)) ||
+    declarations.some((d) => d.createdAt > info.frozenAt && d.effectiveFrom <= last) ||
+    recomputed.some((r) => r.at > info.frozenAt && covers(r.from, r.to))
+  )
+}
+
+const firstUnsettledDay = (facility, year) =>
+  daysOf({ from: `${year}-01-01`, to: `${year}-12-31` }).find(
+    (day) => !hasRecord(facility.id, day) || dayState(day) !== 'SETTLED',
+  ) ?? null
+
+function snapshotYears(facility) {
+  const computed = setupOf(facility.id).computed.map(({ from }) => Number(from.slice(0, 4)))
+  const years = []
+  for (let year = Math.min(thisYear() - 1, ...computed); year <= thisYear(); year++) {
+    const latest = latestSnapshot(facility, year)
+    const day = latest ? null : firstUnsettledDay(facility, year)
+    years.push({
+      year,
+      status: latest ? 'FROZEN' : day ? 'BLOCKED' : 'NONE',
+      snapshotId: latest?.info.id ?? null,
+      version: latest?.info.version ?? null,
+      frozenAt: latest?.info.frozenAt ?? null,
+      stale: latest ? isStale(facility, latest) : null,
+      firstUnsettledDay: day,
+    })
+  }
+  return years
+}
+
+export const kpiSnapshotsHandler = kpiHandler((facility) => ({
+  facilityId: facility.id,
+  snapshots: snapshotsOf(facility).map((s) => s.info),
+  years: snapshotYears(facility),
+}))
+
+export function kpiSnapshotHandler(req, res) {
+  const facility = kpiFacility(req, res)
+  if (!facility) return {}
+  const snapshot = snapshotsOf(facility).find((s) => s.info.id === Number(slotOf(req)))
+  return snapshot?.content ?? fail(res, 404, 'Facility has no snapshot with given ID')
+}
+
+export const kpiFreezeHandler = changeHandler((facility, { year, reason = '' }) => {
+  if (!(year >= 1900 && year <= 9999)) return [400, 'Invalid reporting year']
+  if (isBusy()) return [409, BUSY]
+  const day = firstUnsettledDay(facility, year)
+  if (day) return [409, `Year cannot be frozen: day ${day} has no settled records`]
+  if (latestSnapshot(facility, year) && !reason.trim()) {
+    return [400, 'Reason is required to supersede existing snapshot']
+  }
+  for (const declaration of setupOf(facility.id).declarations) {
+    if (declaration.effectiveFrom <= `${year}-12-31`) declaration.frozen = true
+  }
+  return [201, { id: addSnapshot(facility, year, { reason: reason.trim() }) }]
+})
 
 const defined = (value, spread = 0) => ({
   value,
@@ -311,7 +426,8 @@ function factorOf(id, key, day) {
   return day < `${thisYear()}-01-01` ? 700 : null
 }
 
-export function kpiWindow(facility, req) {
+/** @param {object[]} [entries] - ledger entries to count, the current ones by default */
+export function kpiWindow(facility, req, entries) {
   const { from, to } = range(req)
   const days = daysOf({ from, to })
   const water = days.filter((day) => lacksFreshwater(facility.id, day)).length
@@ -319,7 +435,7 @@ export function kpiWindow(facility, req) {
   const sum = (id) => COMPONENTS[id] * days.length
   const unrecorded = days.filter((day) => !hasRecord(facility.id, day)).length
   const unproxied = days.filter((day) => qualityOf(facility.id, 'REUSE', day) === 'MISSING').length
-  const contributions = ledgerContributions(facility.id, from, to)
+  const contributions = ledgerContributions(facility.id, from, to, entries)
   const renewable = volumeOf(contributions, (c) => c.entry.energyType === 'RENEWABLE')
   const contracted = volumeOf(contributions, () => true)
   const kpis = {
@@ -362,7 +478,12 @@ export function kpiWindow(facility, req) {
         ]
       }),
     ),
-    quantities: {},
+    quantities: {
+      E_DC: defined(sum('EDC_GROSS')),
+      E_IT: defined(sum('EIT')),
+      E_RES_GOO: defined(volumeOf(contributions, (c) => c.entry.kind === 'GOO')),
+      E_RES_PPA: defined(volumeOf(contributions, (c) => c.entry.kind === 'PPA')),
+    },
     kpis,
     eitBasis: { lowest: 2, shares: [0, 0, 0.12, 0.88] },
     nonConformantBasis: false,
@@ -610,6 +731,7 @@ function changeHandler(change) {
     const body = await readBody(req)
     const facility = kpiFacility(req, res)
     if (!facility) return {}
+    snapshotsOf(facility)
     const [status, document] = change(facility, body ?? {}, req)
     if (status >= 400) return fail(res, status, document)
     res.statusCode = status
@@ -846,7 +968,7 @@ export const kpiRecomputeHandler = changeHandler((facility, { from, to, reason }
   const expected = setup.profile.find((r) => r.slot === 'eed.win_fre')?.expectedBindings
   return compute(facility, { from, to }, 'Recompute', () => {
     setup.computed.push({ from, to })
-    if (expected === 1) setup.recomputed.push({ from, to })
+    if (expected === 1) setup.recomputed.push({ from, to, at: new Date().toISOString() })
   })
 })
 

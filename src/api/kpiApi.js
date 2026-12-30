@@ -2,12 +2,13 @@
  * Energy KPIs of a facility. Days are facility-local `YYYY-MM-DD` strings; energy is in kWh, water
  * in m³, emissions in kgCO2eq.
  */
-import { del, get, post, put } from './client'
+import { del, get, getBlob, post, put } from './client'
 
-function rangeQuery({ from, to } = {}) {
+function rangeQuery({ from, to, definitionSet } = {}) {
   const query = new URLSearchParams()
   if (from) query.set('from', from)
   if (to) query.set('to', to)
+  if (definitionSet) query.set('definitionSet', definitionSet)
   const text = query.toString()
   return text ? `?${text}` : ''
 }
@@ -23,7 +24,8 @@ export function getKpiStatus(facilityId, options) {
  * in operation in the range.
  *
  * @param {number} facilityId
- * @param {{ from?: string, to?: string }} range
+ * @param {{ from?: string, to?: string, definitionSet?: string }} range - id of the definition set
+ *   to derive under; without it the one in force in the year of the last day
  */
 export function getKpiWindow(facilityId, range, options) {
   return get(`/v1/objects/${facilityId}/kpi/window${rangeQuery(range)}`, options)
@@ -194,4 +196,57 @@ export function addKpiLedgerEntry(facilityId, entry) {
 
 export function supersedeKpiLedgerEntry(facilityId, id, entry) {
   return post(`/v1/objects/${facilityId}/kpi/ledger/${id}/supersede`, entry)
+}
+
+/**
+ * @typedef {object} KpiSnapshotInfo
+ * @property {number} id
+ * @property {number} reportingYear
+ * @property {number} version
+ * @property {number|null} supersedes - id of the previous version
+ * @property {string} setId
+ * @property {string} setVersion
+ * @property {string} frozenAt
+ * @property {number} frozenBy - 0 when the server froze it by itself
+ * @property {string} reason
+ */
+
+/**
+ * @typedef {object} KpiSnapshotYear
+ * @property {number} year
+ * @property {'NONE'|'FROZEN'|'BLOCKED'} status
+ * @property {number|null} snapshotId - latest version
+ * @property {boolean|null} stale - data of the year changed after the latest version was frozen
+ * @property {string|null} firstUnsettledDay - for BLOCKED; null when the facility is not in
+ *   operation in the year
+ */
+
+/**
+ * Every version of every snapshot, and the state of each year since the first daily record.
+ *
+ * @returns {Promise<{ snapshots: KpiSnapshotInfo[], years: KpiSnapshotYear[] }>}
+ */
+export function getKpiSnapshots(facilityId, options) {
+  return get(`/v1/objects/${facilityId}/kpi/snapshots`, options)
+}
+
+/** What was frozen: `window` is a KPI window as `getKpiWindow` returns it. */
+export function getKpiSnapshot(facilityId, id, options) {
+  return get(`/v1/objects/${facilityId}/kpi/snapshots/${id}`, options)
+}
+
+/** The same document, byte for byte as the server stores it. @returns {Promise<Blob>} */
+export function getKpiSnapshotFile(facilityId, id) {
+  return getBlob(`/v1/objects/${facilityId}/kpi/snapshots/${id}`)
+}
+
+/**
+ * Permanent: there is no change or deletion of a snapshot. `reason` is mandatory when the year has
+ * one already.
+ *
+ * @param {number} facilityId
+ * @param {{ year: number, reason?: string }} request
+ */
+export function freezeKpiSnapshot(facilityId, request) {
+  return post(`/v1/objects/${facilityId}/kpi/snapshots`, request)
 }

@@ -1,16 +1,25 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../client', () => ({ get: vi.fn(), put: vi.fn(), post: vi.fn(), del: vi.fn() }))
+vi.mock('../client', () => ({
+  get: vi.fn(),
+  getBlob: vi.fn(),
+  put: vi.fn(),
+  post: vi.fn(),
+  del: vi.fn(),
+}))
 
-import { del, get, post, put } from '../client'
+import { del, get, getBlob, post, put } from '../client'
 import {
   addKpiLedgerEntry,
   addKpiProxy,
   computeMissingKpiDays,
   deleteKpiProfileRecord,
   endKpiProxy,
+  freezeKpiSnapshot,
   getKpiDailyRecords,
   getKpiGapMap,
+  getKpiSnapshot,
+  getKpiSnapshotFile,
   getKpiStatus,
   getKpiWindow,
   rebuildKpiMetrics,
@@ -73,6 +82,19 @@ describe('kpiApi', () => {
       ['/v1/objects/7/kpi/ledger', entry],
       ['/v1/objects/7/kpi/ledger/3/supersede', entry],
     ])
+  })
+
+  it('reads a snapshot parsed and as stored, and derives a year under its definition set', () => {
+    getKpiSnapshot(7, 3)
+    getKpiSnapshotFile(7, 3)
+    getKpiWindow(7, { from: '2025-01-01', to: '2025-12-31', definitionSet: 'EED-2026' })
+    expect(get.mock.calls.map(([path]) => path)).toEqual([
+      '/v1/objects/7/kpi/snapshots/3',
+      '/v1/objects/7/kpi/window?from=2025-01-01&to=2025-12-31&definitionSet=EED-2026',
+    ])
+    expect(getBlob).toHaveBeenCalledWith('/v1/objects/7/kpi/snapshots/3')
+    freezeKpiSnapshot(7, { year: 2025 })
+    expect(post).toHaveBeenLastCalledWith('/v1/objects/7/kpi/snapshots', { year: 2025 })
   })
 
   it('names the slot of a profile record in the path', () => {

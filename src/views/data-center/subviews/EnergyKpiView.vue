@@ -1,9 +1,10 @@
 <script setup>
 /**
  * Energy KPIs of a facility: the derived results, the gap map that explains what they lack, the
- * daily records, the ledger of contracted energy, and the metering profile, declarations and
- * proxies the records are computed from. Section, period, selected slot and reporting year of the
- * ledger live in the route query (`section`, `period`, `from`, `to`, `slot`, `year`).
+ * daily records, the ledger of contracted energy, the annual snapshots, and the metering profile,
+ * declarations and proxies the records are computed from. Section, period, selected slot, reporting
+ * year of the ledger, open snapshot and what it is compared with live in the route query
+ * (`section`, `period`, `from`, `to`, `slot`, `year`, `snapshot`, `compare`).
  */
 import { computed, inject, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -21,6 +22,8 @@ import KpiMeteringProfile from '@/components/data-center/kpi/KpiMeteringProfile.
 import KpiPeriodSelect from '@/components/data-center/kpi/KpiPeriodSelect.vue'
 import KpiProxies from '@/components/data-center/kpi/KpiProxies.vue'
 import KpiResults from '@/components/data-center/kpi/KpiResults.vue'
+import KpiSnapshotDetail from '@/components/data-center/kpi/KpiSnapshotDetail.vue'
+import KpiSnapshots from '@/components/data-center/kpi/KpiSnapshots.vue'
 import { isDemoDataCenterId } from '@/api/dataCenterApi'
 import { hasObjectRight } from '@/auth/objectAccessRights'
 import {
@@ -31,7 +34,7 @@ import {
   useKpiWindow,
 } from '@/queries/useKpiQueries'
 import { useObject } from '@/queries/useObjectQueries'
-import { kpiText, periodFromQuery, periodRange, periodToQuery } from '@/utils/kpiDisplay'
+import { kpiText, periodFromQuery, periodRange, periodToQuery, toDay } from '@/utils/kpiDisplay'
 import { objectTarget } from '@/utils/routeTargets'
 
 const props = defineProps({
@@ -40,10 +43,11 @@ const props = defineProps({
 })
 
 const SECTIONS = [
-  { id: 'results', label: 'Results' },
-  { id: 'gaps', label: 'Gap map' },
-  { id: 'records', label: 'Daily records' },
+  { id: 'results', label: 'Results', hasPeriod: true },
+  { id: 'gaps', label: 'Gap map', hasPeriod: true },
+  { id: 'records', label: 'Daily records', hasPeriod: true },
   { id: 'ledger', label: 'Ledger' },
+  { id: 'snapshots', label: 'Snapshots' },
   { id: 'setup', label: 'Setup' },
 ]
 
@@ -69,6 +73,7 @@ const COMPUTE_ITEMS = [
 const section = computed(() =>
   SECTIONS.some((entry) => entry.id === route.query.section) ? route.query.section : 'results',
 )
+const hasPeriod = computed(() => SECTIONS.find((entry) => entry.id === section.value).hasPeriod)
 const period = computed(() => periodFromQuery(route.query))
 const range = computed(() => periodRange(period.value))
 
@@ -77,13 +82,33 @@ const ledgerYear = computed(() => {
   return /^(19|2\d)\d\d$/.test(year) ? Number(year) : new Date().getFullYear()
 })
 
+const positiveInteger = (text) => (/^[1-9]\d*$/.test(text) ? Number(text) : null)
+const snapshotId = computed(() => positiveInteger(route.query.snapshot))
+/** Null without a comparison, `'current'`, or the id of another snapshot. */
+const comparedWith = computed(() => {
+  const { compare } = route.query
+  return compare === 'current' ? compare : positiveInteger(compare)
+})
+
 /** This view with parts of its query replaced. */
 function viewTarget(query) {
   return { name: route.name, params: route.params, query: { ...route.query, ...query } }
 }
 
-const sectionTarget = (id) => viewTarget({ section: id === 'results' ? undefined : id })
+const sectionTarget = (id) =>
+  viewTarget({
+    section: id === 'results' ? undefined : id,
+    snapshot: undefined,
+    compare: undefined,
+  })
 const slotTarget = (slot) => viewTarget({ section: 'gaps', slot })
+/** The list of snapshots without an id. */
+const snapshotTarget = (id, compare) => viewTarget({ snapshot: id, compare })
+/** Records from a day to the end of its year, or to today. */
+function recordsTarget(from) {
+  const to = [`${from.slice(0, 4)}-12-31`, toDay(new Date())].sort()[0]
+  return viewTarget({ section: 'records', ...periodToQuery({ preset: 'custom', from, to }) })
+}
 
 function setPeriod(value) {
   router.replace(viewTarget(periodToQuery(value)))
@@ -158,11 +183,7 @@ const engineFacts = computed(() => {
             {{ entry.label }}
           </AppLink>
         </nav>
-        <KpiPeriodSelect
-          v-if="section !== 'setup' && section !== 'ledger'"
-          :model-value="period"
-          @update:model-value="setPeriod"
-        />
+        <KpiPeriodSelect v-if="hasPeriod" :model-value="period" @update:model-value="setPeriod" />
         <i v-if="loading" class="pi pi-spin pi-spinner ek-muted" aria-hidden="true" />
         <template v-if="canManage">
           <Button
@@ -243,6 +264,20 @@ const engineFacts = computed(() => {
         :can-manage="canManage"
         :year="ledgerYear"
         @update:year="setLedgerYear"
+      />
+      <KpiSnapshotDetail
+        v-else-if="section === 'snapshots' && snapshotId"
+        :facility-id="object.id"
+        :snapshot-id="snapshotId"
+        :compared-with="comparedWith"
+        :snapshot-target="snapshotTarget"
+      />
+      <KpiSnapshots
+        v-else-if="section === 'snapshots'"
+        :facility-id="object.id"
+        :can-manage="canManage"
+        :snapshot-target="snapshotTarget"
+        :records-target="recordsTarget"
       />
       <template v-else>
         <section class="ek-setup">

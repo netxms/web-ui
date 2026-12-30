@@ -9,6 +9,8 @@ import KpiLedger from '@/components/data-center/kpi/KpiLedger.vue'
 import KpiMeteringProfile from '@/components/data-center/kpi/KpiMeteringProfile.vue'
 import KpiPeriodSelect from '@/components/data-center/kpi/KpiPeriodSelect.vue'
 import KpiResults from '@/components/data-center/kpi/KpiResults.vue'
+import KpiSnapshotDetail from '@/components/data-center/kpi/KpiSnapshotDetail.vue'
+import KpiSnapshots from '@/components/data-center/kpi/KpiSnapshots.vue'
 import EnergyKpiView from '../EnergyKpiView.vue'
 
 const status = ref(null)
@@ -127,6 +129,26 @@ describe('EnergyKpiView', () => {
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ section: 'ledger', year: '2024' })
     expect(ledger.props('year')).toBe(2024)
+  })
+
+  it('opens a snapshot and its comparison from the URL, and leaves both with the section', async () => {
+    const list = await render(`${PAGE}?section=snapshots&snapshot=x`)
+    expect(list.findComponent(KpiPeriodSelect).exists()).toBe(false)
+    const { snapshotTarget, recordsTarget } = list.findComponent(KpiSnapshots).props()
+    expect(snapshotTarget(5, 'current').query).toMatchObject({ snapshot: 5, compare: 'current' })
+    expect(recordsTarget('2020-03-04').query).toMatchObject({
+      section: 'records',
+      from: '2020-03-04',
+      to: '2020-12-31',
+    })
+
+    const open = await render(`${PAGE}?section=snapshots&snapshot=5&compare=4`)
+    expect(open.findComponent(KpiSnapshotDetail).props()).toMatchObject({
+      snapshotId: 5,
+      comparedWith: 4,
+    })
+    const links = open.findAllComponents('.ek-section').map((a) => a.props('to').query)
+    expect(links.every((query) => !query.snapshot && !query.compare)).toBe(true)
   })
 
   it('offers changes only with the right to manage energy KPI', async () => {

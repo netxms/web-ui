@@ -16,6 +16,8 @@ export const kpiKeys = {
   proxies: (facilityId) => ['kpi', 'proxies', facilityId],
   ledger: (facilityId) => ['kpi', 'ledger', facilityId],
   qualification: (facilityId, year) => ['kpi', 'qualification', facilityId, year],
+  snapshots: (facilityId) => ['kpi', 'snapshots', facilityId],
+  snapshot: (facilityId, id) => ['kpi', 'snapshot', facilityId, id],
 }
 
 /** 409 is the server's answer about the facility's state, not a failure. */
@@ -60,6 +62,11 @@ export function useKpiLedger(facilityId) {
   return useFacilityQuery(kpiKeys.ledger, kpiApi.getKpiLedger, facilityId)
 }
 
+/** Parameter as `useKpiStatus`. */
+export function useKpiSnapshots(facilityId) {
+  return useFacilityQuery(kpiKeys.snapshots, kpiApi.getKpiSnapshots, facilityId)
+}
+
 /** @param {import('vue').MaybeRefOrGetter<unknown>} period - what `read` takes after the id */
 function usePeriodQuery(keyOf, read, facilityId, period) {
   return useQuery({
@@ -73,7 +80,8 @@ function usePeriodQuery(keyOf, read, facilityId, period) {
 
 /**
  * @param {import('vue').MaybeRefOrGetter<number>} facilityId
- * @param {import('vue').MaybeRefOrGetter<{ from?: string, to?: string }>} range
+ * @param {import('vue').MaybeRefOrGetter<{ from?: string, to?: string, definitionSet?: string }>}
+ *   range
  */
 export function useKpiWindow(facilityId, range) {
   return usePeriodQuery(kpiKeys.window, kpiApi.getKpiWindow, facilityId, range)
@@ -92,6 +100,12 @@ export function useKpiDailyRecords(facilityId, range) {
 /** Year as a number; facility as `useKpiWindow`. */
 export function useKpiLedgerQualification(facilityId, year) {
   return usePeriodQuery(kpiKeys.qualification, kpiApi.getKpiLedgerQualification, facilityId, year)
+}
+
+/** Not read without the id of a snapshot. */
+export function useKpiSnapshot(facilityId, id) {
+  const facility = () => (toValue(id) ? toValue(facilityId) : null)
+  return usePeriodQuery(kpiKeys.snapshot, kpiApi.getKpiSnapshot, facility, id)
 }
 
 /** `{ slots, providers, definitionSets, declarationKeys }`. */
@@ -153,6 +167,18 @@ export function useSaveKpiLedgerEntry() {
       ? kpiApi.supersedeKpiLedgerEntry(facilityId, id, entry)
       : kpiApi.addKpiLedgerEntry(facilityId, entry),
   )
+}
+
+/** Variables: `{ facilityId, request }`. */
+export function useFreezeKpiSnapshot() {
+  return useKpiMutation(({ facilityId, request }) => kpiApi.freezeKpiSnapshot(facilityId, request))
+}
+
+/** Variables: `{ facilityId, id }`; resolves with the stored document as a blob. */
+export function useKpiSnapshotFile() {
+  return useMutation({
+    mutationFn: ({ facilityId, id }) => kpiApi.getKpiSnapshotFile(facilityId, id),
+  })
 }
 
 /** A run that fails at some day keeps the days before it. */

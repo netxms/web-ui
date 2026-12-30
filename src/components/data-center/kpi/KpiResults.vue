@@ -29,8 +29,11 @@ const props = defineProps({
   result: { type: Object, default: null },
   error: { type: [Object, Error], default: null },
   loading: { type: Boolean, default: false },
-  /** @type {import('vue').PropType<(slot: string) => object>} */
-  slotTarget: { type: Function, required: true },
+  /**
+   * Where the missing days of a slot are explained; without it they are not links.
+   * @type {import('vue').PropType<((slot: string) => object)|null>}
+   */
+  slotTarget: { type: Function, default: null },
 })
 
 defineEmits(['retry'])
@@ -255,7 +258,7 @@ const ledgerRows = computed(() =>
         <template #cell="{ col, row }">
           <KpiQuality v-if="col.id === 'quality'" :quality="row.quality" />
           <AppLink
-            v-else-if="col.id === 'missing' && row.daysMissing && row.slot"
+            v-else-if="slotTarget && col.id === 'missing' && row.daysMissing && row.slot"
             :to="slotTarget(row.slot)"
             class="kr-link"
           >
