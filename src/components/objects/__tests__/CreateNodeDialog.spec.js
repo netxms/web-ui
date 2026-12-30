@@ -73,10 +73,18 @@ async function mountDialog(props = {}) {
 const zonePicker = (wrapper) =>
   wrapper.findAllComponents(PickerStub).find((p) => p.props('dialogTitle') === 'Select Zone')
 
+/** Text input or checkbox by the text of its label. */
+function field(wrapper, label) {
+  const target = wrapper.findAll('label').find((l) => l.text().replace(/\s*\*$/, '') === label)
+  return wrapper.find(`[id="${target.attributes('for')}"]`)
+}
+
+const addressInput = (wrapper) => field(wrapper, 'Primary host name or IP address')
+const nameInput = (wrapper) => field(wrapper, 'Name')
+
 async function fillAndCreate(wrapper, { name } = {}) {
-  const [nameInput, , primaryInput] = wrapper.findAll('input[type="text"]')
-  if (name) await nameInput.setValue(name)
-  await primaryInput.setValue('10.0.0.5')
+  if (name) await nameInput(wrapper).setValue(name)
+  await addressInput(wrapper).setValue('10.0.0.5')
   await wrapper.find('.create-btn').trigger('click')
   await flushPromises()
 }
@@ -101,8 +109,8 @@ describe('CreateNodeDialog', () => {
     zones.value = ref([])
     const wrapper = await mountDialog()
     zonePicker(wrapper).vm.$emit('update:modelValue', { id: 520, name: 'DMZ', class: 'Zone' })
-    await wrapper.findAll('input[type="text"]')[0].setValue('node-a')
-    await wrapper.findAll('input[type="text"]')[2].setValue('10.0.0.5')
+    await nameInput(wrapper).setValue('node-a')
+    await addressInput(wrapper).setValue('10.0.0.5')
 
     expect(wrapper.find('.shell').attributes('data-valid')).toBe('false')
   })
@@ -110,7 +118,7 @@ describe('CreateNodeDialog', () => {
   it('opens with the prefilled name and zone', async () => {
     const wrapper = await mountDialog({ prefill: { name: 'branch-gw-07', zoneUin: 7 } })
 
-    expect(wrapper.findAll('input[type="text"]')[0].element.value).toBe('branch-gw-07')
+    expect(nameInput(wrapper).element.value).toBe('branch-gw-07')
     expect(zonePicker(wrapper).attributes('data-value')).toBe('DMZ')
   })
 
@@ -123,6 +131,54 @@ describe('CreateNodeDialog', () => {
     list.value = [DMZ]
     await flushPromises()
     expect(zonePicker(wrapper).attributes('data-value')).toBe('DMZ')
+  })
+
+  it('names the node after its address when no name is entered', async () => {
+    const wrapper = await mountDialog()
+    await addressInput(wrapper).setValue(' 10.0.0.5 ')
+    expect(nameInput(wrapper).attributes('placeholder')).toBe('10.0.0.5')
+
+    await fillAndCreate(wrapper)
+    expect(mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ name: '10.0.0.5', primaryName: '10.0.0.5' }),
+    )
+  })
+
+  it('requires an address unless the node is marked as having none', async () => {
+    const wrapper = await mountDialog()
+    await nameInput(wrapper).setValue('node-a')
+    expect(wrapper.find('.shell').attributes('data-valid')).toBe('false')
+
+    await field(wrapper, 'Node without IP address').setValue(true)
+    expect(wrapper.find('.shell').attributes('data-valid')).toBe('true')
+
+    await wrapper.find('.create-btn').trigger('click')
+    await flushPromises()
+    expect(mutateAsync.mock.calls[0][0].name).toBe('node-a')
+    expect(mutateAsync.mock.calls[0][0].primaryName).toBeUndefined()
+  })
+
+  it('drops the entered address and requires a name for a node without address', async () => {
+    const wrapper = await mountDialog()
+    await addressInput(wrapper).setValue('10.0.0.5')
+    await field(wrapper, 'Node without IP address').setValue(true)
+
+    expect(addressInput(wrapper).element.value).toBe('')
+    expect(wrapper.find('.shell').attributes('data-valid')).toBe('false')
+  })
+
+  it('opens without address when prefilled so', async () => {
+    const wrapper = await mountDialog({ prefill: { name: 'tunnel-node', noIpAddress: true } })
+
+    expect(addressInput(wrapper).attributes('disabled')).toBeDefined()
+    expect(wrapper.find('.shell').attributes('data-valid')).toBe('true')
+  })
+
+  it('sends the agent secret only when entered', async () => {
+    const wrapper = await mountDialog()
+    await fillAndCreate(wrapper)
+    expect(mutateAsync.mock.calls[0][0].agent.sharedSecret).toBeUndefined()
+    expect(mutateAsync.mock.calls[0][0].bacnet).toEqual({ port: 47808, proxy: undefined })
   })
 
   it('opens the new node by default', async () => {

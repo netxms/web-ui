@@ -173,6 +173,7 @@ const createPrefill = computed(() =>
     ? {
         name: createTarget.value.systemName || createTarget.value.hostname,
         zoneUin: createTarget.value.zoneUIN,
+        noIpAddress: true,
       }
     : null,
 )

@@ -30,12 +30,13 @@ const CF_SNMP_SETTINGS_LOCKED = 0x0080
 const CF_EXTERNAL_GATEWAY = 0x0100
 const CF_DISABLE_SSH = 0x0200
 const CF_DISABLE_MODBUS_TCP = 0x0400
+const CF_DISABLE_BACNET = 0x1000
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
   parentObject: { type: Object, default: null },
   header: { type: String, default: 'Create Node' },
-  /** Values the form opens with instead of blanks: `{ name?, zoneUin? }`. */
+  /** Values the form opens with instead of blanks: `{ name?, zoneUin?, noIpAddress? }`. */
   prefill: { type: Object, default: null },
   /** Hand the new node to the caller instead; `created` gets `{ node, unmanaged }`. */
   handOff: { type: Boolean, default: false },
@@ -56,9 +57,11 @@ const agentPort = ref(4700)
 const snmpPort = ref(161)
 const etherNetIpPort = ref(44818)
 const modbusTcpPort = ref(502)
-const modbusUnitId = ref(255)
+const modbusUnitId = ref(1)
+const bacnetPort = ref(47808)
 const sshPort = ref(22)
 
+const agentSecret = ref('')
 const sshLogin = ref('')
 const sshPassword = ref('')
 
@@ -68,6 +71,7 @@ const disableAgent = ref(false)
 const disableSsh = ref(false)
 const disableEtherNetIp = ref(false)
 const disableModbusTcp = ref(false)
+const disableBacnet = ref(false)
 const snmpSettingsLocked = ref(false)
 const externalGateway = ref(false)
 const unmanaged = ref(false)
@@ -81,6 +85,7 @@ const PROXY_FIELDS = [
   'etherNetIpProxy',
   'mqttProxy',
   'modbusProxy',
+  'bacnetProxy',
   'sshProxy',
   'webServiceProxy',
 ]
@@ -92,6 +97,7 @@ const proxyLabels = {
   etherNetIpProxy: 'EtherNet/IP',
   mqttProxy: 'MQTT',
   modbusProxy: 'Modbus',
+  bacnetProxy: 'BACnet',
   sshProxy: 'SSH',
   webServiceProxy: 'Web services',
 }
@@ -103,6 +109,7 @@ const proxyEmptyLabels = {
   icmpProxy: 'None',
   etherNetIpProxy: 'None',
   modbusProxy: 'None',
+  bacnetProxy: 'None',
   mqttProxy: 'Default',
   sshProxy: 'Default',
   webServiceProxy: 'Default',
@@ -137,6 +144,7 @@ const proxies = ref({
   etherNetIpProxy: null,
   mqttProxy: null,
   modbusProxy: null,
+  bacnetProxy: null,
   sshProxy: null,
   webServiceProxy: null,
 })
@@ -182,10 +190,15 @@ watch(showAgain, (val) => {
   userPrefs.set(SHOW_AGAIN_PREF, val)
 })
 
+const address = computed(() => (noIpAddress.value ? '' : primaryName.value.trim()))
+
+// A node without a name of its own is named after its address.
+const nodeName = computed(() => name.value.trim() || address.value)
+
 const isValid = computed(
   () =>
-    name.value.trim().length > 0 &&
-    (noIpAddress.value || primaryName.value.trim().length > 0) &&
+    nodeName.value.length > 0 &&
+    (noIpAddress.value || address.value.length > 0) &&
     zoneUin.value !== null,
 )
 
@@ -193,13 +206,15 @@ function resetForm() {
   name.value = props.prefill?.name ?? ''
   primaryName.value = ''
   alias.value = ''
-  noIpAddress.value = false
+  noIpAddress.value = props.prefill?.noIpAddress ?? false
   agentPort.value = 4700
   snmpPort.value = 161
   etherNetIpPort.value = 44818
   modbusTcpPort.value = 502
   modbusUnitId.value = 1
+  bacnetPort.value = 47808
   sshPort.value = 22
+  agentSecret.value = ''
   sshLogin.value = ''
   sshPassword.value = ''
   disableIcmp.value = false
@@ -208,6 +223,7 @@ function resetForm() {
   disableSsh.value = false
   disableEtherNetIp.value = false
   disableModbusTcp.value = false
+  disableBacnet.value = false
   snmpSettingsLocked.value = false
   externalGateway.value = false
   unmanaged.value = false
@@ -220,6 +236,7 @@ function resetForm() {
     etherNetIpProxy: null,
     mqttProxy: null,
     modbusProxy: null,
+    bacnetProxy: null,
     sshProxy: null,
     webServiceProxy: null,
   }
@@ -281,6 +298,7 @@ function buildCreationFlags() {
   if (externalGateway.value) flags |= CF_EXTERNAL_GATEWAY
   if (disableSsh.value) flags |= CF_DISABLE_SSH
   if (disableModbusTcp.value) flags |= CF_DISABLE_MODBUS_TCP
+  if (disableBacnet.value) flags |= CF_DISABLE_BACNET
   return flags
 }
 
@@ -290,11 +308,15 @@ async function onCreate() {
   const created = await submitCreate({
     payload: {
       class: 'Node',
-      name: name.value.trim(),
+      name: nodeName.value,
       parentId: props.parentObject.id,
-      primaryName: noIpAddress.value ? undefined : primaryName.value.trim(),
+      primaryName: address.value || undefined,
       alias: alias.value.trim() || undefined,
-      agent: { port: agentPort.value, proxy: proxies.value.agentProxy?.id },
+      agent: {
+        port: agentPort.value,
+        proxy: proxies.value.agentProxy?.id,
+        sharedSecret: agentSecret.value || undefined,
+      },
       snmp: { port: snmpPort.value, proxy: proxies.value.snmpProxy?.id },
       etherNetIp: { port: etherNetIpPort.value, proxy: proxies.value.etherNetIpProxy?.id },
       modbus: {
@@ -302,6 +324,7 @@ async function onCreate() {
         unitId: modbusUnitId.value,
         proxy: proxies.value.modbusProxy?.id,
       },
+      bacnet: { port: bacnetPort.value, proxy: proxies.value.bacnetProxy?.id },
       ssh: {
         port: sshPort.value,
         login: sshLogin.value.trim() || undefined,
@@ -320,9 +343,10 @@ async function onCreate() {
 
   if (props.handOff) {
     const unmanagedRequested = unmanaged.value
+    const createdName = nodeName.value
     onClose()
     emit('created', {
-      node: { id: created.id, name: name.value.trim() },
+      node: { id: created.id, name: createdName },
       unmanaged: unmanagedRequested,
     })
   } else if (showAgain.value) {
@@ -348,34 +372,51 @@ async function onCreate() {
   >
     <slot name="intro" />
 
-    <div class="form-row-inline">
-      <FormField label="Name" required :empty="!name.trim()" v-slot="{ id }">
-        <InputText :id="id" v-model="name" size="small" autofocus />
-      </FormField>
-      <FormField label="Alias" v-slot="{ id }">
-        <InputText :id="id" v-model="alias" size="small" />
-      </FormField>
-    </div>
-
     <FormField
       label="Primary host name or IP address"
       :required="!noIpAddress"
-      :empty="!primaryName.trim()"
+      :empty="!address"
       v-slot="{ id }"
     >
       <InputText
         :id="id"
         v-model="primaryName"
         size="small"
-        placeholder="e.g. 192.168.1.1 or host.example.com"
+        :placeholder="noIpAddress ? '' : 'e.g. 192.168.1.1 or host.example.com'"
         :disabled="noIpAddress"
+        autofocus
       />
     </FormField>
 
     <div class="form-row checkbox-row">
-      <Checkbox v-model="noIpAddress" input-id="node-no-ip" :binary="true" />
+      <Checkbox
+        v-model="noIpAddress"
+        input-id="node-no-ip"
+        :binary="true"
+        @update:model-value="primaryName = ''"
+      />
       <label for="node-no-ip">Node without IP address</label>
     </div>
+
+    <div class="form-row-inline">
+      <FormField label="Name" :required="noIpAddress" :empty="!nodeName" v-slot="{ id }">
+        <InputText :id="id" v-model="name" size="small" :placeholder="address" />
+      </FormField>
+      <FormField label="Alias" v-slot="{ id }">
+        <InputText :id="id" v-model="alias" size="small" />
+      </FormField>
+    </div>
+
+    <ObjectPickerInput
+      :model-value="zone"
+      label="Zone"
+      empty-label="Default"
+      dialog-title="Select Zone"
+      :perspectives="zonePerspectives"
+      :selectable="isZoneSelectable"
+      :display-filter="isZoneSelectable"
+      @update:model-value="onZonePicked"
+    />
 
     <InfoCard title="Advanced">
       <div class="advanced-form">
@@ -395,6 +436,16 @@ async function onCreate() {
             <InputNumber
               :input-id="id"
               v-model="snmpPort"
+              size="small"
+              :min="1"
+              :max="65535"
+              :use-grouping="false"
+            />
+          </FormField>
+          <FormField label="SSH port" v-slot="{ id }">
+            <InputNumber
+              :input-id="id"
+              v-model="sshPort"
               size="small"
               :min="1"
               :max="65535"
@@ -431,10 +482,10 @@ async function onCreate() {
               :use-grouping="false"
             />
           </FormField>
-          <FormField label="SSH port" v-slot="{ id }">
+          <FormField label="BACnet port" v-slot="{ id }">
             <InputNumber
               :input-id="id"
-              v-model="sshPort"
+              v-model="bacnetPort"
               size="small"
               :min="1"
               :max="65535"
@@ -443,8 +494,18 @@ async function onCreate() {
           </FormField>
         </div>
 
-        <div class="section-label">SSH</div>
-        <div class="form-row-inline">
+        <div class="section-label">Credentials</div>
+        <div class="credentials-grid">
+          <FormField label="Agent shared secret" v-slot="{ id }">
+            <Password
+              :id="id"
+              v-model="agentSecret"
+              size="small"
+              :input-props="{ autocomplete: 'new-password' }"
+              :feedback="false"
+              toggle-mask
+            />
+          </FormField>
           <FormField label="SSH login" v-slot="{ id }">
             <InputText :id="id" v-model="sshLogin" size="small" />
           </FormField>
@@ -466,46 +527,22 @@ async function onCreate() {
             <AccordionContent>
               <div class="options-grid">
                 <div class="form-row checkbox-row">
-                  <Checkbox v-model="disableIcmp" input-id="node-disable-icmp" :binary="true" />
-                  <label for="node-disable-icmp">Disable ICMP ping for all polls</label>
-                </div>
-                <div class="form-row checkbox-row">
-                  <Checkbox
-                    v-model="snmpSettingsLocked"
-                    input-id="node-snmp-locked"
-                    :binary="true"
-                  />
-                  <label for="node-snmp-locked">Prevent automatic SNMP configuration changes</label>
-                </div>
-                <div class="form-row checkbox-row">
-                  <Checkbox v-model="disableSnmp" input-id="node-disable-snmp" :binary="true" />
-                  <label for="node-disable-snmp">Disable SNMP for all polls</label>
-                </div>
-                <div class="form-row checkbox-row">
-                  <Checkbox
-                    v-model="externalGateway"
-                    input-id="node-external-gateway"
-                    :binary="true"
-                  />
-                  <label for="node-external-gateway">Communication through external gateway</label>
-                </div>
-                <div class="form-row checkbox-row">
                   <Checkbox v-model="disableAgent" input-id="node-disable-agent" :binary="true" />
                   <label for="node-disable-agent"
                     >Disable usage of NetXMS agent for all polls</label
                   >
                 </div>
                 <div class="form-row checkbox-row">
-                  <Checkbox v-model="unmanaged" input-id="node-unmanaged" :binary="true" />
-                  <label for="node-unmanaged">Create as unmanaged object</label>
+                  <Checkbox v-model="disableSnmp" input-id="node-disable-snmp" :binary="true" />
+                  <label for="node-disable-snmp">Disable SNMP for all polls</label>
+                </div>
+                <div class="form-row checkbox-row">
+                  <Checkbox v-model="disableIcmp" input-id="node-disable-icmp" :binary="true" />
+                  <label for="node-disable-icmp">Disable ICMP ping for all polls</label>
                 </div>
                 <div class="form-row checkbox-row">
                   <Checkbox v-model="disableSsh" input-id="node-disable-ssh" :binary="true" />
                   <label for="node-disable-ssh">Disable SSH for all polls</label>
-                </div>
-                <div class="form-row checkbox-row">
-                  <Checkbox v-model="enterMaintenance" input-id="node-maintenance" :binary="true" />
-                  <label for="node-maintenance">Enter maintenance mode immediately</label>
                 </div>
                 <div class="form-row checkbox-row">
                   <Checkbox
@@ -516,16 +553,44 @@ async function onCreate() {
                   <label for="node-disable-ethernetip">Disable EtherNet/IP for all polls</label>
                 </div>
                 <div class="form-row checkbox-row">
-                  <Checkbox v-model="asZoneProxy" input-id="node-zone-proxy" :binary="true" />
-                  <label for="node-zone-proxy">Create as zone proxy for selected zone</label>
-                </div>
-                <div class="form-row checkbox-row">
                   <Checkbox
                     v-model="disableModbusTcp"
                     input-id="node-disable-modbus"
                     :binary="true"
                   />
                   <label for="node-disable-modbus">Disable Modbus TCP for all polls</label>
+                </div>
+                <div class="form-row checkbox-row">
+                  <Checkbox v-model="disableBacnet" input-id="node-disable-bacnet" :binary="true" />
+                  <label for="node-disable-bacnet">Disable BACnet for all polls</label>
+                </div>
+                <div class="form-row checkbox-row">
+                  <Checkbox
+                    v-model="snmpSettingsLocked"
+                    input-id="node-snmp-locked"
+                    :binary="true"
+                  />
+                  <label for="node-snmp-locked">Prevent automatic SNMP configuration changes</label>
+                </div>
+                <div class="form-row checkbox-row">
+                  <Checkbox
+                    v-model="externalGateway"
+                    input-id="node-external-gateway"
+                    :binary="true"
+                  />
+                  <label for="node-external-gateway">Communication through external gateway</label>
+                </div>
+                <div class="form-row checkbox-row">
+                  <Checkbox v-model="unmanaged" input-id="node-unmanaged" :binary="true" />
+                  <label for="node-unmanaged">Create as unmanaged object</label>
+                </div>
+                <div class="form-row checkbox-row">
+                  <Checkbox v-model="enterMaintenance" input-id="node-maintenance" :binary="true" />
+                  <label for="node-maintenance">Enter maintenance mode immediately</label>
+                </div>
+                <div class="form-row checkbox-row">
+                  <Checkbox v-model="asZoneProxy" input-id="node-zone-proxy" :binary="true" />
+                  <label for="node-zone-proxy">Create as zone proxy for selected zone</label>
                 </div>
               </div>
             </AccordionContent>
@@ -548,17 +613,6 @@ async function onCreate() {
             </AccordionContent>
           </AccordionPanel>
         </Accordion>
-
-        <div class="section-label">Zone</div>
-        <ObjectPickerInput
-          :model-value="zone"
-          empty-label="Default"
-          dialog-title="Select Zone"
-          :perspectives="zonePerspectives"
-          :selectable="isZoneSelectable"
-          :display-filter="isZoneSelectable"
-          @update:model-value="onZonePicked"
-        />
       </div>
     </InfoCard>
 
@@ -601,6 +655,12 @@ async function onCreate() {
 }
 
 .ports-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+}
+
+.credentials-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 0.75rem;
