@@ -149,7 +149,9 @@ describe('KpiMeteringProfile', () => {
   it('has a row for every quantity, and only reads without the right', async () => {
     const wrapper = await render(KpiMeteringProfile)
     const rows = wrapper.findAll('tbody tr')
-    expect(rows).toHaveLength(catalogDocument.slots.length)
+    expect(rows).toHaveLength(
+      catalogDocument.slots.filter((slot) => slot.tier === 'FIRST_CLASS').length,
+    )
     expect(wrapper.text()).toContain('Power domain (PDU)')
     expect(wrapper.text()).toContain('Not declared')
     expect(wrapper.findAll('tbody button')).toHaveLength(0)

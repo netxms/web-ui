@@ -1,6 +1,6 @@
 /** Metering profile and declarations of a facility, as the setup tables and dialogs show them. */
 import { POWER_DOMAIN_TYPE_OPTIONS } from './dataCenterProperties'
-import { formatLevel, kpiText, parseDay, toDay } from './kpiDisplay'
+import { formatLevel, kpiText, parseDay, toDay, unitText } from './kpiDisplay'
 
 export const MAX_COMMENT_LENGTH = 255
 export const MAX_DECLARATION_LENGTH = 255
@@ -121,7 +121,7 @@ export function addedDays(previous, next) {
 }
 
 /** @param {string} day - `YYYY-MM-DD` @param {number} count */
-function shiftDay(day, count) {
+export function shiftDay(day, count) {
   const date = parseDay(day)
   date.setDate(date.getDate() + count)
   return toDay(date)
@@ -174,6 +174,93 @@ export function changedProxyDays(previous, next) {
   }
   const from = previous.validFrom < next.validFrom ? previous.validFrom : next.validFrom
   return { from, to: ends[1] }
+}
+
+/** @param {{ inForce: boolean, effectiveFrom: string }} set @returns {string} */
+export function parameterSetState(set, today = toDay(new Date())) {
+  if (set.inForce) return 'IN_FORCE'
+  return set.effectiveFrom > today ? 'UPCOMING' : 'ENDED'
+}
+
+/** Has no values and only ends the set before it. */
+export const isEndOfParameters = (set) => !Object.keys(set.values).length
+
+/**
+ * "loss.a = 0.75 kW, loss.b = 3e-7"
+ *
+ * @param {Record<string, number>} values
+ * @param {Array<{ name: string, unit: string|null }>} definitions - from the catalog
+ */
+export function parameterValuesText(values, definitions) {
+  return Object.entries(values)
+    .map(([name, value]) => {
+      const unit = unitText(definitions.find((p) => p.name === name)?.unit)
+      return `${name} = ${[value, unit].filter((part) => part !== '').join(' ')}`
+    })
+    .join(', ')
+}
+
+/** @param {string} text @returns {number|null} null for anything but a plain decimal number */
+export function parseParameterValue(text) {
+  const value = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(text.trim()) ? Number(text) : NaN
+  return Number.isFinite(value) ? value : null
+}
+
+/** Parameters a set of the object may have: a power domain has no facility parameters. */
+export function parametersOf(definitions, objectId) {
+  return definitions.filter((p) => !objectId || p.scope === 'POWER_DOMAIN')
+}
+
+/**
+ * Parameters a set needs to be complete. A set of the facility has all or none of the power domain
+ * parameters, and at least one value.
+ *
+ * @param {Array<{ name: string, scope: string }>} definitions
+ * @param {number|null} objectId
+ * @param {string[]} given - names with a value
+ * @returns {Set<string>} names
+ */
+export function requiredParameters(definitions, objectId, given) {
+  const ofDomain = definitions.filter((p) => p.scope === 'POWER_DOMAIN')
+  const ofFacility = definitions.filter((p) => p.scope !== 'POWER_DOMAIN')
+  const needsDomain =
+    !!objectId || !ofFacility.length || ofDomain.some((p) => given.includes(p.name))
+  const required = [...(objectId ? [] : ofFacility), ...(needsDomain ? ofDomain : [])]
+  return new Set(required.map((p) => p.name))
+}
+
+/** Current sets of the same provider and object, the earliest first. */
+function currentSetsOf(sets, { providerId, objectId }) {
+  return sets
+    .filter((s) => !s.supersededBy && s.providerId === providerId && s.objectId === objectId)
+    .sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom))
+}
+
+/** The set that takes over from this one, or null. */
+export function nextParameterSet(sets, set) {
+  return currentSetsOf(sets, set).find((s) => s.effectiveFrom > set.effectiveFrom) ?? null
+}
+
+/**
+ * Days whose parameters a new or superseding set changes.
+ *
+ * @param {object[]} sets - all sets before the change
+ * @param {object|null} previous - the superseded one
+ * @param {object} next
+ * @returns {{ from: string, to: string|null }|null} `to` null for an open end
+ */
+export function changedParameterDays(sets, previous, next) {
+  const before = currentSetsOf(sets, next)
+  const after = currentSetsOf([...before.filter((s) => s.id !== previous?.id), next], next)
+  const valuesOn = (list, day) => {
+    const values = list.findLast((s) => s.effectiveFrom <= day)?.values ?? {}
+    return JSON.stringify(Object.entries(values).sort(([a], [b]) => a.localeCompare(b)))
+  }
+  const days = [...new Set([...before, ...after].map((s) => s.effectiveFrom))].sort()
+  const changed = days.filter((day) => valuesOn(before, day) !== valuesOn(after, day))
+  if (!changed.length) return null
+  const end = days.find((day) => day > changed.at(-1))
+  return { from: changed[0], to: end ? shiftDay(end, -1) : null }
 }
 
 /** Days to name in a request that has no defaults. @param {{ from?: string, to?: string }} range */

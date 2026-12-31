@@ -7,6 +7,7 @@ import KpiDeclarations from '@/components/data-center/kpi/KpiDeclarations.vue'
 import KpiGapMap from '@/components/data-center/kpi/KpiGapMap.vue'
 import KpiLedger from '@/components/data-center/kpi/KpiLedger.vue'
 import KpiMeteringProfile from '@/components/data-center/kpi/KpiMeteringProfile.vue'
+import KpiModelParameters from '@/components/data-center/kpi/KpiModelParameters.vue'
 import KpiPeriodSelect from '@/components/data-center/kpi/KpiPeriodSelect.vue'
 import KpiResults from '@/components/data-center/kpi/KpiResults.vue'
 import KpiSnapshotDetail from '@/components/data-center/kpi/KpiSnapshotDetail.vue'
@@ -14,6 +15,8 @@ import KpiSnapshots from '@/components/data-center/kpi/KpiSnapshots.vue'
 import EnergyKpiView from '../EnergyKpiView.vue'
 
 const status = ref(null)
+const catalog = ref(null)
+const parameterSets = ref(null)
 const asked = {}
 
 function query(name, data) {
@@ -34,6 +37,8 @@ vi.mock('@/queries/useKpiQueries', () => ({
   useKpiWindow: (id, range) => query('window', ref(null))(id, range),
   useKpiGapMap: (id, range) => query('gapMap', ref(null))(id, range),
   useKpiDailyRecords: (id, range) => query('records', ref(null))(id, range),
+  useKpiCatalog: () => ({ data: catalog }),
+  useKpiModelParameterSets: (id) => query('parameterSets', parameterSets)(id),
   useInvalidateKpi: () => vi.fn(),
 }))
 
@@ -149,6 +154,24 @@ describe('EnergyKpiView', () => {
     })
     const links = open.findAllComponents('.ek-section').map((a) => a.props('to').query)
     expect(links.every((query) => !query.snapshot && !query.compare)).toBe(true)
+  })
+
+  it('shows model parameters only when a provider has some or sets are stored', async () => {
+    const shown = async () => {
+      const wrapper = await render(`${PAGE}?section=setup`)
+      return wrapper.findComponent(KpiModelParameters).exists()
+    }
+    catalog.value = { providers: [{ id: 'kpidirect', modelParameters: [] }] }
+    parameterSets.value = []
+    expect(await shown()).toBe(false)
+    expect(asked.parameterSets().id).toBe(7)
+    parameterSets.value = [{ id: 1 }]
+    expect(await shown()).toBe(true)
+    parameterSets.value = null
+    catalog.value = { providers: [{ id: 'model', modelParameters: [{ name: 'loss.a' }] }] }
+    expect(await shown()).toBe(true)
+    await render(`${PAGE}?section=gaps`)
+    expect(asked.parameterSets().id).toBeNull()
   })
 
   it('offers changes only with the right to manage energy KPI', async () => {

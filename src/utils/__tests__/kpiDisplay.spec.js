@@ -167,6 +167,7 @@ describe('gapSummary', () => {
     expect(summary).toEqual({
       slots: [],
       declarations: [],
+      parameters: [],
       daysLacking: 0,
       daysWithoutRecord: 0,
       daysTotal: 1,
@@ -243,6 +244,27 @@ describe('gapSummary', () => {
       { text: '2 meters rejected: The metric has no unit.', code: 'NO_UNIT' },
       { text: '1 meter has no samples in the period.' },
     ])
+  })
+
+  it('names provider inputs that nothing supplies, and only those the provider needs', () => {
+    const context = (tag, extra) =>
+      slot(tag, 'ABSENT', { profile: null, effective: null, context: true, ...extra })
+    const map = gapMap({
+      slots: [
+        context('env.temp.outdoor', { requiredByProvider: true }),
+        context('power.out', { requiredByProvider: true, primaryBindings: 1 }),
+        context('power.feed', { requiredByProvider: false }),
+      ],
+      modelParameters: [
+        { name: 'loss.a', missing: true, values: [] },
+        { name: 'site.base', missing: false, values: [{ value: 1 }] },
+      ],
+    })
+    expect(problemTexts(map)).toEqual({
+      'env.temp.outdoor': ['The KPI provider needs this input, but no metric supplies it.'],
+    })
+    expect(gapSummary(map).parameters).toEqual(['loss.a'])
+    expect(gapSummary(gapMap()).parameters).toEqual([])
   })
 
   it('counts lacking days from the entry into operation', () => {

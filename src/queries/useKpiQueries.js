@@ -14,6 +14,7 @@ export const kpiKeys = {
   profile: (facilityId) => ['kpi', 'profile', facilityId],
   declarations: (facilityId) => ['kpi', 'declarations', facilityId],
   proxies: (facilityId) => ['kpi', 'proxies', facilityId],
+  parameterSets: (facilityId) => ['kpi', 'parameterSets', facilityId],
   ledger: (facilityId) => ['kpi', 'ledger', facilityId],
   qualification: (facilityId, year) => ['kpi', 'qualification', facilityId, year],
   snapshots: (facilityId) => ['kpi', 'snapshots', facilityId],
@@ -55,6 +56,11 @@ export function useKpiDeclarations(facilityId) {
 /** Parameter as `useKpiStatus`. */
 export function useKpiProxies(facilityId) {
   return useFacilityQuery(kpiKeys.proxies, kpiApi.getKpiProxies, facilityId)
+}
+
+/** Parameter as `useKpiStatus`. */
+export function useKpiModelParameterSets(facilityId) {
+  return useFacilityQuery(kpiKeys.parameterSets, kpiApi.getKpiModelParameterSets, facilityId)
 }
 
 /** Parameter as `useKpiStatus`. */
@@ -157,6 +163,15 @@ export function useSaveKpiProxy() {
 export function useEndKpiProxy() {
   return useKpiMutation(({ facilityId, id, lastDay }) =>
     kpiApi.endKpiProxy(facilityId, id, lastDay),
+  )
+}
+
+/** Variables: `{ facilityId, id, set }`; without `id` the set is a new one. */
+export function useSaveKpiModelParameterSet() {
+  return useKpiMutation(({ facilityId, id, set }) =>
+    id
+      ? kpiApi.supersedeKpiModelParameterSet(facilityId, id, set)
+      : kpiApi.addKpiModelParameterSet(facilityId, set),
   )
 }
 

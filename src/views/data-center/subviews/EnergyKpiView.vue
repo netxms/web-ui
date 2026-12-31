@@ -2,7 +2,7 @@
 /**
  * Energy KPIs of a facility: the derived results, the gap map that explains what they lack, the
  * daily records, the ledger of contracted energy, the annual snapshots, and the metering profile,
- * declarations and proxies the records are computed from. Section, period, selected slot, reporting
+ * declarations, proxies and model parameters the records are computed from. Section, period, selected slot, reporting
  * year of the ledger, open snapshot and what it is compared with live in the route query
  * (`section`, `period`, `from`, `to`, `slot`, `year`, `snapshot`, `compare`).
  */
@@ -19,6 +19,7 @@ import KpiDeclarations from '@/components/data-center/kpi/KpiDeclarations.vue'
 import KpiGapMap from '@/components/data-center/kpi/KpiGapMap.vue'
 import KpiLedger from '@/components/data-center/kpi/KpiLedger.vue'
 import KpiMeteringProfile from '@/components/data-center/kpi/KpiMeteringProfile.vue'
+import KpiModelParameters from '@/components/data-center/kpi/KpiModelParameters.vue'
 import KpiPeriodSelect from '@/components/data-center/kpi/KpiPeriodSelect.vue'
 import KpiProxies from '@/components/data-center/kpi/KpiProxies.vue'
 import KpiResults from '@/components/data-center/kpi/KpiResults.vue'
@@ -28,8 +29,10 @@ import { isDemoDataCenterId } from '@/api/dataCenterApi'
 import { hasObjectRight } from '@/auth/objectAccessRights'
 import {
   useInvalidateKpi,
+  useKpiCatalog,
   useKpiDailyRecords,
   useKpiGapMap,
+  useKpiModelParameterSets,
   useKpiStatus,
   useKpiWindow,
 } from '@/queries/useKpiQueries'
@@ -62,6 +65,7 @@ const { data: details } = useObject(facilityId)
 const canManage = computed(() => hasObjectRight(details.value ?? props.object, 'MANAGE_KPI'))
 const computation = ref(null)
 const proxies = ref(null)
+const modelParameters = ref(null)
 const computeMenu = ref(null)
 const COMPUTE_ITEMS = [
   { label: 'Compute missing days…', command: () => computation.value.open('missing') },
@@ -126,6 +130,16 @@ const records = useKpiDailyRecords(
   range,
 )
 const loading = computed(() => [results, gaps, records].some((query) => query.isFetching.value))
+
+const { data: catalog } = useKpiCatalog()
+const { data: parameterSets } = useKpiModelParameterSets(() =>
+  section.value === 'setup' ? facilityId.value : null,
+)
+const declaresParameters = computed(() =>
+  (catalog.value?.providers ?? []).some((provider) => provider.modelParameters?.length),
+)
+/** Sets stay listed after their provider is gone from the server. */
+const hasModelParameters = computed(() => declaresParameters.value || !!parameterSets.value?.length)
 
 const invalidate = useInvalidateKpi()
 const refreshSignal = inject('viewRefreshSignal', null)
@@ -243,6 +257,7 @@ const engineFacts = computed(() => {
         :loading="gaps.isFetching.value"
         :selected-slot="typeof route.query.slot === 'string' ? route.query.slot : null"
         :slot-target="slotTarget"
+        :setup-target="sectionTarget('setup')"
         @retry="gaps.refetch()"
         @profile-changed="computation?.profileChanged($event)"
         @declaration-changed="computation?.declarationChanged($event)"
@@ -313,6 +328,25 @@ const engineFacts = computed(() => {
             :facility-id="object.id"
             :can-manage="canManage"
             @changed="computation?.proxyChanged($event)"
+          />
+        </section>
+        <section v-if="hasModelParameters" class="ek-setup">
+          <div class="ek-setup__head">
+            <h3 class="ek-title">Model parameters</h3>
+            <Button
+              v-if="canManage && declaresParameters"
+              label="Add model parameters…"
+              size="small"
+              severity="secondary"
+              outlined
+              @click="modelParameters?.add()"
+            />
+          </div>
+          <KpiModelParameters
+            ref="modelParameters"
+            :facility="object"
+            :can-manage="canManage"
+            @changed="computation?.parametersChanged($event)"
           />
         </section>
       </template>

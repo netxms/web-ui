@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import AppLink from '@/components/common/AppLink.vue'
 import AppTable from '@/components/common/AppTable.vue'
 import { bindingEnds } from '@/utils/kpiBindings'
-import { componentLabel, formatNumber, kpiText } from '@/utils/kpiDisplay'
+import { componentLabel, formatNumber, kpiText, slotLabel } from '@/utils/kpiDisplay'
 import { formatDateTime } from '@/utils/timeFormat'
 
 const props = defineProps({
@@ -40,7 +40,10 @@ const rows = computed(() => {
   const day = props.gapMap.days.find((d) => d.day === props.day)
   return (day?.diagnostics ?? []).map((d, i) => ({
     id: i,
-    text: kpiText('diagnostic', d.code),
+    // The missing input is a slot tag or the name of a model parameter.
+    text: [kpiText('diagnostic', d.code), d.inputName && slotLabel(d.inputName)]
+      .filter(Boolean)
+      .join(': '),
     code: d.code,
     subject: d.dciId
       ? (metrics.value.get(d.dciId) ?? { text: `[${d.dciId}]`, target: null })

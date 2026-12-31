@@ -155,6 +155,38 @@ export function endKpiProxy(facilityId, id, lastDay) {
 }
 
 /**
+ * @typedef {object} KpiModelParameterSet - one fit of a provider's model, in force until the next
+ *   set of the same provider and object
+ * @property {number} id
+ * @property {string} providerId
+ * @property {number|null} objectId - power domain; null for the facility as a whole
+ * @property {string|null} objectName - null for the facility, and for an object the user cannot read
+ * @property {string} effectiveFrom
+ * @property {Record<string, number>} values - by parameter name; empty when the set only ends the
+ *   previous one
+ * @property {string} justification
+ * @property {number} createdBy
+ * @property {string} createdAt
+ * @property {number|null} supersededBy
+ * @property {boolean} inForce - on the facility's current day
+ */
+
+/** @returns {Promise<KpiModelParameterSet[]>} of every provider, superseded ones included */
+export function getKpiModelParameterSets(facilityId, options) {
+  return get(`/v1/objects/${facilityId}/kpi/model-parameter-sets`, options)
+}
+
+/** @param {object} set - `KpiModelParameterSet` without the fields the server sets */
+export function addKpiModelParameterSet(facilityId, set) {
+  return post(`/v1/objects/${facilityId}/kpi/model-parameter-sets`, set)
+}
+
+/** Provider and object stay those of the superseded set. */
+export function supersedeKpiModelParameterSet(facilityId, id, set) {
+  return post(`/v1/objects/${facilityId}/kpi/model-parameter-sets/${id}/supersede`, set)
+}
+
+/**
  * @typedef {object} KpiLedgerEntry - contracted energy attributes, which no meter sees
  * @property {number} id
  * @property {'PPA'|'GOO'|'OS_ADJ'} kind

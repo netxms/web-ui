@@ -558,6 +558,8 @@ export function kpiGapMap(facility, req) {
       unit,
       retired: false,
       deferred: false,
+      context: false,
+      requiredByProvider: false,
       profile: record,
       effective: {
         state: record?.state ?? 'ABSENT',
@@ -615,6 +617,7 @@ export function kpiGapMap(facility, req) {
                 from: null,
                 to: null,
                 detail: 1,
+                inputName: null,
               },
             ]
           : [],
@@ -672,6 +675,7 @@ export function kpiGapMap(facility, req) {
       })),
     },
     snapshots: [],
+    modelParameters: [],
     missingDeclarations: current
       ? catalog.declarationKeys
           .map((d) => d.key)
@@ -746,7 +750,7 @@ export const kpiProfileHandler = kpiHandler((facility) => setupOf(facility.id).p
 export const kpiDeclarationsHandler = kpiHandler((facility) => setupOf(facility.id).declarations)
 
 export const kpiProfilePutHandler = changeHandler((facility, body, req) => {
-  const slot = catalog.slots.find((s) => s.tag === slotOf(req))
+  const slot = catalog.slots.find((s) => s.tag === slotOf(req) && s.tier === 'FIRST_CLASS')
   if (!slot) return [400, 'Slot is not configurable (unknown, deferred or retired slot)']
   if (body.state === 'METERED' && !(body.expectedBindings >= 1)) {
     return [400, 'Metered slot requires expected number of bindings']
@@ -802,6 +806,9 @@ export const kpiDeclareHandler = changeHandler((facility, { key, value, effectiv
   setup.declarations = [...setup.declarations.filter((d) => !sameDay(d)), record]
   return [204]
 })
+
+/** The only provider of the catalog has no model parameters. */
+export const kpiModelParameterSetsHandler = kpiHandler(() => [])
 
 export const kpiProxiesHandler = kpiHandler((facility) => setupOf(facility.id).proxies)
 

@@ -127,6 +127,8 @@ const TEXTS = {
     DEDUCTION_WITHOUT_MEASUREMENT: 'Proxy deducts from a quantity that is not metered',
     PROXY_IGNORED_STATE: 'Proxy ignored in the current state of the quantity',
     PROXY_USED: 'Proxy used',
+    CONTEXT_INPUT_MISSING: 'No usable data for an input of the KPI provider',
+    MODEL_PARAMETER_MISSING: 'No model parameter value for the day',
   },
   declaration: {
     reportedName: 'Reported name',
@@ -175,6 +177,7 @@ const TEXTS = {
   warning: { RATED_POWER_EXCEEDED: 'Values exceed the rated power' },
   proxyKind: { ADD: 'Add', DEDUCT: 'Deduct' },
   proxyState: { UPCOMING: 'Upcoming', IN_FORCE: 'In force', ENDED: 'Ended' },
+  parameterSetState: { UPCOMING: 'Upcoming', IN_FORCE: 'In force', ENDED: 'Ended' },
   levelClass: {
     Facility: 'Facility',
     PowerDomain: 'Power domain',
@@ -280,6 +283,11 @@ export function formatEmissionFactors(periods) {
 export function objectText(id, name) {
   if (!id) return ''
   return name ?? `[${id}]`
+}
+
+/** The object of a set of model parameters; no id means the facility as a whole. */
+export function parameterObjectText({ objectId, objectName }) {
+  return objectId ? objectText(objectId, objectName) : 'Whole facility'
 }
 
 /** `name` is null exactly for an object the user cannot read. */
@@ -408,6 +416,9 @@ function missingSourceText(slot) {
 export function slotProblems(slot, unsatisfied) {
   const problems = slot.issues.map((code) => ({ text: kpiText('issue', code), code }))
   if (unsatisfied) problems.push({ text: missingSourceText(slot) })
+  if (slot.requiredByProvider && !slot.primaryBindings) {
+    problems.push({ text: 'The KPI provider needs this input, but no metric supplies it.' })
+  }
   const expected = slot.effective?.expectedBindings ?? 0
   if (slot.effective?.state === 'METERED' && expected > 0 && slot.primaryBindings !== expected) {
     problems.push({
@@ -463,7 +474,7 @@ function hasNoSource(slot) {
  *
  * @param {object} gapMap
  * @returns {{ slots: Array<{ tag: string, problems: Array<{ text: string, code?: string }> }>, declarations: string[],
- *   daysLacking: number, daysWithoutRecord: number, daysTotal: number }}
+ *   parameters: string[], daysLacking: number, daysWithoutRecord: number, daysTotal: number }}
  */
 export function gapSummary(gapMap) {
   const clipDay = gapMap.engine?.clipDay
@@ -474,6 +485,7 @@ export function gapSummary(gapMap) {
       .map((slot) => ({ tag: slot.tag, problems: slotProblems(slot, unsatisfied.has(slot.tag)) }))
       .filter((slot) => slot.problems.length),
     declarations: gapMap.missingDeclarations ?? [],
+    parameters: (gapMap.modelParameters ?? []).filter((p) => p.missing).map((p) => p.name),
     daysLacking: days.filter((day) => lacksInput(day)).length,
     daysWithoutRecord: days.filter((day) => !day.state).length,
     daysTotal: days.length,

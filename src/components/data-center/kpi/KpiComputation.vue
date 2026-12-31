@@ -35,14 +35,14 @@ const KINDS = {
   recompute: {
     header: 'Recompute Days',
     accept: 'Recompute',
-    note: 'Replaces the stored records of these days, settled ones included, with values computed from the current metering profile, proxies and collected data. Days without a record are computed too.',
+    note: 'Replaces the stored records of these days, settled ones included, with values computed from the current metering profile, proxies, model parameters and collected data. Days without a record are computed too.',
     running: 'Recomputing',
     name: 'Recomputation',
   },
   missing: {
     header: 'Compute Missing Days',
     accept: 'Compute',
-    note: 'Computes the days that have no record from the current metering profile, proxies and collected data. Existing records stay as they are.',
+    note: 'Computes the days that have no record from the current metering profile, proxies, model parameters and collected data. Existing records stay as they are.',
     running: 'Computing missing days of',
     name: 'Computation of missing days',
   },
@@ -59,6 +59,8 @@ const { mutate: rebuildMetrics } = useRebuildKpiMetrics()
 const settledOutdated = ref(false)
 /** `{ from, to }` of settled days computed with other proxies */
 const proxyDays = ref(null)
+/** The same with other model parameters */
+const parameterDays = ref(null)
 /** `{ from, to }` that a declaration added */
 const newDays = ref(null)
 
@@ -75,19 +77,27 @@ function declarationChanged({ key, value, previous }) {
   if (days) newDays.value = { from: days.from, to: newDays.value?.to ?? days.to }
 }
 
-/** @param {{ from: string, to: string|null }} days - whose proxies changed; `to` null: open end */
-function proxyChanged({ from: first, to: last }) {
+/**
+ * Adds the settled ones of the changed days to those already noted.
+ *
+ * @param {import('vue').Ref<{ from: string, to: string }|null>} noted
+ * @param {{ from: string, to: string|null }} days - `to` null: open end
+ */
+function noteSettledDays(noted, { from: first, to: last }) {
   const { firstDay, lastSettledDay } = status.data.value ?? {}
   if (!lastSettledDay) return
   // Recomputing days before the first record would add new ones.
-  const starts = [first, proxyDays.value?.from].filter(Boolean).sort()
-  const ends = [last ?? lastSettledDay, proxyDays.value?.to].filter(Boolean).sort()
+  const starts = [first, noted.value?.from].filter(Boolean).sort()
+  const ends = [last ?? lastSettledDay, noted.value?.to].filter(Boolean).sort()
   const days = {
     from: firstDay && firstDay > starts[0] ? firstDay : starts[0],
     to: ends.at(-1) < lastSettledDay ? ends.at(-1) : lastSettledDay,
   }
-  if (days.from <= days.to) proxyDays.value = days
+  if (days.from <= days.to) noted.value = days
 }
+
+const proxyChanged = (days) => noteSettledDays(proxyDays, days)
+const parametersChanged = (days) => noteSettledDays(parameterDays, days)
 
 const notices = computed(() => {
   const list = []
@@ -108,6 +118,15 @@ const notices = computed(() => {
       action: 'Recompute…',
       open: () => open('recompute', proxyDays.value),
       dismiss: () => (proxyDays.value = null),
+    })
+  }
+  if (parameterDays.value) {
+    list.push({
+      id: 'parameters',
+      text: `Settled days in ${parameterDays.value.from} – ${parameterDays.value.to} still use the previous model parameters.`,
+      action: 'Recompute…',
+      open: () => open('recompute', parameterDays.value),
+      dismiss: () => (parameterDays.value = null),
     })
   }
   if (newDays.value) {
@@ -183,6 +202,7 @@ watch(phase, (value) => {
     settledOutdated.value ||= run.value.notices.settledOutdated
     newDays.value ??= run.value.notices.newDays
     proxyDays.value ??= run.value.notices.proxyDays
+    parameterDays.value ??= run.value.notices.parameterDays
   }
   // A failed run has computed the days before the one it stopped at.
   invalidate()
@@ -202,10 +222,12 @@ function start() {
         const taken = {
           settledOutdated: recomputed && settledOutdated.value,
           proxyDays: recomputed ? covered(proxyDays.value) : null,
+          parameterDays: recomputed ? covered(parameterDays.value) : null,
           newDays: covered(newDays.value),
         }
         if (taken.settledOutdated) settledOutdated.value = false
         if (taken.proxyDays) proxyDays.value = null
+        if (taken.parameterDays) parameterDays.value = null
         if (taken.newDays) newDays.value = null
         run.value = {
           kind: what,
@@ -284,7 +306,15 @@ const PHASE_ICONS = {
   unknown: 'pi pi-question-circle',
 }
 
-defineExpose({ open, rebuild, running, profileChanged, declarationChanged, proxyChanged })
+defineExpose({
+  open,
+  rebuild,
+  running,
+  profileChanged,
+  declarationChanged,
+  proxyChanged,
+  parametersChanged,
+})
 </script>
 
 <template>

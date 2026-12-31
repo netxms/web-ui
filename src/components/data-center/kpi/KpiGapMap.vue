@@ -25,7 +25,9 @@ import {
   gapSummary,
   hasDayProblem,
   kpiText,
+  parameterObjectText,
   slotLabel,
+  unitText,
 } from '@/utils/kpiDisplay'
 
 const props = defineProps({
@@ -40,6 +42,8 @@ const props = defineProps({
   selectedSlot: { type: String, default: null },
   /** @type {import('vue').PropType<(slot: string) => object>} */
   slotTarget: { type: Function, required: true },
+  /** Route of the setup, where model parameters are entered */
+  setupTarget: { type: Object, required: true },
 })
 
 /**
@@ -61,7 +65,10 @@ const router = useRouter()
 const summary = computed(() => gapSummary(props.gapMap))
 const isComplete = computed(
   () =>
-    !summary.value.slots.length && !summary.value.declarations.length && !summary.value.daysLacking,
+    !summary.value.slots.length &&
+    !summary.value.declarations.length &&
+    !summary.value.parameters.length &&
+    !summary.value.daysLacking,
 )
 
 const SLOT_COLUMNS = [
@@ -75,6 +82,13 @@ const SLOT_COLUMNS = [
 
 const problemTags = computed(() => new Set(summary.value.slots.map((slot) => slot.tag)))
 
+function slotState(slot) {
+  if (slot.retired) return 'Retired'
+  if (slot.deferred) return 'Not supported yet'
+  if (slot.context) return slot.requiredByProvider ? 'Provider input' : 'Not used'
+  return kpiText('slotState', slot.effective?.state)
+}
+
 const slotRows = computed(() =>
   props.gapMap.slots.map((slot) => {
     const expected = slot.effective?.expectedBindings
@@ -82,11 +96,7 @@ const slotRows = computed(() =>
     return {
       id: slot.tag,
       label: slotLabel(slot.tag),
-      state: slot.retired
-        ? 'Retired'
-        : slot.deferred
-          ? 'Not supported yet'
-          : kpiText('slotState', slot.effective?.state),
+      state: slotState(slot),
       level: level && !slot.effective.summingLevelDeclared ? `${level}, by default` : level,
       meters: expected ? `${slot.primaryBindings} of ${expected}` : String(slot.primaryBindings),
       rejected: slot.rejected.length || '',
@@ -111,7 +121,12 @@ const problemsOfSlot = computed(
 
 const profileVisible = ref(false)
 const canEditSlot = computed(
-  () => props.canManage && !!slot.value && !slot.value.retired && !slot.value.deferred,
+  () =>
+    props.canManage &&
+    !!slot.value &&
+    !slot.value.retired &&
+    !slot.value.deferred &&
+    !slot.value.context,
 )
 
 const proxyVisible = ref(false)
@@ -213,6 +228,28 @@ const proxyRows = computed(() =>
     days: p.daysInForce,
     justification: p.justification,
   })),
+)
+
+const PARAMETER_COLUMNS = [
+  { id: 'name', field: 'name', label: 'Parameter', width: 150 },
+  { id: 'object', field: 'object', label: 'Object', width: 170 },
+  { id: 'value', field: 'value', label: 'Value', width: 130 },
+  { id: 'effectiveFrom', field: 'effectiveFrom', label: 'First day', width: 105 },
+  { id: 'description', field: 'description', label: 'Description', width: 340 },
+]
+/** A row for each value, and one for a parameter that has none. */
+const parameterRows = computed(() =>
+  (props.gapMap?.modelParameters ?? []).flatMap(({ name, unit, description, values }) => {
+    if (!values.length) return [{ id: name, name, value: 'No value', description, missing: true }]
+    return values.map((v) => ({
+      id: `${name}/${v.objectId ?? ''}`,
+      name,
+      object: parameterObjectText(v),
+      value: `${v.value} ${unitText(unit)}`.trim(),
+      effectiveFrom: v.effectiveFrom,
+      description,
+    }))
+  }),
 )
 
 const DAY_FILTERS = [
@@ -322,6 +359,10 @@ const pointRows = computed(() =>
             </span>
           </span>
         </li>
+        <li v-if="summary.parameters.length">
+          <AppLink :to="setupTarget" class="kg-link kg-attention__name">Model parameters</AppLink>
+          <span>No value: {{ summary.parameters.join(', ') }}</span>
+        </li>
         <li v-if="summary.daysLacking">
           <a
             href="#kg-days"
@@ -429,6 +470,19 @@ const pointRows = computed(() =>
         <h4 class="kg-subtitle">Proxies in force</h4>
         <AppTable :columns="PROXY_COLUMNS" :rows="proxyRows" resize-fit />
       </template>
+    </section>
+
+    <section v-if="parameterRows.length" class="kg-block">
+      <h3 class="kg-title">Model parameters on {{ gapMap.lastDay }}</h3>
+      <AppTable :columns="PARAMETER_COLUMNS" :rows="parameterRows" resize-fit>
+        <template #cell="{ col, row }">
+          <span v-if="col.id === 'name'" class="kg-slot">
+            <StatusIcon v-if="row.missing" :status="1" />
+            {{ row.name }}
+          </span>
+          <template v-else>{{ row[col.field] }}</template>
+        </template>
+      </AppTable>
     </section>
 
     <section id="kg-days" ref="days" class="kg-block">

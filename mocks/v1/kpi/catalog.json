@@ -134,7 +134,7 @@
       "tag": "power.feed",
       "kind": "POWER",
       "unit": "kW",
-      "tier": "FIRST_CLASS",
+      "tier": "CONTEXT",
       "component": null,
       "bindableAt": [
         "PowerDomain",
@@ -145,6 +145,48 @@
       "qualifierRequiredAt": [
         "Rack"
       ],
+      "parent": null
+    },
+    {
+      "tag": "power.out",
+      "kind": "POWER",
+      "unit": "kW",
+      "tier": "CONTEXT",
+      "component": null,
+      "bindableAt": [
+        "PowerDomain"
+      ],
+      "domainTypes": [],
+      "sourceKinds": [],
+      "qualifierRequiredAt": [],
+      "parent": null
+    },
+    {
+      "tag": "env.temp.outdoor",
+      "kind": "TEMPERATURE",
+      "unit": "°C",
+      "tier": "CONTEXT",
+      "component": null,
+      "bindableAt": [
+        "Facility"
+      ],
+      "domainTypes": [],
+      "sourceKinds": [],
+      "qualifierRequiredAt": [],
+      "parent": null
+    },
+    {
+      "tag": "env.humidity.outdoor",
+      "kind": "HUMIDITY",
+      "unit": "%",
+      "tier": "CONTEXT",
+      "component": null,
+      "bindableAt": [
+        "Facility"
+      ],
+      "domainTypes": [],
+      "sourceKinds": [],
+      "qualifierRequiredAt": [],
       "parent": null
     },
     {
@@ -169,7 +211,9 @@
       "version": "1.0",
       "displayName": "Direct computation",
       "commercial": false,
-      "coverageLevel": null
+      "coverageLevel": null,
+      "contextSlots": [],
+      "modelParameters": []
     }
   ],
   "definitionSets": [

@@ -152,6 +152,26 @@ describe('KpiComputation', () => {
     expect(notice().text()).toContain('previous proxies')
   })
 
+  it('asks to recompute the settled days whose model parameters changed', async () => {
+    status.value = { firstDay: '2026-02-01', lastSettledDay: '2026-12-20' }
+    await render()
+    wrapper.vm.parametersChanged({ from: '2026-01-01', to: null })
+    await flushPromises()
+    expect(notice().text()).toContain(
+      '2026-02-01 – 2026-12-20 still use the previous model parameters',
+    )
+    await notice().find('button').trigger('click')
+    await flushPromises()
+    await wrapper.find('.dialog input[maxlength="255"]').setValue('New fit')
+    await startButton().trigger('click')
+    mutate.mock.calls.at(-1)[1].onSuccess({ taskId: 12 })
+    await flushPromises()
+    expect(notice().exists()).toBe(false)
+    task.value = { state: 'failed' }
+    await flushPromises()
+    expect(notice().text()).toContain('previous model parameters')
+  })
+
   it('keeps the notice about new days when other days were computed', async () => {
     await render()
     wrapper.vm.declarationChanged({

@@ -11,6 +11,7 @@ vi.mock('../client', () => ({
 import { del, get, getBlob, post, put } from '../client'
 import {
   addKpiLedgerEntry,
+  addKpiModelParameterSet,
   addKpiProxy,
   computeMissingKpiDays,
   deleteKpiProfileRecord,
@@ -18,6 +19,7 @@ import {
   freezeKpiSnapshot,
   getKpiDailyRecords,
   getKpiGapMap,
+  getKpiModelParameterSets,
   getKpiSnapshot,
   getKpiSnapshotFile,
   getKpiStatus,
@@ -25,6 +27,7 @@ import {
   rebuildKpiMetrics,
   setKpiProfileRecord,
   supersedeKpiLedgerEntry,
+  supersedeKpiModelParameterSet,
   supersedeKpiProxy,
 } from '../kpiApi'
 
@@ -70,6 +73,19 @@ describe('kpiApi', () => {
       ['/v1/objects/7/kpi/proxies', proxy],
       ['/v1/objects/7/kpi/proxies/5/supersede', proxy],
       ['/v1/objects/7/kpi/proxies/5/end', { lastDay: '2026-06-30' }],
+    ])
+  })
+
+  it('names the superseded set of model parameters in the path', () => {
+    post.mockClear()
+    const set = { providerId: 'model', objectId: null, values: { base: 12.25 } }
+    getKpiModelParameterSets(7)
+    addKpiModelParameterSet(7, set)
+    supersedeKpiModelParameterSet(7, 5, set)
+    expect(get.mock.calls[0][0]).toBe('/v1/objects/7/kpi/model-parameter-sets')
+    expect(post.mock.calls).toEqual([
+      ['/v1/objects/7/kpi/model-parameter-sets', set],
+      ['/v1/objects/7/kpi/model-parameter-sets/5/supersede', set],
     ])
   })
 

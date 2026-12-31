@@ -36,6 +36,7 @@ const FACILITY = { id: 7, name: 'DC-1' }
 const THIS_YEAR = { url: '/kpi?from=2026-11-20&to=2026-12-10' }
 const LAST_YEAR = { url: '/kpi?from=2025-03-01&to=2025-03-10' }
 
+const setupTarget = { name: 'infrastructure', query: { section: 'setup' } }
 const slotTarget = (slot) => ({ name: 'infrastructure', query: { slot } })
 
 let router
@@ -43,7 +44,7 @@ let wrapper
 
 async function render(component, props) {
   wrapper = mount(component, {
-    props: { slotTarget, ...(component === KpiGapMap && { facilityId: 7 }), ...props },
+    props: { slotTarget, ...(component === KpiGapMap && { facilityId: 7, setupTarget }), ...props },
     global: { plugins: [router, PrimeVue], directives: { tooltip: {} }, mocks: { $plural } },
     attachTo: document.body,
   })
@@ -156,6 +157,64 @@ describe('KpiGapMap', () => {
     expect(wrapper.find('.kg-attention').exists()).toBe(false)
     expect(wrapper.text()).toContain('Nothing missing.')
     expect(wrapper.text()).toContain('No day with problems in this period.')
+  })
+
+  it('shows inputs of the provider, which have no metering profile to edit', async () => {
+    const gapMap = kpiGapMap(FACILITY, LAST_YEAR)
+    const [meter] = gapMap.slots
+    gapMap.slots.push({
+      ...meter,
+      tag: 'env.temp.outdoor',
+      unit: '°C',
+      context: true,
+      requiredByProvider: true,
+      profile: null,
+      effective: null,
+      primaryBindings: 0,
+      bindings: [],
+    })
+    const value = { setId: 3, effectiveFrom: '2025-01-01', value: 3e-7 }
+    gapMap.modelParameters = [
+      {
+        name: 'loss.b',
+        unit: null,
+        description: 'Linear loss',
+        missing: false,
+        values: [
+          { ...value, objectId: 20, objectName: 'UPS-A' },
+          { ...value, objectId: 21, objectName: null },
+        ],
+      },
+      { name: 'site.base', unit: 'kW', description: 'Base load', missing: true, values: [] },
+    ]
+    await render(KpiGapMap, { gapMap, canManage: true })
+    const attention = wrapper.find('.kg-attention')
+    expect(attention.text()).toContain('no metric supplies it')
+    expect(attention.text()).toContain('No value: site.base')
+    expect(attention.findAll('a').at(-1).attributes('href')).toBe('/infrastructure?section=setup')
+    expect(wrapper.find('.kg-detail__title').text()).toContain('env.temp.outdoor')
+    expect(wrapper.findAll('button').some((b) => b.text() === 'Edit profile…')).toBe(false)
+    expect(wrapper.text()).toContain('Provider input')
+    expect(wrapper.text()).toContain('Model parameters on 2025-03-10')
+    const rows = wrapper.findAll('tr').map((row) => row.text())
+    expect(rows.some((row) => /loss\.b.*UPS-A.*3e-7.*2025-01-01/.test(row))).toBe(true)
+    expect(rows.some((row) => /loss\.b.*\[21\]/.test(row))).toBe(true)
+    expect(rows.some((row) => /site\.base.*No value/.test(row))).toBe(true)
+  })
+
+  it('names the input a finding is about', async () => {
+    const gapMap = kpiGapMap(FACILITY, { url: '/kpi?from=2026-12-10&to=2026-12-10' })
+    const finding = { component: 'EIT', dciId: null, from: null, to: null, detail: null }
+    gapMap.days[0].diagnostics = [
+      { ...finding, code: 'CONTEXT_INPUT_MISSING', inputName: 'env.temp.outdoor' },
+      { ...finding, code: 'MODEL_PARAMETER_MISSING', inputName: 'loss.a' },
+    ]
+    await render(KpiGapMap, { gapMap })
+    await wrapper.find('#kg-days tbody tr').trigger('click')
+    await flushPromises()
+    const text = wrapper.find('#kg-days').text()
+    expect(text).toContain('input of the KPI provider: Environment - Outdoor temperature')
+    expect(text).toContain('No model parameter value for the day: loss.a')
   })
 
   it('shows the slot of the URL and brings it into view', async () => {
