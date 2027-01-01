@@ -22,7 +22,7 @@ export const SYSTEM_RIGHTS = Object.freeze({
   MANAGE_AGENT_CFG: 15,
   PERSISTENT_STORAGE: 16,
   SEND_NOTIFICATION: 17,
-  MOBILE_DEVICE_LOGIN: 18,
+  // bit 18: MOBILE_DEVICE_LOGIN (deprecated)
   MANAGE_AGENT_TUNNELS: 19,
   READ_SERVER_FILES: 20,
   SERVER_CONSOLE: 21,
@@ -79,7 +79,6 @@ export const SYSTEM_RIGHTS_CATEGORIES = Object.freeze([
       { bit: 1, label: 'Edit server configuration variables' },
       { bit: 3, label: 'Control user sessions' },
       { bit: 25, label: 'Reporting server access' },
-      { bit: 18, label: 'Login as mobile device' },
     ],
   },
   {
@@ -199,7 +198,6 @@ export const CAN_KEY_TO_RIGHT = Object.freeze({
   // Server Administration
   configureServer: SYSTEM_RIGHTS.SERVER_CONFIG,
   manageSessions: SYSTEM_RIGHTS.MANAGE_SESSIONS,
-  mobileDeviceLogin: SYSTEM_RIGHTS.MOBILE_DEVICE_LOGIN,
   serverConsole: SYSTEM_RIGHTS.SERVER_CONSOLE,
   reportingServer: SYSTEM_RIGHTS.REPORTING_SERVER,
 
