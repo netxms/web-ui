@@ -687,8 +687,13 @@ function adaptByClass(base, raw) {
       return adaptNode(base, raw)
     case 'Sensor':
       return { ...adaptSensor(base, raw), polling: namedPollSwitches(raw) }
+    case 'MobileDevice': {
+      const device = { ...adaptNodeLike(base, raw), polling: namedPollSwitches(raw) }
+      // Absent from tree rows; null in a full document means the device has no agent token.
+      if ('tokenIssueTime' in raw) device.tokenIssueTime = raw.tokenIssueTime
+      return device
+    }
     case 'Cluster':
-    case 'MobileDevice':
     case 'AccessPoint':
       return { ...adaptNodeLike(base, raw), polling: namedPollSwitches(raw) }
     case 'Chassis':

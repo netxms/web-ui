@@ -111,6 +111,20 @@ export function changeObjectZone(id, zoneUIN) {
   return post(`/v1/objects/${id}/change-zone`, { zoneUIN })
 }
 
+/**
+ * Issues the agent token of a mobile device, replacing the one it had. The server keeps only a
+ * hash, so this answer is the only place the token value appears.
+ * @returns {Promise<{ token: string, issueTime: string }>}
+ */
+export function issueMobileDeviceToken(id) {
+  return post(`/v1/objects/${id}/mobile-device-token`)
+}
+
+/** Succeeds also when the device has no token. */
+export function revokeMobileDeviceToken(id) {
+  return del(`/v1/objects/${id}/mobile-device-token`)
+}
+
 /** Cancels the pending deletion; the node stays unmanaged. 409 when not decommissioned. */
 export function recommissionNode(id) {
   return post(`/v1/objects/${id}/recommission`)

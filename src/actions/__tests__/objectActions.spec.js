@@ -963,6 +963,36 @@ describe('interface actions', () => {
     expect(ids).not.toContain('object.organize.clearPeer')
   })
 
+  it('offers agent token actions on a mobile device, and Revoke only where a token may exist', () => {
+    const device = { id: 80, name: 'pos-01', class: 'MobileDevice', status: 0 }
+    const toolIds = (object) => itemsOf(menuFor(object), 'object.tools').map((i) => i.id)
+
+    // A tree row does not say whether there is a token, so Revoke stays offered.
+    expect(toolIds(device)).toEqual(
+      expect.arrayContaining(['object.tools.issueAgentToken', 'object.tools.revokeAgentToken']),
+    )
+    expect(toolIds({ ...device, tokenIssueTime: '2027-01-02T10:00:00Z' })).toContain(
+      'object.tools.revokeAgentToken',
+    )
+
+    const withoutToken = toolIds({ ...device, tokenIssueTime: null })
+    expect(withoutToken).toContain('object.tools.issueAgentToken')
+    expect(withoutToken).not.toContain('object.tools.revokeAgentToken')
+
+    expect(toolIds(NODE)).not.toContain('object.tools.issueAgentToken')
+
+    const events = []
+    const listener = (e) => events.push(`${e.type}:${e.detail.object.id}`)
+    document.addEventListener('mobileDevice:issueToken', listener)
+    document.addEventListener('mobileDevice:revokeToken', listener)
+    for (const item of itemsOf(menuFor(device), 'object.tools')) {
+      if (item.id.endsWith('AgentToken')) item.command({ actionContext: { object: device } })
+    }
+    document.removeEventListener('mobileDevice:issueToken', listener)
+    document.removeEventListener('mobileDevice:revokeToken', listener)
+    expect(events).toEqual(['mobileDevice:issueToken:80', 'mobileDevice:revokeToken:80'])
+  })
+
   it('carries interface DCIs and Wake on LAN in Tools', () => {
     const ids = itemsOf(menuFor(INTERFACE), 'object.tools').map((i) => i.id)
     expect(ids).toContain('object.tools.createInterfaceDcis')

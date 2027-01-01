@@ -115,7 +115,7 @@ const DATA_EXPORT_ROOT_CLASSES = [
 // their own children (interface DCIs, Wake-on-LAN) and for server object tools, which can
 // target an interface (`TOOL_APPLICABLE_INTERFACE`).
 const TOOLS_SLOT_CLASSES = [
-  ...new Set([...SCRIPT_CLASSES, ...DATA_EXPORT_ROOT_CLASSES, 'Interface']),
+  ...new Set([...SCRIPT_CLASSES, ...DATA_EXPORT_ROOT_CLASSES, 'Interface', 'MobileDevice']),
 ]
 
 /** @param {{ id: number }} object */
@@ -581,6 +581,31 @@ const objectActions = [
           dispatchObjectEvent('interface:createDcis', {
             objects: actionContext.selection ?? [actionContext.object],
           })
+        },
+      },
+      {
+        // The token the agent on the device authenticates with; the server shows it once.
+        id: 'object.tools.issueAgentToken',
+        label: 'Issue agent token...',
+        icon: 'pi pi-key',
+        priority: 6,
+        objectClasses: ['MobileDevice'],
+        requiredObjectRight: 'MODIFY',
+        command: ({ actionContext }) => {
+          dispatchObjectEvent('mobileDevice:issueToken', { object: actionContext.object })
+        },
+      },
+      {
+        // Tree rows carry no token field (undefined), so only a known "no token" hides it.
+        id: 'object.tools.revokeAgentToken',
+        label: 'Revoke agent token',
+        icon: 'pi pi-ban',
+        priority: 7,
+        objectClasses: ['MobileDevice'],
+        requiredObjectRight: 'MODIFY',
+        isApplicable: (ctx) => ctx.object.tokenIssueTime !== null,
+        command: ({ actionContext }) => {
+          dispatchObjectEvent('mobileDevice:revokeToken', { object: actionContext.object })
         },
       },
     ],

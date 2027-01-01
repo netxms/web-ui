@@ -313,6 +313,17 @@ describe('adaptObject poll switches of other data collection targets', () => {
   it('has none for a mobile device, which takes no polls', () => {
     expect(adaptObject({ id: 13, class: 'MobileDevice' }).polling).toEqual({ flags: {} })
   })
+
+  it('keeps the agent token issue time of a mobile device apart from "not in this document"', () => {
+    expect('tokenIssueTime' in adaptObject({ id: 13, class: 'MobileDevice' })).toBe(false)
+    expect(
+      adaptObject({ id: 13, class: 'MobileDevice', tokenIssueTime: null }).tokenIssueTime,
+    ).toBe(null)
+    expect(
+      adaptObject({ id: 13, class: 'MobileDevice', tokenIssueTime: '2027-01-02T10:00:00Z' })
+        .tokenIssueTime,
+    ).toBe('2027-01-02T10:00:00Z')
+  })
 })
 
 describe('adaptObject context view fields', () => {

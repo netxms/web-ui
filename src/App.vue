@@ -16,6 +16,7 @@ import ChangeZoneDialog from '@/components/objects/ChangeZoneDialog.vue'
 import EffectiveRightsDialog from '@/components/objects/EffectiveRightsDialog.vue'
 import ScreenshotDialog from '@/components/objects/ScreenshotDialog.vue'
 import InterfaceActionDialogs from '@/components/objects/InterfaceActionDialogs.vue'
+import MobileDeviceActionDialogs from '@/components/objects/MobileDeviceActionDialogs.vue'
 import AssetLinkDialogs from '@/components/objects/AssetLinkDialogs.vue'
 import DeleteWithDciChoiceDialog from '@/components/objects/DeleteWithDciChoiceDialog.vue'
 import ReconnectingToast from '@/components/layout/ReconnectingToast.vue'
@@ -402,6 +403,7 @@ onUnmounted(() => {
   />
   <!-- Interface actions (DCIs, peer); it mounts its own dialogs only while they are open. -->
   <InterfaceActionDialogs v-if="authStore.isAuthenticated" />
+  <MobileDeviceActionDialogs v-if="authStore.isAuthenticated" />
   <AssetLinkDialogs v-if="authStore.isAuthenticated" />
   <router-view />
 </template>
