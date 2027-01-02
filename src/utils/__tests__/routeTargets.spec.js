@@ -9,6 +9,7 @@ import {
   eppChainTarget,
   perspectiveForClass,
   toolTarget,
+  ipSearchTarget,
   macSearchTarget,
   objectQueryTarget,
   perspectiveTarget,
@@ -216,6 +217,16 @@ describe('tool targets', () => {
       query: { mac: '00:50:56' },
     })
     expect(macSearchTarget()).toEqual({ name: 'tool', params: { toolId: 'mac-search' } })
+  })
+
+  it('routes the IP search through the tools perspective, naming only a non-default zone', () => {
+    expect(ipSearchTarget('10.0.0.1', 100)).toEqual({
+      name: 'tool',
+      params: { toolId: 'ip-search' },
+      query: { ip: '10.0.0.1', zone: '100' },
+    })
+    expect(ipSearchTarget('10.0.0.1', 0).query).toEqual({ ip: '10.0.0.1' })
+    expect(ipSearchTarget()).toEqual({ name: 'tool', params: { toolId: 'ip-search' } })
   })
 
   it('routes the object query through the tools perspective', () => {

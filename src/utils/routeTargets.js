@@ -79,10 +79,7 @@ export function floorPlanEditTarget(room, { perspective } = {}) {
   return objectTarget(room, 'floorPlan', { perspective, query: { [FLOOR_PLAN_EDIT_QUERY]: '1' } })
 }
 
-const OBJECT_PERSPECTIVES = new Set([
-  'infrastructure',
-  ...Object.values(PERSPECTIVE_BY_CLASS),
-])
+const OBJECT_PERSPECTIVES = new Set(['infrastructure', ...Object.values(PERSPECTIVE_BY_CLASS)])
 
 /**
  * The inverse of `objectTarget`. Only object perspectives count: an alarm or incident id is not
@@ -192,6 +189,17 @@ export function toolTarget(toolId, query) {
  */
 export function macSearchTarget(macAddress) {
   return toolTarget('mac-search', macAddress ? { mac: macAddress } : undefined)
+}
+
+/**
+ * Omit the address for the empty search form.
+ *
+ * @param {string} [ipAddress]
+ * @param {number} [zoneUin] - default zone when omitted
+ */
+export function ipSearchTarget(ipAddress, zoneUin) {
+  if (!ipAddress) return toolTarget('ip-search')
+  return toolTarget('ip-search', { ip: ipAddress, ...(zoneUin ? { zone: String(zoneUin) } : {}) })
 }
 
 /**

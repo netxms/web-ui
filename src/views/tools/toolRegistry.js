@@ -48,6 +48,8 @@ export const TOOLS = [
     icon: 'pi pi-map-marker',
     family: 'search',
     description: 'Locate an IP address across subnets and find the switch port behind it.',
+    requiredRight: 'searchNetwork',
+    component: defineAsyncComponent(() => import('@/views/tools/IpSearchView.vue')),
   },
   {
     id: 'mib-explorer',

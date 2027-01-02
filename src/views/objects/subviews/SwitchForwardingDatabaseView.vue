@@ -32,6 +32,8 @@ const rows = computed(() =>
     vlan: entry.vlanId || null,
     nodeId: entry.nodeId || null,
     nodeName: entry.nodeName ?? null,
+    ipAddress: entry.ipAddress ?? null,
+    hostname: entry.hostname ?? null,
     typeText: entry.typeText ?? null,
   })),
 )
@@ -43,11 +45,22 @@ const COLUMNS = [
   { id: 'interface', field: 'interfaceLabel', label: 'Interface', sortable: true, width: 180 },
   { id: 'vlan', field: 'vlan', label: 'VLAN', sortable: true, width: 80 },
   { id: 'node', field: 'nodeName', label: 'Node', sortable: true, width: 240 },
+  { id: 'ip', field: 'ipAddress', label: 'IP address', sortable: true, width: 140 },
+  { id: 'hostname', field: 'hostname', label: 'Hostname', sortable: true, width: 180 },
   { id: 'type', field: 'typeText', label: 'Type', sortable: true, width: 110 },
 ]
 
-const FILTER_FIELDS = ['mac', 'vendor', 'port', 'interfaceLabel', 'vlan', 'nodeName', 'typeText']
-const COPY_FIELDS = ['mac', 'vendor', 'port', 'interfaceLabel', 'vlan', 'nodeName', 'typeText']
+const TEXT_FIELDS = [
+  'mac',
+  'vendor',
+  'port',
+  'interfaceLabel',
+  'vlan',
+  'nodeName',
+  'ipAddress',
+  'hostname',
+  'typeText',
+]
 </script>
 
 <template>
@@ -61,12 +74,12 @@ const COPY_FIELDS = ['mac', 'vendor', 'port', 'interfaceLabel', 'vlan', 'nodeNam
     :error="isError ? error : null"
     sort-field="mac"
     :sort-order="1"
-    :filter-fields="FILTER_FIELDS"
+    :filter-fields="TEXT_FIELDS"
     filter-placeholder="Filter forwarding database..."
     :collected="data?.timestamp != null"
     not-collected-message="No forwarding database collected for this node yet. It is read during a topology poll."
     empty-message="Forwarding database is empty."
-    :copy-fields="COPY_FIELDS"
+    :copy-fields="TEXT_FIELDS"
     mac-field="mac"
     @retry="refetch()"
   >

@@ -25,7 +25,7 @@ function nameFor(summary, id) {
 /**
  * `target` is the single best destination for surfaces with one link per row.
  *
- * @param {object} hit - raw item from `GET /v1/find/mac-address`
+ * @param {object} hit - raw item from `GET /v1/find/mac-address` or `/v1/find/ip-address`
  */
 export function describeMacHit(hit) {
   const owner = hit.localNode ?? null
@@ -49,6 +49,8 @@ export function describeMacHit(hit) {
     // Older servers omit it; null means the OUI is not in the server's vendor database.
     vendor: hit.vendor || null,
     ip: formatIpAddress(hit.localIpAddress),
+    // From a DHCP lease; older servers omit it.
+    hostname: hit.localHostname || null,
     switchIp: formatIpAddress(swNode?.ipAddress),
     ifIndex: hit.interfaceIndex || null,
     type: hit.type,

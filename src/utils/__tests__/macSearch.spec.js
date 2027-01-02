@@ -47,6 +47,12 @@ describe('describeMacHit', () => {
     expect(describeMacHit(fullHit()).vendor).toBeNull()
   })
 
+  it('carries the DHCP host name, and null where there is none or the server does not send it', () => {
+    expect(describeMacHit(fullHit({ localHostname: 'host-a' })).hostname).toBe('host-a')
+    expect(describeMacHit(fullHit({ localHostname: null })).hostname).toBeNull()
+    expect(describeMacHit(fullHit()).hostname).toBeNull()
+  })
+
   it('falls back to [id] when an object summary is withheld by ACLs', () => {
     const row = describeMacHit(
       fullHit({ localNode: undefined, node: undefined, interface: undefined }),
